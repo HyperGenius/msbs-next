@@ -248,8 +248,31 @@ python -m scripts.simulation.local_sim run --roster ../battle_logs/local_sim/ros
 | `--rounds N` | 戦闘数（既定 1） |
 | `--steps N` | 1戦の最大ステップ数。既定は本番バッチと同じ `battle_execution.DEFAULT_MAX_STEPS`（3000 = 300秒） |
 | `--seed N` | 1戦目のシード。N 戦目は `seed + N - 1`。省略するとランダムに決め、`manifest.json` に記録する |
+| `--workers N` | 同時に戦闘するプロセス数。既定は `コア数 - 2`（上限 6）。`1` なら従来どおり順に実行する。結果はシードだけで決まるため、数によらず同じ（[並列実行](#並列実行issue-735)） |
 | `--label <名前>` | 世代の名前。ディレクトリ名と一覧に使う。省略するとロスター名 |
 | `--pin` | 保存する世代を最初からピン留めする |
+
+### 並列実行（Issue #735）
+
+`--rounds` の戦闘は互いに独立なので、`--workers N` で N プロセスに分けて実行する。
+
+* 戦闘（`run_one_battle`）だけをワーカープロセスで実行し、世代への書き出し（`GenerationWriter`）と集計（`GenerationAnalyzer`）はメインプロセスで戦闘番号順に行う。進捗の表示も番号順になる
+* ワーカーは起動時に1回だけロスターを受け取り（`run_worker.init_worker`）、`app.db` の遮断（`forbid_database()`）とエースの設定も行う。ワーカー関数は `run.py` を遅れて import するため、`app.db` を差し替える前に `app` を読み込むことはない
+* 中止（SIGTERM）や戦闘の例外では、未着手の戦闘を取り消し、実行中のワーカーも止める（`_shutdown_pool`）。書きかけの世代は従来どおり `GenerationWriter.discard()` が消す
+* `--workers` が 1 なら、ワーカーを起動せずこのプロセスで順に実行する
+
+**既定値の根拠（8コアの Mac での実測）**: 6 体のロスター（プレイヤー1・NPC 6・エース1、`--steps 600`）で `--rounds 16 --seed 1` を実行した所要時間。
+
+| `--workers` | 所要時間 | 逐次実行との比 |
+|---|---|---|
+| 1 | 166 秒 | 1.0 倍 |
+| 2 | 55 秒 | 3.0 倍 |
+| 4 | 34 秒 | 4.9 倍 |
+| 6 | 29 秒 | 5.8 倍 |
+| 8 | 30 秒 | 5.5 倍 |
+
+6 で頭打ちになり、コア数いっぱいの 8 はわずかに遅い（NumPy を使う CPU バウンドな処理で、コア間の競合が増えるため）。そのため既定を `コア数 - 2`（上限 6）にした。
+`--workers 1` の値が 2 の 3 倍に見えるのは測定のばらつきを含む可能性がある（各条件1回の測定）。
 
 ### 戦闘の組み立て
 
@@ -283,6 +306,7 @@ python -m scripts.simulation.local_sim run --roster ../battle_logs/local_sim/ros
 `seed_numpy_rngs()` でシードを固定すると、作るたびに固定したシードから派生した系列を返す。
 固定しなければ毎回シードなしで作るため、本番の挙動は変わらない。
 
+* `--workers` を変えても結果は変わらない。`battle_NNN.json` と `manifest.json` の戦績は、`--workers 1` と一致する
 * N 戦目の結果は `seed + N - 1` だけで決まり、前の戦闘に左右されない（`--seed 612` の1戦目と `--seed 611 --rounds 2` の2戦目は一致する）
 * 別プロセス・別の `PYTHONHASHSEED` で実行しても、`battle_NNN.json` はバイト単位で一致することを確認した
 * チームの戦略コントローラ（`BattleSimulator._strategy_controllers`）はユニットの順に並ぶ。
@@ -1098,6 +1122,9 @@ Admin Tool（`admin-tool/`、`npm run dev` で手元だけ起動）から `fetch
 ### 検証（Admin Tool）
 
 * `backend/tests/unit/test_local_sim_run.py::test_sigterm_during_run_leaves_no_generation`: SIGTERM で書きかけの世代が残らないこと
+* `backend/tests/unit/test_local_sim_run.py::test_parallel_run_matches_sequential_run`: `workers=2` の結果が逐次実行と一致すること（実際にワーカープロセスを起動する）
+* `backend/tests/unit/test_local_sim_run.py::test_parallel_run_failure_leaves_no_generation`: ワーカーの戦闘が失敗しても世代が残らないこと
+* `backend/tests/unit/test_local_sim_run.py::test_shutdown_pool_stops_running_workers`: 中止時に実行中のワーカーも止まること
 * `admin-tool/tests/unit/localSim.test.ts`: 名前の検証、`run` / `fetch` の引数の組み立て、フォームの参加機体から `--ms` / `--pilot` への変換、CLI 出力の解析（進捗・世代ID・ロスター名）、`/dev/sim` の URL
 * `backend/tests/unit/test_admin_players.py`: プレイヤーだけを返すこと、名前の絞り込み（大文字小文字・ワイルドカード）、件数の上限、所有機の名前順と出撃機体の印、NPC は 404、取得で DB を書き換えないこと
 * `next dev` で Route Handler を確認済み（一覧・不正な入力の 422・存在しないロスターで失敗した際の標準エラー表示・実行中でないときの中止が 409）。ロスターの作成には本番DBへの接続が必要なため、実際の戦闘の実行と画面の操作は未確認
