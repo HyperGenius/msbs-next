@@ -13,6 +13,7 @@ from app.engine.constants import (
     TACTICS_PRIORITY_SUPPORT,
     UNIT_ROLE_SNIPER,
     UNIT_ROLE_SUPPORT,
+    UNIT_ROLE_WITHDRAW,
 )
 from app.engine.objectives import (
     BattleObjective,
@@ -283,7 +284,16 @@ def build_mission_battle(
     ]
 
     objective_config = mission.objective_config()
-    ally_ids = [str(u.id) for u in mission_units if u.team_id == player_team_id]
+    ally_units = [u for u in mission_units if u.team_id == player_team_id]
+    # 撤退ロールの友軍がいるときは、その機体だけが護衛対象。
+    # 護衛に付く友軍（前衛・狙撃機など）は、離脱数に数えない。
+    withdrawing = [
+        u
+        for u in ally_units
+        if (a := unit_assignments.get(str(u.id))) is not None
+        and a.role == UNIT_ROLE_WITHDRAW
+    ]
+    ally_ids = [str(u.id) for u in (withdrawing or ally_units)]
     return MissionBattleSetup(
         mission_units=mission_units,
         conditions=conditions,

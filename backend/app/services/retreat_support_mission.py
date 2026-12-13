@@ -32,6 +32,7 @@ ALLY_MAX_SPEED = 35.0
 DESCRIPTION = (
     "損傷した友軍 3 機を撤退ポイントまで逃がせ。友軍は撃ち返せない。"
     "2 機以上が離脱すれば成功、3 機とも逃がせば報酬が増える。"
+    "自機と護衛の味方 NPC 3 機（格闘機・前衛・狙撃機）で 4 機編成。"
     "追撃部隊は格闘機 1 機・前衛 1 機・狙撃機 2 機。敵を全滅させなくてもよい。"
     "撤退機を狙う敵を射程の外から撃ち、狙いを自機に引きつけろ。"
 )
@@ -55,6 +56,10 @@ SNIPER_MASTER_ID = "zaku_ii"
 """
 
 
+ESCORT_SQUAD_ID = "escort"
+"""護衛部隊の小隊 ID。プレイヤー機と NPC 3 機で 4 機編成になる。"""
+
+
 def _ally(index: int, hp_ratio: float, missing_parts: list[str]) -> MissionUnitConfig:
     return MissionUnitConfig(
         master_mobile_suit_id=ALLY_MASTER_ID,
@@ -65,6 +70,16 @@ def _ally(index: int, hp_ratio: float, missing_parts: list[str]) -> MissionUnitC
         hold_fire=True,
         role=UNIT_ROLE_WITHDRAW,
         squad_id="retreat",
+    )
+
+
+def _escort(master_id: str, name: str, role: str) -> MissionUnitConfig:
+    """護衛に付く友軍 NPC. 撤退機と違い、撃ち返して戦う."""
+    return MissionUnitConfig(
+        master_mobile_suit_id=master_id,
+        name=name,
+        role=role,
+        squad_id=ESCORT_SQUAD_ID,
     )
 
 
@@ -102,6 +117,12 @@ def build_retreat_support_mission() -> Mission:
         _ally(1, 0.4, ["LEFT_ARM"]),
         _ally(2, 0.55, []),
         _ally(3, 0.35, ["RIGHT_LEG"]),
+    ]
+    # 護衛部隊: 格闘機 1・前衛 1・狙撃機 1（プレイヤー機と合わせて 4 機編成）。
+    escorts = [
+        _escort(MELEE_VANGUARD_MASTER_ID, "護衛格闘機", UNIT_ROLE_VANGUARD),
+        _escort(VANGUARD_MASTER_ID, "護衛前衛機", UNIT_ROLE_VANGUARD),
+        _escort(SNIPER_MASTER_ID, "護衛狙撃機", UNIT_ROLE_SNIPER),
     ]
     enemies = [
         _pursuer_vanguard(1, MELEE_VANGUARD_MASTER_ID, "追撃格闘機"),
@@ -145,7 +166,7 @@ def build_retreat_support_mission() -> Mission:
             "type": MISSION_OBJECTIVE_RETREAT_SUPPORT,
             "params": {"required": RETREAT_SUPPORT_REQUIRED},
         },
-        allies_config=[_unit_config_json(a) for a in allies],
+        allies_config=[_unit_config_json(a) for a in [*allies, *escorts]],
         layout=layout.model_dump(mode="json"),
         is_active=True,
     )
