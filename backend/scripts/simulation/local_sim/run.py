@@ -10,6 +10,7 @@ import sys
 import types
 import uuid
 from collections.abc import Iterator
+from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
@@ -101,6 +102,8 @@ class RunOptions:
     # None ならロスター名。
     label: str | None = None
     pinned: bool = False
+    # 同時に戦闘するプロセス数。1 なら従来どおりこのプロセスで順に実行する。
+    workers: int = 1
 
 
 @dataclass
@@ -266,6 +269,66 @@ def roster_battle_state(roster: Roster) -> Iterator[None]:
         seed_numpy_rngs(None)
 
 
+def _iter_battle_records(
+    roster: Roster,
+    conditions: BattleConditions,
+    player_index: int,
+    options: RunOptions,
+    seed: int,
+    mission: Mission | None,
+    masters: MissionMasters | None,
+) -> Iterator[BattleRecord]:
+    """1戦目から順に `BattleRecord` を返す.
+
+    `options.workers` が 2 以上なら別プロセスで同時に戦闘する。各戦闘の結果は
+    `seed + index - 1` だけで決まるので、並列でも結果は変わらない。
+    返す順序は常に戦闘番号順にする（世代への書き出しと集計の順序を保つため）。
+    """
+    seeds = [(index, seed + index - 1) for index in range(1, options.rounds + 1)]
+    workers = min(options.workers, options.rounds)
+    if workers <= 1:
+        for index, battle_seed in seeds:
+            yield run_one_battle(
+                roster,
+                conditions,
+                player_index,
+                index,
+                battle_seed,
+                options.max_steps,
+                mission,
+                masters,
+            )
+        return
+
+    from scripts.simulation.local_sim import run_worker
+
+    pool = ProcessPoolExecutor(
+        max_workers=workers,
+        initializer=run_worker.init_worker,
+        initargs=(roster, options.max_steps),
+    )
+    try:
+        futures = [pool.submit(run_worker.run_battle_task, *item) for item in seeds]
+        for future in futures:
+            yield future.result()
+    finally:
+        _shutdown_pool(pool)
+
+
+def _shutdown_pool(pool: ProcessPoolExecutor) -> None:
+    """未着手の戦闘を取り消し、実行中のワーカーも止める.
+
+    正常終了時はワーカーが空いているので即座に終わる。中止（SIGTERM）や
+    例外のときは、実行中の戦闘の完了を待たずにワーカーを止める。
+    """
+    # 標準ライブラリに実行中のワーカーを止める公開 API が無いため、内部の辞書を使う。
+    # `shutdown()` が `_processes` を空にするので、先に控えておく。
+    processes = list((getattr(pool, "_processes", None) or {}).values())
+    pool.shutdown(wait=False, cancel_futures=True)
+    for process in processes:
+        process.terminate()
+
+
 def run_generation(
     roster: Roster,
     roster_path: Path,
@@ -285,6 +348,8 @@ def run_generation(
         raise ValueError("--rounds は 1 以上で指定してください。")
     if options.max_steps < 1:
         raise ValueError("--steps は 1 以上で指定してください。")
+    if options.workers < 1:
+        raise ValueError("--workers は 1 以上で指定してください。")
     label = validate_label(options.label or roster.name)
     seed = (
         options.seed
@@ -303,22 +368,14 @@ def run_generation(
         battles: list[BattleSummary] = []
         analyzer = GenerationAnalyzer()
         with roster_battle_state(roster):
-            for index in range(1, options.rounds + 1):
-                record = run_one_battle(
-                    roster,
-                    conditions,
-                    player_index,
-                    index,
-                    seed + index - 1,
-                    options.max_steps,
-                    mission,
-                    masters,
-                )
+            for record in _iter_battle_records(
+                roster, conditions, player_index, options, seed, mission, masters
+            ):
                 summary = writer.write_battle(record)
                 analyzer.add(record)
                 battles.append(summary)
                 print(
-                    f"  [{index}/{options.rounds}] seed={summary.seed}"
+                    f"  [{record.index}/{options.rounds}] seed={summary.seed}"
                     f" {summary.win_loss} 撃墜 {summary.kills}"
                     f" / {summary.elapsed_time:.1f}s"
                     + _objective_progress_label(record)
