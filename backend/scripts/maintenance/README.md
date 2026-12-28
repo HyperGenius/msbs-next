@@ -278,6 +278,44 @@ python scripts/maintenance/backfill_trainer_master_id.py --apply
 
 ---
 
+# migrate_user_id.py
+
+プレイヤーの Clerk User ID を、別の ID へ付け替えるスクリプトです（Issue #745）。
+Clerk のインスタンスを切り替えるときに使います。全体の手順は `docs/infrastructure/clerk-production-switch.md` を参照してください。
+
+> ⚠️ `--apply` を付けると実DB（Neon）へ書き込みます。本番に対しては、書き込まない実行の結果を確認・承認してから実行してください。
+
+## 使い方
+
+```bash
+cd backend
+
+# 対象のパイロット名と行数を表示するだけ（書き込まない）
+python scripts/maintenance/migrate_user_id.py --old user_xxx --new user_yyy
+
+# 書き込む（確認プロンプトあり）
+python scripts/maintenance/migrate_user_id.py --old user_xxx --new user_yyy --apply
+```
+
+## オプション
+
+| オプション | 説明 |
+|---|---|
+| `--old USER_ID` | 今 DB に入っている User ID |
+| `--new USER_ID` | 付け替え先の User ID |
+| `--apply` | 書き込む。付けなければ行数の表示のみ |
+| `--yes` / `-y` | `--apply` の確認プロンプトを省く |
+
+## 動作
+
+- 名前が `user_id` で終わる全カラムと、JSON カラムの中の値を書き換えます。対象はモデル定義から集めるため、テーブルを増やしても直す必要はありません。
+- `battle_logs` の JSON は対象外です。戦闘ログに User ID は入りません。
+- 付け替え先の ID のデータが1行でもあると、何も書き換えずに中止します。
+- `--apply` を付けない実行も、更新してから取り消す方法で行数を数えます。実行中だけ対象の行をロックします。
+- 新旧を入れ替えて実行すると、元に戻ります。
+
+---
+
 # export_master_data.py
 
 DB のマスターデータを JSON に書き出すスクリプトです。

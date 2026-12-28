@@ -37,3 +37,4 @@
 ## 5. 運用メモ
 
 * 本番の Clerk ダッシュボードで Google ソーシャル接続が有効であることを確認すること（Development と Production は別インスタンス）。
+* Clerk のインスタンスを替えると User ID が変わり、DB の付け替えが要る。手順は `docs/infrastructure/clerk-production-switch.md` を参照。
