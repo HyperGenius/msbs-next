@@ -13,18 +13,16 @@ repos:
         types_or: [python, pyi, jupyter]
 
   # --- Mypy (Type Checker) ---
-  - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v1.19.0
+  # CI と同じ版・設定で調べるため、backend/uv.lock の mypy を backend/ で実行する。
+  # 対象と除外は backend/pyproject.toml の [tool.mypy] で決める。
+  - repo: local
     hooks:
       - id: mypy
-        exclude: ^backend/alembic/|^backend/scripts/|^backend/tests/
-        additional_dependencies:
-          - pytest
-          - pytest-mock
-          - pydantic
-          - dotenv
-          - fastapi
-          - sqlmodel
+        name: mypy (backend)
+        language: system
+        files: ^backend/(.*\.py|pyproject\.toml|uv\.lock)$
+        pass_filenames: false
+        entry: bash -c 'cd backend && uv run --locked mypy .'
 
   # --- ESLint (frontend / admin-tool) ---
   # 各ディレクトリの eslint.config.mjs とプラグインを使うため、インストール済みの eslint を呼ぶ。

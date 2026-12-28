@@ -50,6 +50,7 @@ jobs:
       - name: Setup uv
         uses: astral-sh/setup-uv@v6
         with:
+          version-file: 'backend/pyproject.toml'
           enable-cache: true
           cache-dependency-glob: 'backend/uv.lock'
 
@@ -69,8 +70,8 @@ jobs:
           uv run ruff format --check .
 
       - name: Type Check (mypy)
-        # alembic/versions/ 以下はマイグレーションファイルが入る想定で、ここは型チェックの対象外とする
-        run: uv run mypy --exclude '^alembic/versions/' .
+        # 対象と除外は pyproject.toml の [tool.mypy] で決める
+        run: uv run mypy .
 
       - name: Run tests (pytest)
         run: uv run pytest
