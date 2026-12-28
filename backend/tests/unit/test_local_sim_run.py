@@ -170,6 +170,96 @@ def test_each_battle_depends_only_on_its_seed(
     assert _battle(two_rounds.path, 2).logs == _battle(single.path, 1).logs
 
 
+def test_parallel_run_matches_sequential_run(
+    roster_path: Path, generations_dir: Path
+) -> None:
+    """並列に実行しても、全戦闘のファイルとレポートが逐次実行と一致すること."""
+    sequential = _run(roster_path, generations_dir, rounds=3, seed=611, label="a")
+    parallel = _run(
+        roster_path,
+        generations_dir,
+        minutes=1,
+        rounds=3,
+        seed=611,
+        label="b",
+        workers=2,
+    )
+
+    for name in ("battle_001.json", "battle_002.json", "battle_003.json"):
+        assert (sequential.path / name).read_bytes() == (
+            parallel.path / name
+        ).read_bytes()
+    assert [b.seed for b in parallel.manifest.battles] == [611, 612, 613]
+    assert parallel.manifest.summary == sequential.manifest.summary
+    assert gamedata._static_ace_pilots is None
+
+
+def test_parallel_run_failure_leaves_no_generation(
+    roster_path: Path, generations_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ワーカーの戦闘が例外で落ちても、書きかけの世代を残さないこと."""
+    from scripts.simulation.local_sim import run_worker
+
+    def fail(*_args, **_kwargs) -> BattleRecord:
+        raise RuntimeError("worker failed")
+
+    class _InlinePool:
+        """ワーカーを立てず、同じプロセスで失敗を再現する."""
+
+        def __init__(self, **_kwargs) -> None:
+            pass
+
+        def submit(self, fn, *args):
+            from concurrent.futures import Future
+
+            future: Future = Future()
+            future.set_exception(RuntimeError("worker failed"))
+            return future
+
+        def shutdown(self, **_kwargs) -> None:
+            pass
+
+    monkeypatch.setattr(local_run, "ProcessPoolExecutor", _InlinePool)
+    monkeypatch.setattr(run_worker, "run_battle_task", fail)
+    with pytest.raises(RuntimeError, match="worker failed"):
+        _run(roster_path, generations_dir, rounds=2, seed=1, workers=2)
+
+    assert list(generations_dir.iterdir()) == []
+    assert gamedata._static_ace_pilots is None
+
+
+def test_shutdown_pool_stops_running_workers() -> None:
+    """中止時に、実行中の戦闘を待たずにワーカーを止めること（shutdown が内部のワーカー一覧を消すため）."""
+    import signal
+    import time
+
+    def exit_on_sigterm(*_args: object) -> None:
+        raise SystemExit(1)
+
+    # CLI と同じく親に SIGTERM ハンドラがある状態にする（ワーカーが引き継ぐと止まらない）。
+    previous = signal.signal(signal.SIGTERM, exit_on_sigterm)
+    pool = local_run._new_pool(2)
+    pool.submit(time.sleep, 60)
+    pool.submit(time.sleep, 60)
+    time.sleep(1)  # ワーカーが起動して sleep に入るのを待つ
+    processes = list(pool._processes.values())  # type: ignore[attr-defined]
+    assert len(processes) == 2
+
+    try:
+        local_run._shutdown_pool(pool)
+
+        # プールの管理スレッドも同じプロセスを回収するため、`is_alive()` は一瞬だけ
+        # 誤って True になる。終了コードが確定するまで待つ。
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and any(
+            p.exitcode is None for p in processes
+        ):
+            time.sleep(0.05)
+        assert [p.exitcode for p in processes] == [-signal.SIGTERM] * 2
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
 def test_different_seed_changes_logs(roster_path: Path, generations_dir: Path) -> None:
     """シードを変えるとログが変わること."""
     a = _run(roster_path, generations_dir, seed=1, label="a")
@@ -393,6 +483,7 @@ def test_invalid_roster_leaves_no_state(
     [
         ({"rounds": 0}, "--rounds"),
         ({"max_steps": 0}, "--steps"),
+        ({"workers": 0}, "--workers"),
         ({"label": "../escape"}, "ラベル"),
     ],
 )

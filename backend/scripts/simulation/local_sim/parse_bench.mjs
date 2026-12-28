@@ -67,6 +67,14 @@ const [path, runsArg] = process.argv.slice(2);
 const runs = Number.parseInt(runsArg ?? "5", 10);
 const bytes = readFileSync(path);
 
+// ヒープは、ほかのパースより先に測る。Node 24 以降は直前のパース結果が gc() で
+// 回収されずに残ることがあり、基準の値に混ざって増分がほぼ 0 になる。
+globalThis.gc();
+const before = process.memoryUsage().heapUsed;
+const kept = parseNdjson(bytes);
+globalThis.gc();
+const heapBytes = process.memoryUsage().heapUsed - before;
+
 const parseMs = [];
 for (let i = 0; i < runs; i++) {
   globalThis.gc();
@@ -74,12 +82,6 @@ for (let i = 0; i < runs; i++) {
   parseNdjson(bytes);
   parseMs.push(performance.now() - start);
 }
-
-globalThis.gc();
-const before = process.memoryUsage().heapUsed;
-const kept = parseNdjson(bytes);
-globalThis.gc();
-const heapBytes = process.memoryUsage().heapUsed - before;
 
 console.log(
   JSON.stringify({

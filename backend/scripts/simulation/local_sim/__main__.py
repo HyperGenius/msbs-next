@@ -18,6 +18,7 @@ backend/ で実行する:
 import argparse
 import contextlib
 import json
+import os
 import signal
 import sys
 import uuid
@@ -136,6 +137,15 @@ def _raise_on_sigterm(_signum: int, _frame: object) -> None:
     raise SystemExit(SIGTERM_EXIT_CODE)
 
 
+# 8コアの実測で 6 並列が最速だった（docs/features/local-battle-simulator.md）。
+# 論理コア数いっぱいまで増やすとコア間の競合で遅くなるため、2 コアを空けて 6 を上限にする。
+_MAX_DEFAULT_WORKERS = 6
+
+
+def _default_workers() -> int:
+    return max(1, min(_MAX_DEFAULT_WORKERS, (os.cpu_count() or 1) - 2))
+
+
 def _cmd_run(args: argparse.Namespace) -> int:
     roster = load_roster(args.roster)
     roster_path = resolve_roster_path(args.roster)
@@ -153,6 +163,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
         seed=args.seed,
         label=args.label,
         pinned=args.pin,
+        workers=args.workers,
     )
     if args.steps is not None:
         options.max_steps = args.steps
@@ -581,6 +592,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--label",
         default=None,
         help="世代の名前。ディレクトリ名と一覧に使う。省略するとロスター名",
+    )
+    run.add_argument(
+        "--workers",
+        type=int,
+        default=_default_workers(),
+        metavar="N",
+        help="同時に戦闘するプロセス数（既定: コア数 - 2、上限 6。1 なら順に実行）。結果はシードだけで決まり、数によらず同じ",
     )
     run.add_argument(
         "--pin",
