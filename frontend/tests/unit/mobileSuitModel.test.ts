@@ -3,6 +3,8 @@ import * as THREE from "three";
 import { buildPartGeometry, getModelGeometry } from "@/components/BattleViewer/models/buildGeometry";
 import { DOM_MODEL } from "@/components/BattleViewer/models/dom";
 import { GM_MODEL } from "@/components/BattleViewer/models/gm";
+import { GOUF_MODEL } from "@/components/BattleViewer/models/gouf";
+import { ZAKU_II_MODEL } from "@/components/BattleViewer/models/zaku_ii";
 import type { MobileSuitModel } from "@/components/BattleViewer/models/types";
 
 const PART_NAMES = ["HEAD", "TORSO", "RIGHT_ARM", "LEFT_ARM", "RIGHT_LEG", "LEFT_LEG"] as const;
@@ -22,7 +24,12 @@ function boundsOf(model: MobileSuitModel, partName?: (typeof PART_NAMES)[number]
     return box;
 }
 
-describe.each([["gm", GM_MODEL], ["dom", DOM_MODEL]])("機体モデル %s", (_id, model) => {
+describe.each([
+    ["gm", GM_MODEL],
+    ["dom", DOM_MODEL],
+    ["zaku_ii", ZAKU_II_MODEL],
+    ["gouf", GOUF_MODEL],
+])("機体モデル %s", (_id, model) => {
     it("足元が 0、全高が 1 である", () => {
         const box = boundsOf(model);
         expect(box.min.y).toBeCloseTo(0, 5);

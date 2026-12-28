@@ -1291,7 +1291,8 @@ npm run storybook   # http://localhost:6006 → BattleViewer/Effects, BattleView
 | `frontend/src/components/BattleViewer/MobileSuitModel.stories.tsx` | 機体モデルのストーリー |
 | `frontend/src/components/BattleViewer/__stories__/ModelPreviewStage.tsx` | 機体モデルを並べる表示 |
 | `frontend/src/components/BattleViewer/models/types.ts` | 機体モデルの型と、座標の決まり（足元が原点、正面が +X、右手側が +Z、全高 1） |
-| `frontend/src/components/BattleViewer/models/gm.ts`、`dom.ts` | 機体ごとのパーツ |
+| `frontend/src/components/BattleViewer/models/{gm,dom,zaku_ii,gouf}.ts` | 機体ごとのパーツ。ファイル名は機体マスターの ID |
+| `frontend/src/components/BattleViewer/models/zakuFrame.ts` | ザク系で共通の頭と脚 |
 | `frontend/src/components/BattleViewer/models/buildGeometry.ts` | パーツを 1 つのジオメトリに結合する |
 | `frontend/src/components/BattleViewer/scene/MobileSuitModelMesh.tsx` | 機体モデルを 1 色で描く |
 

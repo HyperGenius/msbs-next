@@ -2,9 +2,11 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { ModelComparison, ModelSizes, ModelTurntable, ModelViews } from "./__stories__/ModelPreviewStage";
 import { DOM_MODEL } from "./models/dom";
 import { GM_MODEL } from "./models/gm";
+import { GOUF_MODEL } from "./models/gouf";
+import { ZAKU_II_MODEL } from "./models/zaku_ii";
 import { getHpColor } from "./utils";
 
-const MODELS = { gm: GM_MODEL, dom: DOM_MODEL };
+const MODELS = { gm: GM_MODEL, dom: DOM_MODEL, zaku_ii: ZAKU_II_MODEL, gouf: GOUF_MODEL };
 
 interface ModelStoryArgs {
     modelId: keyof typeof MODELS;

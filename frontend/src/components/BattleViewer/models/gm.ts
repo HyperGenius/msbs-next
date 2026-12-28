@@ -1,10 +1,7 @@
 /* frontend/src/components/BattleViewer/models/gm.ts */
 
+import { JOINT_TONE, VISOR_TONE, WEAPON_TONE } from "./tones";
 import type { MobileSuitModel, ModelPart } from "./types";
-
-const JOINT_TONE = 0.45;
-const VISOR_TONE = 0.12;
-const WEAPON_TONE = 0.6;
 
 /** 片脚のパーツを返す。 */
 function leg(part: "RIGHT_LEG" | "LEFT_LEG", side: 1 | -1): ModelPart[] {
