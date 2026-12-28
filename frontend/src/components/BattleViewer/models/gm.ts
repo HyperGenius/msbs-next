@@ -48,8 +48,8 @@ export const GM_MODEL: MobileSuitModel = [
     // 左腕と盾
     ...upperArm("LEFT_ARM", -1),
     { part: "LEFT_ARM", shape: "box", size: [0.1, 0.19, 0.1], pos: [0.01, 0.5, -0.2] },
-    { part: "LEFT_ARM", shape: "box", size: [0.25, 0.33, 0.035], pos: [0.03, 0.58, -0.27], tone: 0.85 },
-    { part: "LEFT_ARM", shape: "box", size: [0.13, 0.12, 0.035], pos: [0.03, 0.355, -0.27], taper: 1.92, tone: 0.85 },
+    { part: "LEFT_ARM", shape: "box", size: [0.32, 0.42, 0.035], pos: [0.03, 0.57, -0.27], tone: 0.85 },
+    { part: "LEFT_ARM", shape: "box", size: [0.18, 0.13, 0.035], pos: [0.03, 0.3, -0.27], taper: 1.78, tone: 0.85 },
 
     // 脚
     ...leg("RIGHT_LEG", 1),

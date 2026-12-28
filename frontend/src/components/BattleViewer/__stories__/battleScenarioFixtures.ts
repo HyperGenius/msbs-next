@@ -48,7 +48,10 @@ function moveLogs(unit: MobileSuit, keyframes: Keyframe[], until: number): Battl
     const logs: BattleLog[] = [];
     for (let i = 0; i * MOVE_LOG_INTERVAL_S <= until + 1e-9; i++) {
         const t = Math.round(i * MOVE_LOG_INTERVAL_S * 10) / 10;
-        logs.push(moveLog(t, unit, positionAt(keyframes, t), velocityAt(keyframes, t)));
+        const velocity = velocityAt(keyframes, t);
+        const isMoving = velocity.x !== 0 || velocity.z !== 0;
+        const heading = isMoving ? (Math.atan2(velocity.z, velocity.x) * 180) / Math.PI : undefined;
+        logs.push(moveLog(t, unit, positionAt(keyframes, t), velocity, heading));
     }
     return logs;
 }
@@ -361,4 +364,58 @@ export function buildSkirmishObstacles(): Obstacle[] {
         obstacle("story-grove-5", 2100, 2800, 120),
         obstacle("story-grove-6", 2950, 2350, 140),
     ];
+}
+
+/** 50 機のバトルに出す機体。名前は backend の機体マスターと、自動生成の NPC の名前に合わせる。 */
+const CROWD_UNITS: { name: string; masterId?: string }[] = [
+    { name: "Zaku II", masterId: "zaku_ii" },
+    { name: "RGM-79 GM", masterId: "gm" },
+    { name: "Dom", masterId: "dom" },
+    { name: "Gouf", masterId: "gouf" },
+    { name: "Gelgoog", masterId: "gelgoog" },
+    { name: "Zaku II (NPC)" },
+    { name: "Acguy (NPC)" },
+];
+const CROWD_CENTER_M = 2500;
+const CROWD_DURATION_S = 10;
+// 隣り合う番号の機体を離して置く角度（黄金角）。
+const GOLDEN_ANGLE_RAD = 2.4;
+
+/** 自機と敵 49 機が動き続けるバトル。見分けやすさと描画の速さを確かめる。 */
+export function buildCrowdScenario(enemyCount = 49): BattleScenario {
+    const center: Vector3 = { x: CROWD_CENTER_M, y: 0, z: CROWD_CENTER_M };
+    const playerPath: Keyframe[] = [[0, center], [CROWD_DURATION_S, { ...center, x: center.x + 200 }]];
+    const player = makeMobileSuit({
+        id: PLAYER_ID,
+        name: "Gundam",
+        master_mobile_suit_id: "gundam",
+        side: "PLAYER",
+        position: center,
+    });
+
+    const logs = moveLogs(player, playerPath, CROWD_DURATION_S);
+    const enemies = Array.from({ length: enemyCount }, (_, i) => {
+        const { name, masterId } = CROWD_UNITS[i % CROWD_UNITS.length];
+        const angle = i * GOLDEN_ANGLE_RAD;
+        const radius = 260 + 1000 * Math.sqrt(i / enemyCount);
+        const start = { x: center.x + Math.cos(angle) * radius, y: 0, z: center.z + Math.sin(angle) * radius };
+        const end = { x: start.x + Math.cos(i) * 300, y: 0, z: start.z + Math.sin(i) * 300 };
+        const enemy = makeMobileSuit({
+            id: `story-crowd-${i}`,
+            name,
+            master_mobile_suit_id: masterId ?? null,
+            side: "ENEMY",
+            position: start,
+            is_npc: true,
+        });
+        logs.push(detectionLog(0, player, enemy, center));
+        logs.push(...moveLogs(enemy, [[0, start], [CROWD_DURATION_S, end]], CROWD_DURATION_S));
+        // 残り HP を 3 段階に散らし、緑・黄・赤が混ざるようにする
+        const damage = [0, 0, 0, 600, 850][i % 5];
+        if (damage > 0) logs.push({ ...moveLog(0, enemy, start), action_type: "DAMAGE", damage });
+        return enemy;
+    });
+    logs.push({ ...moveLog(0, player, center), action_type: "TARGET_SELECTION", target_id: enemies[2]?.id });
+
+    return { logs: logs.sort((a, b) => a.timestamp - b.timestamp), player, enemies };
 }

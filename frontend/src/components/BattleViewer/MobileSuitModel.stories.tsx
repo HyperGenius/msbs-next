@@ -1,31 +1,37 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { ModelComparison, ModelSizes, ModelTurntable, ModelViews } from "./__stories__/ModelPreviewStage";
+import { DEFAULT_MODEL } from "./models/default";
 import { DOM_MODEL } from "./models/dom";
+import { GELGOOG_MODEL } from "./models/gelgoog";
 import { GM_MODEL } from "./models/gm";
 import { GOUF_MODEL } from "./models/gouf";
+import { GUNDAM_MODEL } from "./models/gundam";
 import { ZAKU_II_MODEL } from "./models/zaku_ii";
 import { getHpColor } from "./utils";
 
-const MODELS = { gm: GM_MODEL, dom: DOM_MODEL, zaku_ii: ZAKU_II_MODEL, gouf: GOUF_MODEL };
+const MODELS = {
+    gm: GM_MODEL,
+    zaku_ii: ZAKU_II_MODEL,
+    gundam: GUNDAM_MODEL,
+    gouf: GOUF_MODEL,
+    dom: DOM_MODEL,
+    gelgoog: GELGOOG_MODEL,
+    default: DEFAULT_MODEL,
+};
 
 interface ModelStoryArgs {
     modelId: keyof typeof MODELS;
     /** 残り HP（%） */
     hpPercent: number;
-    /** HP に余裕があるときの緑を、今のビューアより明るくする */
-    brightGreen: boolean;
-    /** 発光の強さ。通常は 0.3、ターゲット中は 1.2 */
+    /** 発光の強さ。通常は 0.3、ターゲット中は 0.7 */
     emissiveIntensity: number;
     view: "turntable" | "views" | "sizes" | "comparison";
     autoRotate: boolean;
 }
 
-const BRIGHT_GREEN = "#35d04f";
-
 /** 機体モデルを、形・向き・大きさの 3 つの見方で確かめる。 */
-function ModelStory({ modelId, hpPercent, brightGreen, emissiveIntensity, view, autoRotate }: ModelStoryArgs) {
-    const hpColor = getHpColor(hpPercent, 100);
-    const color = brightGreen && hpColor === "green" ? BRIGHT_GREEN : hpColor;
+function ModelStory({ modelId, hpPercent, emissiveIntensity, view, autoRotate }: ModelStoryArgs) {
+    const color = getHpColor(hpPercent, 100);
     if (view === "comparison") {
         return <ModelComparison models={MODELS} color={color} emissiveIntensity={emissiveIntensity} />;
     }
@@ -54,7 +60,6 @@ const meta: Meta<ModelStoryArgs> = {
     args: {
         modelId: "gm",
         hpPercent: 100,
-        brightGreen: true,
         emissiveIntensity: 0.3,
         view: "turntable",
         autoRotate: false,

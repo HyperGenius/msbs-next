@@ -1,5 +1,9 @@
 import type { BattleResult } from "@/types/battle";
-import { buildSkirmishScenario } from "@/components/BattleViewer/__stories__/battleScenarioFixtures";
+import {
+  buildCrowdScenario,
+  buildSkirmishObstacles,
+  buildSkirmishScenario,
+} from "@/components/BattleViewer/__stories__/battleScenarioFixtures";
 import { defineShots, ndjson, seekReplay } from "../../tools/ui-shots/kit";
 
 /** バトル履歴の詳細（BattleViewer の再生画面）。Storybook と同じ、自機1機と敵2機のバトルを使う。 */
@@ -39,6 +43,20 @@ const LONG_BATTLE: BattleResult = {
 };
 const LONG_LOGS = logs.map((log) => (log.chatter ? { ...log, chatter: LONG_TEXT } : log));
 
+/** 50機のバトル。機体の見分けやすさと、混み具合を確かめる。 */
+const crowd = buildCrowdScenario();
+const CROWD_BATTLE: BattleResult = { ...BATTLE, player_info: crowd.player, enemies_info: crowd.enemies, ms_snapshot: crowd.player };
+
+/** 森林のバトル。地面と木立があるときの見え方を確かめる。 */
+const FOREST_BATTLE: BattleResult = {
+  ...BATTLE,
+  environment: "FOREST",
+  viewer_preset: "FOREST",
+  theater_name: "東南アジア密林",
+  environment_name: "森林",
+  obstacles_info: buildSkirmishObstacles(),
+};
+
 const DETAIL = {
   path: `/history?battle=${BATTLE.id}`,
   ready: (page) => page.getByRole("button", { name: "再生", exact: true }),
@@ -57,6 +75,20 @@ defineShots({
     { ...DETAIL, id: "enemy-hit", title: "自機の攻撃が命中", prepare: (page) => seekReplay(page, 2.5) },
     { ...DETAIL, id: "enemy-attack", title: "敵の攻撃で被弾", prepare: (page) => seekReplay(page, 3) },
     { ...DETAIL, id: "enemy-destroyed", title: "敵を撃破", prepare: (page) => seekReplay(page, 4.5) },
+    {
+      ...DETAIL,
+      id: "crowd",
+      title: "50機",
+      api: { "/api/battles": [CROWD_BATTLE], [`/api/battles/${BATTLE.id}/logs`]: ndjson(crowd.logs) },
+      prepare: (page) => seekReplay(page, 2),
+    },
+    {
+      ...DETAIL,
+      id: "forest",
+      title: "森林",
+      api: { "/api/battles": [FOREST_BATTLE] },
+      prepare: (page) => seekReplay(page, 1.5),
+    },
     {
       ...DETAIL,
       id: "long-text",

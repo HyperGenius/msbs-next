@@ -8,15 +8,24 @@ import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import { getHpColor, HIT_EFFECT_COLORS } from "../utils";
 import { WarningType } from "../types";
+import { resolveMobileSuitModel } from "../models";
+import { BODY_HEIGHT_RATIO, getModelHeightAt, MODEL_BASE_HEIGHT } from "../utils/modelScale";
 import { AnimatedSensorRing } from "./AnimatedSensorRing";
+import { MobileSuitModelMesh } from "./MobileSuitModelMesh";
+import { ModelHeightOffset } from "./ModelHeightOffset";
 
-// MSを表示する球体コンポーネント
+// 足元のリングの高さ。0 にすると、同じ高さのグリッドと重なってちらつく。
+const RING_Y = 0.15;
+const EMISSIVE_INTENSITY = { normal: 0.3, targeted: 0.7 };
+
+/** 機体を、機種ごとの 3D モデルで表示する。`position` は足元の位置になる。 */
 export function MobileSuitMesh({
     position,
     maxHp,
     currentHp,
     prevHp,
     name,
+    masterMobileSuitId,
     sensorRange,
     showSensorRange,
     warnings,
@@ -33,10 +42,12 @@ export function MobileSuitMesh({
     currentHp: number;
     prevHp?: number;
     name: string;
+    /** 機体マスターの ID。モデルを選ぶのに使う */
+    masterMobileSuitId?: string | null;
     sensorRange?: number;
     showSensorRange?: boolean;
     warnings?: WarningType[];
-    /** 自機の向き（度数法）— 向き矢印表示に使用（自機のみ） */
+    /** 胴体の向き（度数法）。自機には向き矢印も出す */
     heading?: number;
     /** ターゲットされている場合 true — ハイライトリング表示に使用 */
     isTargeted?: boolean;
@@ -69,15 +80,24 @@ export function MobileSuitMesh({
     const recoilTimeRef = useRef(0);
     const RECOIL_DURATION = 0.25; // 反動アニメーション持続時間（秒）
 
-    // クリティカルフラッシュ用球体 ref と経過タイマー (B-5)
-    const sphereMeshRef = useRef<THREE.Mesh>(null);
+    // クリティカルフラッシュ用の機体モデル ref と経過タイマー (B-5)
+    const modelMeshRef = useRef<THREE.Mesh>(null);
     const flashTimeRef = useRef(0);
     const FLASH_DURATION = 0.4;
 
     // 自機識別リング用 ref（密集戦闘時の視認性向上、Issue #426）
     const selfRingRef = useRef<THREE.Mesh>(null);
 
+    const model = useMemo(
+        () => resolveMobileSuitModel({ name, master_mobile_suit_id: masterMobileSuitId }),
+        [name, masterMobileSuitId],
+    );
+    // 機体と足元のリングを、カメラが離れても見える大きさに保つためのグループ
+    const unitScaleRef = useRef<THREE.Group>(null);
+
     useFrame((state, delta) => {
+        unitScaleRef.current?.scale.setScalar(getModelHeightAt(vec, state.camera, state.size) / MODEL_BASE_HEIGHT);
+
         // B-4: ホバリングアニメーション（宇宙浮遊感）
         if (hoverGroupRef.current) {
             const hpRatio = maxHp > 0 ? currentHp / maxHp : 1;
@@ -98,7 +118,7 @@ export function MobileSuitMesh({
             recoilTimeRef.current = Math.max(0, recoilTimeRef.current - delta);
             const t = 1 - recoilTimeRef.current / RECOIL_DURATION; // 0 → 1
             // 減衰振動: sin波 × 線形減衰
-            const recoil = Math.sin(t * Math.PI * 5) * 0.12 * (1 - t);
+            const recoil = Math.sin(t * Math.PI * 5) * 0.3 * (1 - t);
             innerGroupRef.current.position.x = recoil;
         } else {
             innerGroupRef.current.position.x = 0;
@@ -106,15 +126,15 @@ export function MobileSuitMesh({
 
         // B-5: クリティカルフラッシュ（emissiveIntensity を瞬間的に上げて減衰）
         if (isFlashing) flashTimeRef.current = FLASH_DURATION;
-        if (sphereMeshRef.current) {
-            const baseIntensity = isTargeted ? 1.2 : 0.3;
+        if (modelMeshRef.current) {
+            const baseIntensity = isTargeted ? EMISSIVE_INTENSITY.targeted : EMISSIVE_INTENSITY.normal;
             if (flashTimeRef.current > 0) {
                 flashTimeRef.current = Math.max(0, flashTimeRef.current - delta);
                 const decay = flashTimeRef.current / FLASH_DURATION; // 1 → 0
-                (sphereMeshRef.current.material as THREE.MeshStandardMaterial).emissiveIntensity =
+                (modelMeshRef.current.material as THREE.MeshStandardMaterial).emissiveIntensity =
                     baseIntensity + 3.0 * decay;
             } else {
-                (sphereMeshRef.current.material as THREE.MeshStandardMaterial).emissiveIntensity =
+                (modelMeshRef.current.material as THREE.MeshStandardMaterial).emissiveIntensity =
                     baseIntensity;
             }
         }
@@ -128,30 +148,32 @@ export function MobileSuitMesh({
 
     // 向き矢印（ArrowHelper）の生成
     const headingArrow = useMemo(() => {
-        if (heading === undefined) return null;
+        if (heading === undefined || !isSelf) return null;
         const headingRad = (heading * Math.PI) / 180;
         // バックエンド: direction=[cos,0,sin] (game.x,z の地面平面) → Three.js座標もそのまま (cos, 0, sin)
         const dir = new THREE.Vector3(
             Math.cos(headingRad), 0, Math.sin(headingRad)
         ).normalize();
         return new THREE.ArrowHelper(dir, new THREE.Vector3(0, 0, 0), 4, 0x4488ff, 1.5, 1.0);
-    }, [heading]);
+    }, [heading, isSelf]);
 
     // 撃破されたターンのみ💥を表示（前のターンでHPが残っていた場合のみ）
     if (currentHp <= 0) {
         const wasJustDestroyed = prevHp === undefined || prevHp > 0;
         if (!wasJustDestroyed) return null;
         return (
-            <group position={vec}>
-                <Html center>
-                    <div
-                        className="animate-pulse pointer-events-none select-none text-4xl"
-                        style={{ filter: "drop-shadow(0 0 8px #ff4400) drop-shadow(0 0 16px #ff8800)" }}
-                    >
-                        💥
-                    </div>
-                </Html>
-            </group>
+            <ModelHeightOffset position={position} ratio={BODY_HEIGHT_RATIO}>
+                <group position={vec}>
+                    <Html center>
+                        <div
+                            className="animate-pulse pointer-events-none select-none text-4xl"
+                            style={{ filter: "drop-shadow(0 0 8px #ff4400) drop-shadow(0 0 16px #ff8800)" }}
+                        >
+                            💥
+                        </div>
+                    </Html>
+                </group>
+            </ModelHeightOffset>
         );
     }
 
@@ -163,40 +185,35 @@ export function MobileSuitMesh({
 
     return (
         <group position={vec}>
-            {/* B-4: ホバリングアニメーション用グループ (Issue #367) */}
-            <group ref={hoverGroupRef}>
-            {/* 射撃反動アニメーション用内側グループ (Issue #365) */}
-            <group ref={innerGroupRef}>
-                <mesh ref={sphereMeshRef} scale={[2, 2, 2]}>
-                    <sphereGeometry args={[0.5, 32, 32]} />
-                    <meshStandardMaterial
-                        color={color}
-                        roughness={0.5}
-                        metalness={0.1}
-                        emissive={color}
-                        emissiveIntensity={isTargeted ? 1.2 : 0.3}
-                    />
-                </mesh>
+            {showSensorRange && sensorRange && <AnimatedSensorRing sensorRange={sensorRange} scale={scale} />}
+
+            <group ref={unitScaleRef}>
+                {/* B-4: ホバリングアニメーション用グループ (Issue #367) */}
+                <group ref={hoverGroupRef}>
+                    {/* heading はゲーム座標の角度。Three.js の Y 軸回転とは向きが逆になる */}
+                    <group rotation={[0, -THREE.MathUtils.degToRad(heading ?? 0), 0]}>
+                        {/* 射撃反動アニメーション用内側グループ (Issue #365)。機体の前後に揺らす */}
+                        <group ref={innerGroupRef}>
+                            <group scale={MODEL_BASE_HEIGHT}>
+                                <MobileSuitModelMesh ref={modelMeshRef} model={model} color={color} />
+                            </group>
+                        </group>
+                    </group>
+                </group>
 
                 {/* ターゲットハイライトリング */}
                 {isTargeted && (
-                    <mesh rotation={[-Math.PI / 2, 0, 0]}>
+                    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, RING_Y, 0]}>
                         <ringGeometry args={[1.4, 1.8, 32]} />
                         <meshBasicMaterial color={0xff4444} side={THREE.DoubleSide} transparent opacity={0.85} />
                     </mesh>
                 )}
 
-                {/* Sensor Range Visualization - Enhanced with animation */}
-                {showSensorRange && sensorRange && (
-                    <AnimatedSensorRing sensorRange={sensorRange} scale={scale} />
-                )}
-
-                {/* 向き矢印（自機のみ: heading が指定された場合のみ表示） */}
                 {headingArrow && <primitive object={headingArrow} />}
 
-                {/* Status Warning Indicators above the unit */}
+                {/* 機体の上に出す警告アイコン */}
                 {warnings && warnings.length > 0 && (
-                    <Html position={[0, 3, 0]} center>
+                    <Html position={[0, MODEL_BASE_HEIGHT * 1.15, 0]} center>
                         <div className="flex gap-1 items-center pointer-events-none">
                             {warnings.map((warning, idx) => {
                                 const info = warningIcons[warning];
@@ -218,54 +235,53 @@ export function MobileSuitMesh({
                         </div>
                     </Html>
                 )}
-            </group>
 
-            {/* 自機識別リング: 反動アニメーション(innerGroupRef)の影響を受けないよう外側に配置 (Issue #426) */}
-            {/* 既存パレットの青系（向き矢印と同じ #4488ff）を使用し、isTargeted/センサーリングとは
-                太さ（幅広）とパルス点滅で区別する。新規の色を導入しない */}
-            {isSelf && (
-                <mesh ref={selfRingRef} rotation={[-Math.PI / 2, 0, 0]}>
-                    <ringGeometry args={[1.9, 2.4, 32]} />
-                    <meshBasicMaterial color="#4488ff" side={THREE.DoubleSide} transparent opacity={0.8} />
-                </mesh>
-            )}
-
-            {/* 制圧中: 実弾の射線と同じ橙（HIT_EFFECT_COLORS.tracerBullet）。ラベルは他のラベルと重ならないよう足元に出す */}
-            {isSuppressed && (
-                <>
-                    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.9, 0]}>
-                        <ringGeometry args={[1.1, 1.3, 12, 1, 0, Math.PI * 2]} />
-                        <meshBasicMaterial color={HIT_EFFECT_COLORS.tracerBullet} side={THREE.DoubleSide} transparent opacity={0.85} wireframe />
+                {/* 自機識別リング: 機体の揺れと反動の影響を受けないよう外側に配置 (Issue #426) */}
+                {/* 既存パレットの青系（向き矢印と同じ #4488ff）を使用し、isTargeted/センサーリングとは
+                    太さ（幅広）とパルス点滅で区別する。新規の色を導入しない */}
+                {isSelf && (
+                    <mesh ref={selfRingRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, RING_Y, 0]}>
+                        <ringGeometry args={[1.9, 2.4, 32]} />
+                        <meshBasicMaterial color="#4488ff" side={THREE.DoubleSide} transparent opacity={0.8} />
                     </mesh>
-                    <Html position={[0, -2.2, 0]} center>
-                        <div
-                            className="pointer-events-none select-none whitespace-nowrap text-[10px] font-bold px-1 bg-black/70"
-                            style={{ color: HIT_EFFECT_COLORS.tracerBullet, border: `1px solid ${HIT_EFFECT_COLORS.tracerBullet}` }}
-                        >
-                            制圧
-                        </div>
-                    </Html>
-                </>
-            )}
+                )}
 
-            {/* 友軍の識別: 自機リングと同じ青（#4488ff）を使い、細い実線・点滅なしで自機と区別する。
-                ラベルは既存パレットのビーム色（#6fe6ff） */}
-            {allyLabel && (
-                <>
-                    <mesh rotation={[-Math.PI / 2, 0, 0]}>
-                        <ringGeometry args={[1.6, 1.75, 32]} />
-                        <meshBasicMaterial color="#4488ff" side={THREE.DoubleSide} transparent opacity={0.9} />
-                    </mesh>
-                    <Html position={[0, 2.2, 0]} center>
-                        <div
-                            className="pointer-events-none select-none whitespace-nowrap text-[10px] font-bold px-1 bg-black/70"
-                            style={{ color: "#6fe6ff", border: "1px solid #4488ff" }}
-                        >
-                            {allyLabel}
-                        </div>
-                    </Html>
-                </>
-            )}
+                {/* 制圧中: 実弾の射線と同じ橙（HIT_EFFECT_COLORS.tracerBullet）。ラベルは他のラベルと重ならないよう足元に出す */}
+                {isSuppressed && (
+                    <>
+                        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, RING_Y, 0]}>
+                            <ringGeometry args={[1.1, 1.3, 12, 1, 0, Math.PI * 2]} />
+                            <meshBasicMaterial color={HIT_EFFECT_COLORS.tracerBullet} side={THREE.DoubleSide} transparent opacity={0.85} wireframe />
+                        </mesh>
+                        <Html position={[0, -1.3, 0]} center>
+                            <div
+                                className="pointer-events-none select-none whitespace-nowrap text-[10px] font-bold px-1 bg-black/70"
+                                style={{ color: HIT_EFFECT_COLORS.tracerBullet, border: `1px solid ${HIT_EFFECT_COLORS.tracerBullet}` }}
+                            >
+                                制圧
+                            </div>
+                        </Html>
+                    </>
+                )}
+
+                {/* 友軍の識別: 自機リングと同じ青（#4488ff）を使い、細い実線・点滅なしで自機と区別する。
+                    ラベルは既存パレットのビーム色（#6fe6ff） */}
+                {allyLabel && (
+                    <>
+                        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, RING_Y, 0]}>
+                            <ringGeometry args={[1.6, 1.75, 32]} />
+                            <meshBasicMaterial color="#4488ff" side={THREE.DoubleSide} transparent opacity={0.9} />
+                        </mesh>
+                        <Html position={[0, MODEL_BASE_HEIGHT * 1.1, 0]} center>
+                            <div
+                                className="pointer-events-none select-none whitespace-nowrap text-[10px] font-bold px-1 bg-black/70"
+                                style={{ color: "#6fe6ff", border: "1px solid #4488ff" }}
+                            >
+                                {allyLabel}
+                            </div>
+                        </Html>
+                    </>
+                )}
             </group>
         </group>
     );

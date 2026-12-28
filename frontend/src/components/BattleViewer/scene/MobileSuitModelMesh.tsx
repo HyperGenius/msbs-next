@@ -2,6 +2,8 @@
 
 "use client";
 
+import type { Ref } from "react";
+import type * as THREE from "three";
 import { getModelGeometry } from "../models/buildGeometry";
 import type { MobileSuitModel } from "../models/types";
 
@@ -10,13 +12,15 @@ export function MobileSuitModelMesh({
     model,
     color,
     emissiveIntensity = 0.3,
+    ref,
 }: {
     model: MobileSuitModel;
     color: string;
     emissiveIntensity?: number;
+    ref?: Ref<THREE.Mesh>;
 }) {
     return (
-        <mesh geometry={getModelGeometry(model)}>
+        <mesh ref={ref} geometry={getModelGeometry(model)}>
             <meshStandardMaterial
                 color={color}
                 vertexColors

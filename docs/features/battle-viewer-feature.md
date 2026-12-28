@@ -129,7 +129,7 @@ BattleViewer
   → visibleEnemyStates を BattleScene / BattleOverlay に渡す
 ```
 
-- 未索敵敵 MS は 3D シーン（球体オブジェクト）にも HP ゲージにも表示されない
+- 未索敵敵 MS は 3D シーン（機体モデル）にも HP ゲージにも表示されない
 
 ---
 
@@ -205,7 +205,7 @@ function CameraInitializer({ px, py, pz, controlsRef }) {
 
 ### 1. 自機向き矢印（Heading Arrow）
 
-自機球体から現在の胴体向きに青い矢印を表示する。
+自機の足元から現在の胴体向きに青い矢印を表示する。
 
 | 項目 | 内容 |
 |------|------|
@@ -293,7 +293,7 @@ interface UnitSnapshot {
 | `frontend/src/components/BattleViewer/ui/ChapterTrack.tsx` | チャプタートラック（Issue #521） |
 | `frontend/src/components/BattleViewer/index.tsx` | 3D リプレイビューア |
 | `frontend/src/components/BattleViewer/scene/BattleScene.tsx` | Three.js シーン |
-| `frontend/src/components/BattleViewer/scene/MobileSuitMesh.tsx` | MS 球体描画 |
+| `frontend/src/components/BattleViewer/scene/MobileSuitMesh.tsx` | 機体の描画（3D モデル・リング・ラベル） |
 | `frontend/src/components/BattleViewer/scene/ObstacleMesh.tsx` | 障害物円柱描画 |
 | `frontend/src/components/BattleViewer/scene/EnvironmentEffects.tsx` | 環境ごとの照明・霧・地面 |
 | `frontend/src/components/BattleViewer/scene/ForestGroves.tsx` | 森林の障害物（木立）描画（Issue #581） |
@@ -827,7 +827,7 @@ BattleViewer
   → visibleEnemyStates を BattleScene / BattleOverlay に渡す
 ```
 
-- 未索敵敵 MS は 3D シーン（球体オブジェクト）にも HP ゲージにも表示されない
+- 未索敵敵 MS は 3D シーン（機体モデル）にも HP ゲージにも表示されない
 
 ---
 
@@ -880,7 +880,7 @@ function CameraInitializer({ px, py, pz, controlsRef }) {
 | `frontend/src/components/BattleViewer/ui/ChapterTrack.tsx` | チャプタートラック（Issue #521） |
 | `frontend/src/components/BattleViewer/index.tsx` | 3D リプレイビューア |
 | `frontend/src/components/BattleViewer/scene/BattleScene.tsx` | Three.js シーン |
-| `frontend/src/components/BattleViewer/scene/MobileSuitMesh.tsx` | MS 球体描画 |
+| `frontend/src/components/BattleViewer/scene/MobileSuitMesh.tsx` | 機体の描画（3D モデル・リング・ラベル） |
 | `frontend/src/components/BattleViewer/scene/ObstacleMesh.tsx` | 障害物円柱描画 |
 | `frontend/src/components/BattleViewer/scene/EnvironmentEffects.tsx` | 環境ごとの照明・霧・地面 |
 | `frontend/src/components/BattleViewer/scene/ForestGroves.tsx` | 森林の障害物（木立）描画（Issue #581） |
@@ -1256,6 +1256,44 @@ BattleDetailModal
 
 ---
 
+## 機体の 3D モデル（Issue #761）
+
+### 概要
+
+機体を、機種ごとの簡素な 3D モデルで表示する。形は箱と円柱を並べたデータで、画像や外部のモデルファイルは使わない。
+
+### 形の選び方
+
+`resolveMobileSuitModel()`（`models/index.ts`）が次の順に探す。
+
+1. `master_mobile_suit_id`。登録が無ければ既定の形
+2. ID が無い機体（自動生成の NPC・古いバトル）は、末尾の ` (NPC)` を除いた機体名
+3. どちらも無ければ既定の形
+
+練習機は元の機体、リック・ドムはドムの形を使う。
+
+### 機体を足すとき
+
+1. `models/<機体マスターの ID>.ts` にパーツを並べ、`models/index.ts` に登録する
+2. `mobileSuitModel.test.ts` と `MobileSuitModel.stories.tsx` の一覧に足す
+3. Storybook の `Comparison` で、28px と 44px でも他の機体と見分けられるか確かめる
+
+座標は足元が原点、正面が +X、右手側が +Z、全高 1。機体マスターの正本は DB なので、CI では登録漏れを検出できない。
+登録の無い ID は、開発中だけブラウザのコンソールに警告を出す。
+
+### 表示
+
+| 項目 | 仕様 |
+|---|---|
+| 大きさ | 高さ 5（シーン座標）を基準に、画面上で 44px（ビューアの幅が 640px 未満なら 28px）より小さくならないよう拡大する（`utils/modelScale.ts`）。足元のリングも一緒に拡大する |
+| 位置 | ログの位置が足元になる。射線・着弾・通信の印は、胴の高さに出す（`ModelHeightOffset.tsx`） |
+| 向き | `heading` に合わせて回す。`heading` の記録が無い古いログでは移動方向を使う |
+| 色 | 機体全体を HP の色にする。余裕があるときは `#4caf50`。関節やバイザーは同じ色を暗くする |
+| 照明 | 離れた機体にも陰影が付くよう、平行光源を 1 つ足す（FOREST は元からある） |
+| 描画 | パーツを 1 つのジオメトリに結合し、1 機を 1 回で描く。同じ機種では形を共有する |
+
+装備中の武器の反映は Issue #764、姿勢と動きは Issue #765 で扱う。
+
 ## Storybook による演出確認（Issue #528）
 
 ### 概要
@@ -1277,7 +1315,8 @@ npm run storybook   # http://localhost:6006 → BattleViewer/Effects, BattleView
 | `BattleViewer/Scenario/Skirmish` | 自機 1 機・敵 2 機の約 8 秒のバトル。`BattleDetailModal` と同じく `ChapterTrack` / `TurnController` 付きで通し再生・チャプタージャンプできる |
 | `BattleViewer/Effects/MeleeClash` | 鍔迫り合いの演出 1 件（Issue #600）。相手は別の格闘武器を持ち、両機の武器名が出ることを確認できる |
 | `BattleViewer/Scenario/MeleeClash` | 正面からの斬り合いで鍔迫り合いになり、押し離された後に射撃へ切り替えて撃破する約 6 秒のバトル（Issue #600）。押し離しは backend と同じく 0.8 秒で減速しながら離れる |
-| `BattleViewer/MobileSuitModel/*` | 機体の 3D モデル（Issue #761）。`Turntable` は回して見る、`FourViews` は 4 方向を並べる、`BattleSizes` は戦闘中の大きさ（15〜72px）で 8 方向を並べる、`Comparison` は全機種を 44px と 28px で並べる。バトルビューアにはまだ組み込んでいない |
+| `BattleViewer/Scenario/Crowd` | 50 機が動き続けるバトル。見分けやすさと描画の速さを確かめる（Issue #761） |
+| `BattleViewer/MobileSuitModel/*` | 機体の 3D モデル（Issue #761）。`Turntable` は回して見る、`FourViews` は 4 方向を並べる、`BattleSizes` は戦闘中の大きさ（15〜72px）で 8 方向を並べる、`Comparison` は全機種を 44px と 28px で並べる |
 
 ### ファイル
 
@@ -1291,7 +1330,7 @@ npm run storybook   # http://localhost:6006 → BattleViewer/Effects, BattleView
 | `frontend/src/components/BattleViewer/MobileSuitModel.stories.tsx` | 機体モデルのストーリー |
 | `frontend/src/components/BattleViewer/__stories__/ModelPreviewStage.tsx` | 機体モデルを並べる表示 |
 | `frontend/src/components/BattleViewer/models/types.ts` | 機体モデルの型と、座標の決まり（足元が原点、正面が +X、右手側が +Z、全高 1） |
-| `frontend/src/components/BattleViewer/models/{gm,dom,zaku_ii,gouf}.ts` | 機体ごとのパーツ。ファイル名は機体マスターの ID |
+| `frontend/src/components/BattleViewer/models/{gm,zaku_ii,gundam,gouf,dom,gelgoog,default}.ts` | 機体ごとのパーツ。ファイル名は機体マスターの ID |
 | `frontend/src/components/BattleViewer/models/zakuFrame.ts` | ザク系で共通の頭と脚 |
 | `frontend/src/components/BattleViewer/models/buildGeometry.ts` | パーツを 1 つのジオメトリに結合する |
 | `frontend/src/components/BattleViewer/scene/MobileSuitModelMesh.tsx` | 機体モデルを 1 色で描く |

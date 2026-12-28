@@ -47,6 +47,18 @@ describe("getBattleSnapshot: 向き", () => {
         expect(getBattleSnapshot("unit-1", baseMs, logs, 3.0).heading).toBeCloseTo(120);
     });
 
+    it("heading の記録が無いログでは、移動方向を返す", () => {
+        const logs = [{ ...moveLog(1.0), velocity_snapshot: { x: 0, y: 0, z: 5 } } as unknown as BattleLog];
+        expect(getBattleSnapshot("unit-1", baseMs, logs, 1.0).heading).toBeCloseTo(90);
+    });
+
+    it("0 度をまたぐときは、近い方へ回る", () => {
+        const logs = [headingLog(1.0, 350), headingLog(2.0, 10)];
+        expect(getBattleSnapshot("unit-1", baseMs, logs, 1.5).heading).toBeCloseTo(360);
+        const reversed = [headingLog(1.0, 10), headingLog(2.0, 350)];
+        expect(getBattleSnapshot("unit-1", baseMs, reversed, 1.5).heading).toBeCloseTo(0);
+    });
+
     it("heading の無い行と null の行で同じ向きになる", () => {
         const withNull = [headingLog(1.0, 90), headingLog(2.0, null)];
         const withoutKey = [headingLog(1.0, 90), moveLog(2.0)];
