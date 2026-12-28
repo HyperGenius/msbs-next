@@ -2,7 +2,7 @@
 
 import type { PartName } from "@/types/battle";
 
-type Vec3 = [number, number, number];
+export type Vec3 = [number, number, number];
 
 /** 機体を組み立てるパーツ 1 個。 */
 export interface ModelPart {
@@ -21,10 +21,21 @@ export interface ModelPart {
     tone?: number;
 }
 
+/** 部位を回す軸になる、付け根の位置。肩と股は右側の値で、左側は z を反転して使う。 */
+export interface ModelJoints {
+    neck: Vec3;
+    shoulder: Vec3;
+    hip: Vec3;
+}
+
 /**
  * 機体モデル。
  *
  * 足元が原点、正面が +X、上が +Y、右手側が +Z。全高は 1。
  * 正面は heading 0 度の向きと同じである。
  */
-export type MobileSuitModel = readonly ModelPart[];
+export interface MobileSuitModel {
+    parts: readonly ModelPart[];
+    /** 省略した付け根は、既定の位置（`DEFAULT_JOINTS`）になる。 */
+    joints?: Partial<ModelJoints>;
+}

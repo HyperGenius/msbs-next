@@ -10,8 +10,7 @@ function limbs(arm: "RIGHT_ARM" | "LEFT_ARM", leg: "RIGHT_LEG" | "LEFT_LEG", sid
     ];
 }
 
-/** 形の用意が無い機体に使う、特徴の無い人型。前後が分かるよう、顔と背中だけを付ける。 */
-export const DEFAULT_MODEL: MobileSuitModel = [
+const DEFAULT_PARTS: readonly ModelPart[] = [
     { part: "HEAD", shape: "cylinder", size: [0.16, 0.16, 0.16], pos: [0, 0.92, 0], taper: 0.8 },
     { part: "HEAD", shape: "box", size: [0.05, 0.05, 0.1], pos: [0.06, 0.92, 0], tone: 0.12 },
     { part: "TORSO", shape: "cylinder", size: [0.2, 0.38, 0.26], pos: [0, 0.64, 0], taper: 1.1 },
@@ -19,3 +18,6 @@ export const DEFAULT_MODEL: MobileSuitModel = [
     ...limbs("RIGHT_ARM", "RIGHT_LEG", 1),
     ...limbs("LEFT_ARM", "LEFT_LEG", -1),
 ];
+
+/** 形の用意が無い機体に使う、特徴の無い人型。前後が分かるよう、顔と背中だけを付ける。 */
+export const DEFAULT_MODEL: MobileSuitModel = { parts: DEFAULT_PARTS, joints: { neck: [0, 0.84, 0], hip: [0, 0.45, 0.09] } };

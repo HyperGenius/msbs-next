@@ -80,8 +80,8 @@ export function MobileSuitMesh({
     const recoilTimeRef = useRef(0);
     const RECOIL_DURATION = 0.25; // 反動アニメーション持続時間（秒）
 
-    // クリティカルフラッシュ用の機体モデル ref と経過タイマー (B-5)
-    const modelMeshRef = useRef<THREE.Mesh>(null);
+    // クリティカルフラッシュ用の材質 ref と経過タイマー (B-5)
+    const materialRef = useRef<THREE.MeshStandardMaterial>(null);
     const flashTimeRef = useRef(0);
     const FLASH_DURATION = 0.4;
 
@@ -126,16 +126,14 @@ export function MobileSuitMesh({
 
         // B-5: クリティカルフラッシュ（emissiveIntensity を瞬間的に上げて減衰）
         if (isFlashing) flashTimeRef.current = FLASH_DURATION;
-        if (modelMeshRef.current) {
+        if (materialRef.current) {
             const baseIntensity = isTargeted ? EMISSIVE_INTENSITY.targeted : EMISSIVE_INTENSITY.normal;
             if (flashTimeRef.current > 0) {
                 flashTimeRef.current = Math.max(0, flashTimeRef.current - delta);
                 const decay = flashTimeRef.current / FLASH_DURATION; // 1 → 0
-                (modelMeshRef.current.material as THREE.MeshStandardMaterial).emissiveIntensity =
-                    baseIntensity + 3.0 * decay;
+                materialRef.current.emissiveIntensity = baseIntensity + 3.0 * decay;
             } else {
-                (modelMeshRef.current.material as THREE.MeshStandardMaterial).emissiveIntensity =
-                    baseIntensity;
+                materialRef.current.emissiveIntensity = baseIntensity;
             }
         }
 
@@ -195,7 +193,7 @@ export function MobileSuitMesh({
                         {/* 射撃反動アニメーション用内側グループ (Issue #365)。機体の前後に揺らす */}
                         <group ref={innerGroupRef}>
                             <group scale={MODEL_BASE_HEIGHT}>
-                                <MobileSuitModelMesh ref={modelMeshRef} model={model} color={color} />
+                                <MobileSuitModelMesh materialRef={materialRef} model={model} color={color} />
                             </group>
                         </group>
                     </group>

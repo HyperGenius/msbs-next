@@ -22,8 +22,7 @@ function shoulder(part: "RIGHT_ARM" | "LEFT_ARM", side: 1 | -1): ModelPart[] {
     ];
 }
 
-/** ガンダム。V 字の角、背中の柄 2 本、先の尖った盾、長いライフルで見分ける。 */
-export const GUNDAM_MODEL: MobileSuitModel = [
+const GUNDAM_PARTS: readonly ModelPart[] = [
     // 頭と角
     { part: "HEAD", shape: "box", size: [0.15, 0.14, 0.14], pos: [0, 0.88, 0], taper: 0.85 },
     { part: "HEAD", shape: "box", size: [0.03, 0.03, 0.1], pos: [0.066, 0.89, 0], tone: VISOR_TONE },
@@ -57,3 +56,6 @@ export const GUNDAM_MODEL: MobileSuitModel = [
     ...leg("RIGHT_LEG", 1),
     ...leg("LEFT_LEG", -1),
 ];
+
+/** ガンダム。V 字の角、背中の柄 2 本、先の尖った盾、長いライフルで見分ける。 */
+export const GUNDAM_MODEL: MobileSuitModel = { parts: GUNDAM_PARTS };

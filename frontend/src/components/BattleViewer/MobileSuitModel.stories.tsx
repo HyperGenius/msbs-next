@@ -27,16 +27,18 @@ interface ModelStoryArgs {
     emissiveIntensity: number;
     view: "turntable" | "views" | "sizes" | "comparison";
     autoRotate: boolean;
+    /** 手足を付け根から振る角度（度） */
+    swingDeg: number;
 }
 
 /** 機体モデルを、形・向き・大きさの 3 つの見方で確かめる。 */
-function ModelStory({ modelId, hpPercent, emissiveIntensity, view, autoRotate }: ModelStoryArgs) {
+function ModelStory({ modelId, hpPercent, emissiveIntensity, view, autoRotate, swingDeg }: ModelStoryArgs) {
     const color = getHpColor(hpPercent, 100);
     if (view === "comparison") {
         return <ModelComparison models={MODELS} color={color} emissiveIntensity={emissiveIntensity} />;
     }
     const preview = { model: MODELS[modelId], color, emissiveIntensity };
-    if (view === "views") return <ModelViews {...preview} />;
+    if (view === "views") return <ModelViews {...preview} swingDeg={swingDeg} />;
     if (view === "sizes") return <ModelSizes {...preview} />;
     return <ModelTurntable {...preview} autoRotate={autoRotate} />;
 }
@@ -63,6 +65,7 @@ const meta: Meta<ModelStoryArgs> = {
         emissiveIntensity: 0.3,
         view: "turntable",
         autoRotate: false,
+        swingDeg: 0,
     },
     argTypes: {
         modelId: { control: "select", options: Object.keys(MODELS) },
@@ -70,6 +73,7 @@ const meta: Meta<ModelStoryArgs> = {
         emissiveIntensity: { control: { type: "range", min: 0, max: 3, step: 0.1 } },
         view: { table: { disable: true } },
         autoRotate: { if: { arg: "view", eq: "turntable" } },
+        swingDeg: { control: { type: "range", min: -90, max: 90, step: 5 }, if: { arg: "view", eq: "views" } },
     },
 };
 
@@ -81,6 +85,9 @@ export const Turntable: Story = {};
 
 /** 正面・右側面・背面・斜め上を並べる */
 export const FourViews: Story = { args: { view: "views" } };
+
+/** 手足を付け根から振り、軸の位置がずれていないかを確かめる */
+export const Joints: Story = { args: { view: "views", swingDeg: 35 } };
 
 /** 戦闘中の大きさで 8 方向を並べる */
 export const BattleSizes: Story = { args: { view: "sizes" } };

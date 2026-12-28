@@ -21,8 +21,7 @@ function bellArm(part: "RIGHT_ARM" | "LEFT_ARM", side: 1 | -1): ModelPart[] {
     ];
 }
 
-/** ゲルググ。高い鶏冠、釣鐘形の腕と腰、両刃の長物、背中の丸い盾で見分ける。 */
-export const GELGOOG_MODEL: MobileSuitModel = [
+const GELGOOG_PARTS: readonly ModelPart[] = [
     // 頭と鶏冠
     { part: "HEAD", shape: "cylinder", size: [0.18, 0.1, 0.17], pos: [0, 0.84, 0] },
     { part: "HEAD", shape: "cylinder", size: [0.18, 0.05, 0.17], pos: [0, 0.91, 0], taper: 0.5 },
@@ -48,3 +47,6 @@ export const GELGOOG_MODEL: MobileSuitModel = [
     ...leg("RIGHT_LEG", 1),
     ...leg("LEFT_LEG", -1),
 ];
+
+/** ゲルググ。高い鶏冠、釣鐘形の腕と腰、両刃の長物、背中の丸い盾で見分ける。 */
+export const GELGOOG_MODEL: MobileSuitModel = { parts: GELGOOG_PARTS, joints: { neck: [0, 0.79, 0], shoulder: [0, 0.75, 0.24], hip: [0, 0.45, 0.1] } };

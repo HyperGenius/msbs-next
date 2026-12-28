@@ -2,7 +2,7 @@
 
 "use client";
 
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -28,13 +28,35 @@ function PreviewLights() {
     );
 }
 
+// 手足を振る向き。左右を逆に振ると、付け根のずれが見えやすい。
+const LIMB_SWING = { RIGHT_ARM: 1, LEFT_ARM: -1, RIGHT_LEG: -1, LEFT_LEG: 1, HEAD: 0.5 };
+
+/** 子の機体の手足と頭を、付け根で前後に回す。 */
+function SwungLimbs({ swingDeg, children }: { swingDeg: number; children: ReactNode }) {
+    const ref = useRef<THREE.Group>(null);
+    useLayoutEffect(() => {
+        for (const [part, direction] of Object.entries(LIMB_SWING)) {
+            const limb = ref.current?.getObjectByName(part);
+            if (limb) limb.rotation.z = THREE.MathUtils.degToRad(swingDeg * direction);
+        }
+    });
+    return <group ref={ref}>{children}</group>;
+}
+
 /** 指定した向きと見下ろし角でモデルを置く。yawDeg が 0 のとき正面がカメラを向く。 */
-function PosedModel({ yawDeg, pitchDeg, ...preview }: PreviewProps & { yawDeg: number; pitchDeg: number }) {
+function PosedModel({
+    yawDeg,
+    pitchDeg,
+    swingDeg = 0,
+    ...preview
+}: PreviewProps & { yawDeg: number; pitchDeg: number; swingDeg?: number }) {
     return (
         <group rotation={[THREE.MathUtils.degToRad(pitchDeg), 0, 0]}>
             <group rotation={[0, THREE.MathUtils.degToRad(yawDeg - 90), 0]}>
                 <group position={[0, -0.5, 0]}>
-                    <MobileSuitModelMesh {...preview} />
+                    <SwungLimbs swingDeg={swingDeg}>
+                        <MobileSuitModelMesh {...preview} />
+                    </SwungLimbs>
                 </group>
             </group>
         </group>
@@ -76,8 +98,8 @@ const VIEWS = [
 const VIEW_CELL_PX = 280;
 const VIEW_MODEL_PX = 230;
 
-/** 4 方向から並べて見る。 */
-export function ModelViews(preview: PreviewProps) {
+/** 4 方向から並べて見る。`swingDeg` で手足を付け根から振る。 */
+export function ModelViews(preview: PreviewProps & { swingDeg?: number }) {
     const width = VIEW_CELL_PX * VIEWS.length;
     return (
         <div className="p-4 overflow-x-auto text-sm text-gray-200">
