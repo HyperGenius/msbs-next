@@ -6,6 +6,7 @@
 1. マッチング: OPENルームのエントリーをグループ化し、不足分をNPCで埋める
 2. シミュレーション: 各ルームで戦闘を実行
 3. 結果保存: BattleResultを保存し、ルームのステータスを更新
+4. 通知: 設定したユーザーの結果を Slack に送信
 """
 
 import os
@@ -43,6 +44,7 @@ from app.services.battle_execution import (
     snapshot_to_mobile_suit,
 )
 from app.services.battle_log_storage_service import save_analysis_log
+from app.services.battle_notification_service import notify_battle_results
 from app.services.battle_room_service import BattleRoomService
 from app.services.drop_service import DropScope, DropService
 from app.services.matching_service import MatchingService
@@ -200,6 +202,8 @@ def _save_battle_results(
     session.add(battle_log_record)
     session.flush()
 
+    battle_results: list[BattleResult] = []
+
     # 抽選は全プレイヤーで同じ drop_rng を使う。
     # DBの取得順は保証されないため、処理順をエントリー日時で固定する。
     for entry in sorted(player_entries, key=lambda e: (e.created_at, str(e.id))):
@@ -326,6 +330,7 @@ def _save_battle_results(
             **digest_fields,
         )
         session.add(battle_result)
+        battle_results.append(battle_result)
 
     # NPC の成長処理
     for npc_entry in npc_entries:
@@ -354,6 +359,8 @@ def _save_battle_results(
 
     # コミットの後に保存する。アップロード中にトランザクションを開いたままにしないため。
     save_analysis_log(battle_log_record.id, simulator.logs)
+
+    notify_battle_results(session, battle_results)
 
 
 def _process_room(session: Session, room: BattleRoom) -> None:

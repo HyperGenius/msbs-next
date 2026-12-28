@@ -515,3 +515,40 @@ def test_save_battle_results_kills_are_per_unit_not_team_wide(in_memory_session)
     }
     assert results["user_ace"].kills == 2
     assert results["user_support"].kills == 0
+
+
+def test_save_battle_results_notifies_after_commit(in_memory_session, monkeypatch):
+    """通知は、結果をコミットした後に全プレイヤー分を渡して呼ぶこと."""
+    from app.services.battle_execution import snapshot_to_mobile_suit
+    from scripts import run_batch
+
+    session = in_memory_session
+    room = _make_room(session)
+    snapshot = _make_snapshot("Hero Gundam")
+    entry = _make_entry(session, room, "user_hero", snapshot)
+    unit = snapshot_to_mobile_suit(dict(snapshot))
+    events: list[str] = []
+    commit = session.commit
+
+    def record_commit():
+        commit()
+        events.append("commit")
+
+    def record_notify(_session, results):
+        events.extend(f"notify {r.user_id}" for r in results)
+
+    monkeypatch.setattr(session, "commit", record_commit)
+    monkeypatch.setattr(run_batch, "notify_battle_results", record_notify)
+
+    run_batch._save_battle_results(
+        session=session,
+        room=room,
+        player_entries=[entry],
+        npc_entries=[],
+        simulator=_make_simulator_mock([unit]),
+        primary_player_win=True,
+        player_unit=unit,
+        enemy_units=[],
+    )
+
+    assert events[-2:] == ["commit", "notify user_hero"]

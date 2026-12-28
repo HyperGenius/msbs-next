@@ -21,11 +21,12 @@
 
 | 項目 | 内容 |
 |---|---|
-| パスワードログイン | `signIn.create({ identifier, password })` → `setActive` → `/` へ遷移 |
-| Google ログイン | `authenticateWithRedirect({ strategy: "oauth_google" })`、`/sso-callback` 経由で `/` へ |
+| パスワードログイン | `signIn.create({ identifier, password })` → `setActive` → 戻り先へ遷移 |
+| Google ログイン | `authenticateWithRedirect({ strategy: "oauth_google" })`、`/sso-callback` 経由で戻り先へ |
 | 追加認証 | `needs_second_factor` 等ではメールコードを送信し、`verify` フェーズでコード入力 |
 | エラー表示 | Clerk のエラーメッセージを `ErrorBanner` に表示 |
-| ログイン済み | `/` へ `replace` |
+| ログイン済み | 戻り先へ `replace` |
+| 戻り先 | ミドルウェアが付ける `redirect_url` のページ。無い場合と別サイトの URL は `/`（`utils/signInRedirect.ts`） |
 
 `/sso-callback` は未ログイン状態でアクセスされるため、`middleware.ts` の公開ルートに追加している。
 
