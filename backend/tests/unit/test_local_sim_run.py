@@ -206,10 +206,10 @@ def test_mission_roster_runs_mission_battle(
     for index in (1, 2):
         battle = _battle(result.path, index)
         assert (battle.mission_id, battle.mission_name) == (4, "撤退支援")
-        # 2機目のプレイヤー・友軍3機・敵機4機。
-        assert len(battle.enemies_info) == 8
+        # 2機目のプレイヤー・撤退機3機・護衛3機・敵機4機。
+        assert len(battle.enemies_info) == 11
         sides = [u["side"] for u in battle.enemies_info]
-        assert sides.count("PLAYER") == 4
+        assert sides.count("PLAYER") == 7
         assert sides.count("ENEMY") == 4
         player_team = battle.player_info["team_id"] or battle.enemies_info[0]["team_id"]
         assert {u["team_id"] for u in battle.enemies_info if u["side"] == "PLAYER"} == {
@@ -233,6 +233,9 @@ def test_mission_roster_runs_mission_battle(
         assert sorted(detail["unit_roles"].values()) == [
             "SNIPER",
             "SNIPER",
+            "SNIPER",
+            "VANGUARD",
+            "VANGUARD",
             "VANGUARD",
             "VANGUARD",
             "WITHDRAW",
@@ -245,7 +248,7 @@ def test_mission_roster_runs_mission_battle(
         u["id"] for u in _battle(result.path, 2).enemies_info
     }
     report = json.loads((result.path / REPORT_FILE).read_text(encoding="utf-8"))
-    assert len(report["units"]) == 9
+    assert len(report["units"]) == 12
     assert all(u["battles"] == 2 for u in report["units"])
     assert report["objective"]["battles"] == 2
     assert report["objective"]["mission_name"] == "撤退支援"

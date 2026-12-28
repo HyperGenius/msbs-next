@@ -394,9 +394,18 @@ def test_retreat_support_mission_master_builds_a_battle() -> None:
         mission, [player], BattleConditions(), masters=_masters(mission)
     )
 
-    allies = [u for u in setup.mission_units if u.team_id == "player-team"]
+    team = [u for u in setup.mission_units if u.team_id == "player-team"]
     enemies = [u for u in setup.mission_units if u.team_id == enemy_team_id(mission)]
-    assert len(allies) == 3
+    # 撤退機 3 機 + 護衛 NPC 3 機（格闘・前衛・狙撃）。プレイヤー機と護衛で 4 機編成。
+    assert len(team) == 6
+    allies, escorts = team[:3], team[3:]
+    assert [setup.unit_assignments[str(e.id)].role for e in escorts] == [
+        "VANGUARD",
+        "VANGUARD",
+        "SNIPER",
+    ]
+    assert sum(e.weapons[0].is_melee for e in escorts) == 1
+    assert not any(setup.unit_assignments[str(e.id)].hold_fire for e in escorts)
     assert len(enemies) == 4
     assert all(a.current_hp < a.max_hp for a in allies)
     assert all(setup.unit_assignments[str(a.id)].role == "WITHDRAW" for a in allies)

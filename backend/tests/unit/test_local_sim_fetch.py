@@ -310,7 +310,7 @@ def test_build_roster_with_mission_builder_keeps_players_and_mission(
         "retreat_support",
     )
     assert roster.mission.master["id"] == 4
-    assert len(roster.mission.master["allies_config"]) == 3
+    assert len(roster.mission.master["allies_config"]) == 6
     assert roster.conditions.environment == "SPACE"
 
     # 2機目以降もチームを付けずに入れる（run で先頭のプレイヤー機のチームに入る）。
