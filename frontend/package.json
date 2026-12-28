@@ -12,6 +12,7 @@
     "lint": "eslint",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
+    "shots": "node tools/ui-shots/cli.mjs",
     "prepare": "husky"
   },
   "lint-staged": {
