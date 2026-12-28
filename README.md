@@ -234,7 +234,7 @@ npm run test:e2e
 uv add <package>          # 本番の依存
 uv add --dev <package>    # 開発ツール
 
-# バッチ処理の手動実行
+# バッチ処理の手動実行（毎日の自動実行は docs/infrastructure/local-batch.md）
 uv run python scripts/run_batch.py
 
 # マイグレーション作成

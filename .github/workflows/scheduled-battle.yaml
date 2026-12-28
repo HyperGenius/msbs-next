@@ -1,12 +1,9 @@
 name: Scheduled Battle Batch
 
 on:
-  # 手動トリガー（テスト用）
+  # 毎日の実行は手元のマシンで行う（docs/infrastructure/local-batch.md）。
+  # ここに schedule を足すと、同じバトルを二重に処理する恐れがある。
   workflow_dispatch:
-  
-  # スケジュール実行（毎日 JST 21:00 = UTC 12:00）
-  schedule:
-    - cron: '0 12 * * *'
 
 env:
   REGION: asia-northeast1

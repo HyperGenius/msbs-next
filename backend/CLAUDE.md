@@ -126,8 +126,8 @@ attacker_dex = 0  # DEX は廃止（Phase E-1: SHT/MEL に置換）
 （下記②のスケジュール実行バッチ）では一切ダイジェストが計算されない状態でリリースしてしまい、ユーザー報告で発覚した）。
 
 1. `backend/main.py` の `simulate_battle`（`POST /api/battle/simulate`）: ユーザーが即座にプレイするソロミッション用
-2. `backend/scripts/run_batch.py` の `_save_battle_results`: `.github/workflows/scheduled-battle.yaml` から `cron` で
-   定期実行される「デイリーバトルロイヤル」等のルーム対戦バッチ用。こちらは複数プレイヤー分の `BattleResult` をループで
+2. `backend/scripts/run_batch.py` の `_save_battle_results`: 手元のマシンで毎日
+   定期実行される（`docs/infrastructure/local-batch.md`）「デイリーバトルロイヤル」等のルーム対戦バッチ用。こちらは複数プレイヤー分の `BattleResult` をループで
    1回のバッチ実行につき複数件生成する
    （機体の組み立て・戦闘実行・表示用フィールドの組み立ては DB なしで呼べる `app/services/battle_execution.py` にある）
 

@@ -2,10 +2,10 @@
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                     GitHub Actions (Scheduler)                      │
+│                Local machine (systemd / launchd)                    │
 │                                                                     │
-│  Trigger: Cron (JST 21:00) or Manual                              │
-│  Workflow: .github/workflows/scheduled-battle.yaml                 │
+│  Trigger: Daily (JST 21:00) or Manual                               │
+│  Script: backend/scripts/local_batch/run.sh                         │
 └────────────────────────────┬────────────────────────────────────────┘
                              │
                              │ Execute
