@@ -13,7 +13,7 @@ database_url = "postgresql://user:password@host/database?sslmode=require"
 
 # Clerk 認証設定
 clerk_secret_key = "sk_live_..."
-clerk_jwks_url   = "https://your-clerk-domain.clerk.accounts.dev/.well-known/jwks.json"
+clerk_jwks_url   = "https://clerk.your-production-domain.com/.well-known/jwks.json"
 
 # CORS設定
 allowed_origins = "https://your-production-domain.com"

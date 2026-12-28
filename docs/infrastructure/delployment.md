@@ -136,12 +136,12 @@ vercel env add NEXT_PUBLIC_API_URL production
 # 値: https://msbs-next-api-xxxxx.run.app (Cloud RunのURL)
 
 vercel env add NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY production
-# 値: your_clerk_publishable_key
+# 値: 本番用インスタンスのキー（pk_live_...）
 
 vercel env add CLERK_SECRET_KEY production
-# 値: your_clerk_secret_key
+# 値: 本番用インスタンスのキー（sk_live_...）
 
-# Preview 環境（オプション）
+# Preview 環境（オプション）。Clerk は開発用インスタンスのキー（pk_test_... / sk_test_...）を使う
 vercel env add NEXT_PUBLIC_API_URL preview
 vercel env add NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY preview
 vercel env add CLERK_SECRET_KEY preview
@@ -154,6 +154,8 @@ vercel --prod
 ```
 
 ## 4. Clerk の設定更新
+
+本番は本番用インスタンス、プレビューと手元は開発用インスタンスを使う。開発用から本番用への切り替えは [Clerk の切り替え手順](clerk-production-switch.md) を参照。
 
 ### 4.1. 本番ドメインの追加
 
