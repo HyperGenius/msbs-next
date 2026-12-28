@@ -230,21 +230,34 @@ def test_parallel_run_failure_leaves_no_generation(
 
 def test_shutdown_pool_stops_running_workers() -> None:
     """中止時に、実行中の戦闘を待たずにワーカーを止めること（shutdown が内部のワーカー一覧を消すため）."""
+    import signal
     import time
-    from concurrent.futures import ProcessPoolExecutor
 
-    pool = ProcessPoolExecutor(max_workers=2)
+    def exit_on_sigterm(*_args: object) -> None:
+        raise SystemExit(1)
+
+    # CLI と同じく親に SIGTERM ハンドラがある状態にする（ワーカーが引き継ぐと止まらない）。
+    previous = signal.signal(signal.SIGTERM, exit_on_sigterm)
+    pool = local_run._new_pool(2)
     pool.submit(time.sleep, 60)
     pool.submit(time.sleep, 60)
     time.sleep(1)  # ワーカーが起動して sleep に入るのを待つ
     processes = list(pool._processes.values())  # type: ignore[attr-defined]
     assert len(processes) == 2
 
-    local_run._shutdown_pool(pool)
+    try:
+        local_run._shutdown_pool(pool)
 
-    for process in processes:
-        process.join(timeout=10)
-        assert not process.is_alive()
+        # プールの管理スレッドも同じプロセスを回収するため、`is_alive()` は一瞬だけ
+        # 誤って True になる。終了コードが確定するまで待つ。
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and any(
+            p.exitcode is None for p in processes
+        ):
+            time.sleep(0.05)
+        assert [p.exitcode for p in processes] == [-signal.SIGTERM] * 2
+    finally:
+        signal.signal(signal.SIGTERM, previous)
 
 
 def test_different_seed_changes_logs(roster_path: Path, generations_dir: Path) -> None:

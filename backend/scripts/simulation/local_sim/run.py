@@ -5,6 +5,7 @@ CLI は import する前に `forbid_database()` を呼び、DB を使う処理�
 """
 
 import copy
+import multiprocessing
 import secrets
 import sys
 import types
@@ -15,6 +16,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from app.core.gamedata import ace_pilot_to_data, use_static_ace_pilots
 from app.engine.constants import FUZZY_RULES_DIR
@@ -302,8 +304,8 @@ def _iter_battle_records(
 
     from scripts.simulation.local_sim import run_worker
 
-    pool = ProcessPoolExecutor(
-        max_workers=workers,
+    pool = _new_pool(
+        workers,
         initializer=run_worker.init_worker,
         initargs=(roster, options.max_steps),
     )
@@ -313,6 +315,20 @@ def _iter_battle_records(
             yield future.result()
     finally:
         _shutdown_pool(pool)
+
+
+def _new_pool(workers: int, **kwargs: Any) -> ProcessPoolExecutor:
+    """ワーカーを spawn で起動するプールを作る.
+
+    Linux の既定の fork は親の状態を引き継ぐ。読み込み済みの `app.db` があると
+    ワーカーの `forbid_database()` が失敗し、CLI の SIGTERM ハンドラがあると
+    `terminate()` でワーカーが止まらなくなる。
+    """
+    return ProcessPoolExecutor(
+        max_workers=workers,
+        mp_context=multiprocessing.get_context("spawn"),
+        **kwargs,
+    )
 
 
 def _shutdown_pool(pool: ProcessPoolExecutor) -> None:

@@ -259,6 +259,7 @@ python -m scripts.simulation.local_sim run --roster ../battle_logs/local_sim/ros
 * 戦闘（`run_one_battle`）だけをワーカープロセスで実行し、世代への書き出し（`GenerationWriter`）と集計（`GenerationAnalyzer`）はメインプロセスで戦闘番号順に行う。進捗の表示も番号順になる
 * ワーカーは起動時に1回だけロスターを受け取り（`run_worker.init_worker`）、`app.db` の遮断（`forbid_database()`）とエースの設定も行う。ワーカー関数は `run.py` を遅れて import するため、`app.db` を差し替える前に `app` を読み込むことはない
 * 中止（SIGTERM）や戦闘の例外では、未着手の戦闘を取り消し、実行中のワーカーも止める（`_shutdown_pool`）。書きかけの世代は従来どおり `GenerationWriter.discard()` が消す
+* ワーカーはどの OS でも `spawn` で起動する（`_new_pool`）。Linux の既定の `fork` は親の状態を引き継ぐため、読み込み済みの `app.db` があると初期化に失敗し、CLI の SIGTERM ハンドラがあるとワーカーが中止しても止まらない
 * `--workers` が 1 なら、ワーカーを起動せずこのプロセスで順に実行する
 
 **既定値の根拠（8コアの Mac での実測）**: 6 体のロスター（プレイヤー1・NPC 6・エース1、`--steps 600`）で `--rounds 16 --seed 1` を実行した所要時間。
