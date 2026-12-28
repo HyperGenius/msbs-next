@@ -54,7 +54,7 @@ NPC数に比例してクエリ数が増加していた。
 
 上記の検証結果を踏まえ、`MatchingService.room_size` のデフォルト値を8機から50機へ引き上げた。
 `backend/scripts/run_batch.py` の `_save_battle_results`（デイリーバトルロイヤル用バッチ、
-`.github/workflows/scheduled-battle.yaml` から定期実行）は `MatchingService(session)` とデフォルト引数で
+手元のマシンで定期実行）は `MatchingService(session)` とデフォルト引数で
 呼んでいるため、本番の定員はこの変更により実際に50機へ引き上がる。
 
 ## `relationship()` 未定義によるINSERT順序の不定性（Issue #461）

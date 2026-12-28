@@ -19,8 +19,10 @@
    - 結果の保存
 
 3. **GitHub Actions ワークフロー** (`.github/workflows/scheduled-battle.yaml`)
-   - 定期実行（スケジュール）
-   - 手動トリガー
+   - Cloud Run Jobs の手動実行
+
+4. **ローカル実行** (`backend/scripts/local_batch/`)
+   - 手元のマシンでの毎日の実行
 
 ## データモデルの変更
 
@@ -51,10 +53,9 @@ cd backend
 python scripts/run_batch.py
 ```
 
-### 定期実行（GitHub Actions）
+### 定期実行
 
-1. `.github/workflows/scheduled-battle.yaml` のコメントを外す
-2. スケジュール（デフォルト: JST 21:00 = UTC 12:00）に自動実行
+毎日 21:00 JST に、手元の Raspberry Pi か Mac で実行する。設定は [local-batch.md](../infrastructure/local-batch.md) を参照。
 
 ### 手動トリガー（GitHub Actions）
 

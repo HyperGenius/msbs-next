@@ -15,6 +15,8 @@ cd backend
 NEON_DATABASE_URL=<接続文字列> uv run python scripts/run_batch.py
 ```
 
+毎日の自動実行は、`local_batch/` の設定ファイルを使って手元のマシンで行います。手順は [local-batch.md](../../docs/infrastructure/local-batch.md) を参照してください。
+
 ### 必須環境変数
 
 | 変数名 | 説明 |
