@@ -2,6 +2,7 @@
 
 from datetime import UTC, date, datetime, timedelta
 
+import pytest
 from sqlmodel import Session, select
 
 from app.models.models import BattleRoom, MasterTheater
@@ -231,20 +232,48 @@ def test_postponed_room_is_reassigned(session: Session) -> None:
     """延期したルームは延期後の日付で戦域を決め直す."""
     _clear_rooms(session)
     _activate_jungle(session)
-    scheduled_at = (datetime.now(UTC) - timedelta(days=1)).replace(
-        hour=12, minute=0, second=0, microsecond=0
+    room = BattleRoom(
+        status="OPEN", scheduled_at=datetime(2026, 10, 1, 12, 0, tzinfo=UTC)
     )
-    room = BattleRoom(status="OPEN", scheduled_at=scheduled_at)
     BattleRoomService.assign_theater(session, room)
     session.commit()
     original_theater = room.theater_id
 
-    MatchingService(session).create_rooms()
+    MatchingService(session).create_rooms(now=datetime(2026, 10, 1, 12, 5, tzinfo=UTC))
     session.refresh(room)
 
-    postponed_date = TheaterService.battle_date_of(scheduled_at + timedelta(days=1))
-    expected = TheaterService.resolve_for_date(session, postponed_date)
+    expected = TheaterService.resolve_for_date(session, date(2026, 10, 2))
     assert room.status == "OPEN"
     assert room.theater_id == expected.theater_id
     assert room.theater_id != original_theater
     assert room.minovsky_density == expected.minovsky_density
+
+
+@pytest.mark.parametrize(
+    ("scheduled_day", "now", "expected_day"),
+    [
+        pytest.param(3, datetime(2026, 12, 3, 12, 5), 4, id="予定どおりの実行"),
+        pytest.param(3, datetime(2026, 12, 4, 9, 46), 4, id="翌日の12時前まで遅れた"),
+        pytest.param(2, datetime(2026, 12, 3, 14, 8), 4, id="1回抜けた"),
+        pytest.param(2, datetime(2026, 12, 27, 17, 38), 28, id="何日も遅れたまま"),
+        pytest.param(3, datetime(2026, 12, 3, 12, 0), 4, id="予定時刻ちょうど"),
+        pytest.param(3, datetime(2026, 12, 3, 11, 59), 3, id="予定時刻の前"),
+    ],
+)
+def test_empty_room_is_postponed_to_future(
+    session: Session, scheduled_day: int, now: datetime, expected_day: int
+) -> None:
+    """予定時刻がどれだけ過去でも、延期後は次の開催予定時刻になる."""
+    _clear_rooms(session)
+    room = BattleRoom(
+        status="OPEN", scheduled_at=datetime(2026, 12, scheduled_day, 12, tzinfo=UTC)
+    )
+    session.add(room)
+    session.commit()
+
+    MatchingService(session).create_rooms(now=now.replace(tzinfo=UTC))
+    session.refresh(room)
+
+    assert room.scheduled_at.replace(tzinfo=UTC) == datetime(
+        2026, 12, expected_day, 12, tzinfo=UTC
+    )
