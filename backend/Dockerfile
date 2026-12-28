@@ -1,6 +1,7 @@
 # Cloud Run用Dockerfile
 FROM python:3.11-slim
 
+# pyproject.toml の required-version と同じ版にする。違うと uv sync が失敗する。
 COPY --from=ghcr.io/astral-sh/uv:0.8.20 /uv /bin/uv
 
 # 作業ディレクトリを設定

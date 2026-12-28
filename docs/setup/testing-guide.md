@@ -56,6 +56,8 @@ CI が必須の関門です。pre-commit は `--no-verify` で飛ばせるため
 
 pre-commit の ESLint は、各ディレクトリにインストール済みの ESLint を使います。事前に `npm install` を実行してください。
 
+mypy は、CI と pre-commit のどちらも `backend/` で `uv run mypy .` を実行します。版は `backend/uv.lock`、対象と除外は `backend/pyproject.toml` の `[tool.mypy]` で決まります。
+
 ```bash
 # フックのインストール（初回のみ）
 pre-commit install

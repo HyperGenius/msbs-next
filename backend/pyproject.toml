@@ -27,6 +27,8 @@ dev = [
 ]
 
 [tool.uv]
+# CI の setup-uv もこの版を使う。上げるときは Dockerfile と Dockerfile.batch の版も直す。
+required-version = "==0.8.20"
 # パッケージとしてビルドせず、依存だけを .venv に入れる。
 package = false
 
