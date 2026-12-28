@@ -31,7 +31,7 @@
 
 * **DB**: Neon (PostgreSQL)
 * **Auth**: Clerk
-* **Deploy**: Vercel (Frontend), Render/Cloud Run (Backend)
+* **Deploy**: Vercel (Frontend), Cloud Run (Backend)
 
 ---
 
