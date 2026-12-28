@@ -51,6 +51,7 @@ from app.routers import (
     teams,
     technologies,
     theaters,
+    users,
 )
 from app.services.battle_digest_service import compute_battle_digest_fields
 from app.services.battle_log_storage_service import (
@@ -116,6 +117,7 @@ app.include_router(blueprints.router)
 app.include_router(technologies.router)
 app.include_router(theaters.router)
 app.include_router(missions.router)
+app.include_router(users.router)
 
 # --- Response Schemas ---
 # models.py にあるクラスを使用する形でも良いですが、
