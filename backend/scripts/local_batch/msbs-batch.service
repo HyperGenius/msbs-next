@@ -1,6 +1,0 @@
-[Unit]
-Description=MSBS-Next battle batch
-
-[Service]
-Type=oneshot
-ExecStart=/bin/bash "__REPO_DIR__/backend/scripts/local_batch/run.sh"
