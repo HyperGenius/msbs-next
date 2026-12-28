@@ -66,7 +66,12 @@ terraform plan
 terraform apply
 ```
 
-`plan` の差分が Clerk の値だけであることを確認してから `apply` する。メモリなどに差分が出たら、`backend-deploy.yaml` が設定した値を戻してしまうため、先に `terraform.tfvars` を合わせる。
+`plan` の差分を1つずつ見てから `apply` する。Clerk に関する差分は、次の3つ。
+
+- API（`main`）とバッチ（`msbs_batch`）の `CLERK_JWKS_URL`
+- `clerk_secret_key` のシークレットの作り直し
+
+ほかの差分があれば、`apply` の前に理由を確かめる。特にバッチのイメージが古いタグへ変わる差分は、適用すると毎晩のバッチが古いコードに戻る。
 
 ### 3.3. フロントエンド（Vercel）
 
