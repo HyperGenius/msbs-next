@@ -1,0 +1,82 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { ModelComparison, ModelSizes, ModelTurntable, ModelViews } from "./__stories__/ModelPreviewStage";
+import { DOM_MODEL } from "./models/dom";
+import { GM_MODEL } from "./models/gm";
+import { getHpColor } from "./utils";
+
+const MODELS = { gm: GM_MODEL, dom: DOM_MODEL };
+
+interface ModelStoryArgs {
+    modelId: keyof typeof MODELS;
+    /** 残り HP（%） */
+    hpPercent: number;
+    /** HP に余裕があるときの緑を、今のビューアより明るくする */
+    brightGreen: boolean;
+    /** 発光の強さ。通常は 0.3、ターゲット中は 1.2 */
+    emissiveIntensity: number;
+    view: "turntable" | "views" | "sizes" | "comparison";
+    autoRotate: boolean;
+}
+
+const BRIGHT_GREEN = "#35d04f";
+
+/** 機体モデルを、形・向き・大きさの 3 つの見方で確かめる。 */
+function ModelStory({ modelId, hpPercent, brightGreen, emissiveIntensity, view, autoRotate }: ModelStoryArgs) {
+    const hpColor = getHpColor(hpPercent, 100);
+    const color = brightGreen && hpColor === "green" ? BRIGHT_GREEN : hpColor;
+    if (view === "comparison") {
+        return <ModelComparison models={MODELS} color={color} emissiveIntensity={emissiveIntensity} />;
+    }
+    const preview = { model: MODELS[modelId], color, emissiveIntensity };
+    if (view === "views") return <ModelViews {...preview} />;
+    if (view === "sizes") return <ModelSizes {...preview} />;
+    return <ModelTurntable {...preview} autoRotate={autoRotate} />;
+}
+
+const meta: Meta<ModelStoryArgs> = {
+    title: "BattleViewer/MobileSuitModel",
+    component: ModelStory,
+    // Canvas を並べると WebGL コンテキスト数の上限を超えるため、Docs ページを作らない
+    tags: ["!autodocs"],
+    parameters: {
+        layout: "fullscreen",
+        backgrounds: { default: "dark" },
+    },
+    decorators: [
+        (Story) => (
+            <div className="min-h-screen bg-black">
+                <Story />
+            </div>
+        ),
+    ],
+    args: {
+        modelId: "gm",
+        hpPercent: 100,
+        brightGreen: true,
+        emissiveIntensity: 0.3,
+        view: "turntable",
+        autoRotate: false,
+    },
+    argTypes: {
+        modelId: { control: "select", options: Object.keys(MODELS) },
+        hpPercent: { control: { type: "range", min: 0, max: 100, step: 5 } },
+        emissiveIntensity: { control: { type: "range", min: 0, max: 3, step: 0.1 } },
+        view: { table: { disable: true } },
+        autoRotate: { if: { arg: "view", eq: "turntable" } },
+    },
+};
+
+export default meta;
+type Story = StoryObj<ModelStoryArgs>;
+
+/** ドラッグで回して形を見る */
+export const Turntable: Story = {};
+
+/** 正面・右側面・背面・斜め上を並べる */
+export const FourViews: Story = { args: { view: "views" } };
+
+/** 戦闘中の大きさで 8 方向を並べる */
+export const BattleSizes: Story = { args: { view: "sizes" } };
+
+/** 全機種を 44px と 28px で並べ、見分けられるかを確かめる */
+export const Comparison: Story = { args: { view: "comparison" }, argTypes: { modelId: { table: { disable: true } } } };

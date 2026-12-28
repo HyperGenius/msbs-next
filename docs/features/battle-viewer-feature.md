@@ -1277,6 +1277,7 @@ npm run storybook   # http://localhost:6006 → BattleViewer/Effects, BattleView
 | `BattleViewer/Scenario/Skirmish` | 自機 1 機・敵 2 機の約 8 秒のバトル。`BattleDetailModal` と同じく `ChapterTrack` / `TurnController` 付きで通し再生・チャプタージャンプできる |
 | `BattleViewer/Effects/MeleeClash` | 鍔迫り合いの演出 1 件（Issue #600）。相手は別の格闘武器を持ち、両機の武器名が出ることを確認できる |
 | `BattleViewer/Scenario/MeleeClash` | 正面からの斬り合いで鍔迫り合いになり、押し離された後に射撃へ切り替えて撃破する約 6 秒のバトル（Issue #600）。押し離しは backend と同じく 0.8 秒で減速しながら離れる |
+| `BattleViewer/MobileSuitModel/*` | 機体の 3D モデル（Issue #761）。`Turntable` は回して見る、`FourViews` は 4 方向を並べる、`BattleSizes` は戦闘中の大きさ（15〜72px）で 8 方向を並べる、`Comparison` は全機種を 44px と 28px で並べる。バトルビューアにはまだ組み込んでいない |
 
 ### ファイル
 
@@ -1287,6 +1288,12 @@ npm run storybook   # http://localhost:6006 → BattleViewer/Effects, BattleView
 | `frontend/src/components/BattleViewer/__stories__/battleLogFixtures.ts` | ログ生成ヘルパー（`attackHitLog` / `missLog` / `meleeComboLog` 等）と演出 1 件分のシナリオ生成 |
 | `frontend/src/components/BattleViewer/__stories__/battleScenarioFixtures.ts` | キーフレーム補間で MOVE ログを生成し、複数演出を時系列に並べたシナリオを作る |
 | `frontend/src/components/BattleViewer/__stories__/EffectReplayStage.tsx` | 演出を繰り返し発火させる再生ラッパー |
+| `frontend/src/components/BattleViewer/MobileSuitModel.stories.tsx` | 機体モデルのストーリー |
+| `frontend/src/components/BattleViewer/__stories__/ModelPreviewStage.tsx` | 機体モデルを並べる表示 |
+| `frontend/src/components/BattleViewer/models/types.ts` | 機体モデルの型と、座標の決まり（足元が原点、正面が +X、右手側が +Z、全高 1） |
+| `frontend/src/components/BattleViewer/models/gm.ts`、`dom.ts` | 機体ごとのパーツ |
+| `frontend/src/components/BattleViewer/models/buildGeometry.ts` | パーツを 1 つのジオメトリに結合する |
+| `frontend/src/components/BattleViewer/scene/MobileSuitModelMesh.tsx` | 機体モデルを 1 色で描く |
 
 ### 設計上の注意
 
