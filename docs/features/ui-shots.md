@@ -58,6 +58,8 @@ Mac では GPU で描くため、線の縁や星にごくわずかな差は残�
 | `<Issue番号>/index.html` | その Issue だけのビューア。画像と一緒に Artifact として公開できる |
 | `<Issue番号>/<before または after>/<画面>/` | 画像 |
 
+Claude Code から Artifact に公開するときは、先に `/add-dir ~/Pictures/msbs-next-shots` で読めるようにする。
+
 - 「変更前」は最初の1回を残し、「変更後」は撮るたびに置き換える
 - 最後の撮影から14日たった Issue の画像とビューアを、次に撮ったときに消す。人が置いたファイルは残す
 

@@ -8,6 +8,9 @@ description: 画面の変更前後をダミーデータで撮影し、Before/Aft
 撮影で確かめるのは、Issue の意図が画面に反映されているかだけ。API はダミーなので、報告では「ダミーデータで確認」と書く。
 使い方の詳細は `docs/features/ui-shots.md`。コマンドは `frontend/` で実行する。
 
+Artifact に公開するには、このセッションが保存先を読める必要がある。`Cannot attach` で断られたら、
+`/add-dir ~/Pictures/msbs-next-shots` の実行をユーザーに頼む。画像を別の場所へ写して公開しない。
+
 ## 着手前: 画面構成を決める
 
 1. `frontend/tests/shots/<画面>.shots.ts` を確かめる。無ければ `battle-viewer.shots.ts` を手本に作る。
