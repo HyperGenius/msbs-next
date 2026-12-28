@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { MobileSuit } from "@/types/battle";
 import { EnvironmentEffects } from "./EnvironmentEffects";
 import { MobileSuitMesh } from "./MobileSuitMesh";
+import { ModelHeightOffset } from "./ModelHeightOffset";
 import { DestroyedExplosion } from "./DestroyedExplosion";
 import { ObstacleMesh } from "./ObstacleMesh";
 import { ForestGroves } from "./ForestGroves";
@@ -24,9 +25,13 @@ import { AttackEvent, WarningType } from "../types";
 import { useAttackEffectQueue } from "../hooks/useAttackEffectQueue";
 import { Obstacle, RetreatPointView, Vector3 } from "@/types/battle";
 import { getEnvironmentColor } from "../utils";
+import { BODY_HEIGHT_RATIO } from "../utils/modelScale";
 
 // MobileSuitMesh と同じスケール定数（座標変換の一貫性）
 const POSITION_SCALE = 0.05;
+
+// 武器名を出す高さ。機体の高さに対する比率。
+const ABOVE_HEAD_RATIO = 1.3;
 
 const DEFAULT_GRID_COLORS = { section: "#00ff00", cell: "#003300" };
 // FOREST は木立が見えるよう、グリッドの明るさを落とす
@@ -119,7 +124,7 @@ interface UnitState {
     en: number;
     ammo: Record<string, number>;
     warnings: WarningType[];
-    /** 現在の胴体向き（度数法）— 自機のみ向き矢印に使用 */
+    /** 現在の胴体向き（度数法） */
     heading?: number;
     /** 現在のターゲットMS ID — 照準線・ハイライトに使用 */
     targetId?: string;
@@ -346,6 +351,9 @@ export function BattleScene({
 
             <ambientLight intensity={0.5} />
             <pointLight position={[10, 10, 10]} intensity={1.5} />
+            {/* 点光源は原点の近くしか照らさない。どこにいる機体にも陰影が付くよう、平行光源を足す。
+                FOREST は EnvironmentEffects が平行光源を持つ */}
+            {environment !== "FOREST" && <directionalLight position={[2, 4, 3]} intensity={1.4} />}
 
             {/* Only show stars in SPACE environment */}
             {environment === "SPACE" && (
@@ -384,7 +392,9 @@ export function BattleScene({
 
             {/* Player */}
             {isPlayerDestroyed ? (
-                <DestroyedExplosion position={playerState.pos} />
+                <ModelHeightOffset position={playerState.pos} ratio={BODY_HEIGHT_RATIO}>
+                    <DestroyedExplosion position={playerState.pos} />
+                </ModelHeightOffset>
             ) : (
                 <MobileSuitMesh
                     position={playerState.pos}
@@ -392,6 +402,7 @@ export function BattleScene({
                     currentHp={playerState.hp}
                     prevHp={playerState.prevHp}
                     name={player.name}
+                    masterMobileSuitId={player.master_mobile_suit_id}
                     sensorRange={player.sensor_range}
                     showSensorRange={true}
                     warnings={playerState.warnings}
@@ -402,7 +413,9 @@ export function BattleScene({
                     isSelf={true}
                 />
             )}
-            <DisengageIcon position={playerState.pos} triggeredAt={playerDisengagedAt} />
+            <ModelHeightOffset position={playerState.pos} ratio={BODY_HEIGHT_RATIO}>
+                <DisengageIcon position={playerState.pos} triggeredAt={playerDisengagedAt} />
+            </ModelHeightOffset>
 
             {/* Enemies */}
             {enemyStates.map(({ enemy, state }) => (
@@ -413,6 +426,8 @@ export function BattleScene({
                     currentHp={state.hp}
                     prevHp={state.prevHp}
                     name={enemy.name}
+                    masterMobileSuitId={enemy.master_mobile_suit_id}
+                    heading={state.heading}
                     sensorRange={enemy.sensor_range}
                     showSensorRange={false}
                     warnings={state.warnings}
@@ -438,30 +453,37 @@ export function BattleScene({
 
             {/* 自機 → ターゲット敵MSへの照準線（自機・ターゲット双方が生存している場合のみ表示） */}
             {!isPlayerDestroyed && playerState.hp > 0 && targetedEnemy && targetedEnemy.state.hp > 0 && (
-                <TargetLine
-                    playerPos={playerState.pos}
-                    targetPos={targetedEnemy.state.pos}
-                />
+                <ModelHeightOffset position={playerState.pos} ratio={BODY_HEIGHT_RATIO}>
+                    <TargetLine
+                        playerPos={playerState.pos}
+                        targetPos={targetedEnemy.state.pos}
+                    />
+                </ModelHeightOffset>
             )}
 
             {/* 攻撃演出: 射線 → 発射側の武器名 → 着弾フラッシュと数字 */}
             {tracers.map(t => (
-                <TracerMesh
-                    key={t.id}
-                    from={t.from}
-                    to={t.to}
-                    kind={t.kind}
-                    color={t.color}
-                    startAt={t.startAt}
-                    durationMs={t.durationMs}
-                    onComplete={() => removeTracer(t.id)}
-                />
+                <ModelHeightOffset key={t.id} position={t.from} ratio={BODY_HEIGHT_RATIO}>
+                    <TracerMesh
+                        from={t.from}
+                        to={t.to}
+                        kind={t.kind}
+                        color={t.color}
+                        startAt={t.startAt}
+                        durationMs={t.durationMs}
+                        onComplete={() => removeTracer(t.id)}
+                    />
+                </ModelHeightOffset>
             ))}
             {labels.map(l => (
-                <WeaponLabel key={l.id} label={l} onComplete={() => removeLabel(l.id)} />
+                <ModelHeightOffset key={l.id} position={l.position} ratio={ABOVE_HEAD_RATIO}>
+                    <WeaponLabel label={l} onComplete={() => removeLabel(l.id)} />
+                </ModelHeightOffset>
             ))}
             {impacts.map(i => (
-                <ImpactMarker key={i.id} impact={i} onComplete={() => removeImpact(i.id)} />
+                <ModelHeightOffset key={i.id} position={i.position} ratio={BODY_HEIGHT_RATIO}>
+                    <ImpactMarker impact={i} onComplete={() => removeImpact(i.id)} />
+                </ModelHeightOffset>
             ))}
 
             {commPosition && onCommScreenPosition && (

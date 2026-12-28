@@ -9,7 +9,7 @@ import { HIT_EFFECT_COLORS } from "../utils";
 
 const POSITION_SCALE = 0.05;
 
-// 機体の球のすぐ右上に出す。被弾時のダメージ数字と重ならないよう、数字より機体寄りに置く。
+// 機体の胴のすぐ右上に出す。被弾時のダメージ数字と重ならないよう、数字より機体寄りに置く。
 const ICON_OFFSET_X_PX = 12;
 const ICON_OFFSET_Y_PX = 8;
 

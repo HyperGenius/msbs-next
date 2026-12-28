@@ -19,7 +19,8 @@ const MAX_VELOCITY_EXTRAPOLATION_SECONDS = 1.0;
 
 /** 角度を最短回転方向で線形補間する（度数法） */
 function lerpAngle(from: number, to: number, t: number): number {
-    const diff = ((to - from + 180) % 360) - 180;
+    // 負の数の % は負を返すため、360 を足してから割り直す
+    const diff = ((((to - from + 180) % 360) + 360) % 360) - 180;
     return from + diff * t;
 }
 
@@ -221,6 +222,11 @@ export function getBattleSnapshot(
                 break;
             }
         }
+    }
+
+    // 向きを記録していない古いログでは、移動方向を向いているとみなす
+    if (heading === undefined && entry.lastVelocity && Math.hypot(entry.lastVelocity.x, entry.lastVelocity.z) > 0) {
+        heading = (Math.atan2(entry.lastVelocity.z, entry.lastVelocity.x) * 180) / Math.PI;
     }
 
     // 物理補間: pos = prev_pos + velocity × dt（ログ間の滑らかな移動表示）

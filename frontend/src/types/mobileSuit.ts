@@ -23,6 +23,8 @@ export interface MobileSuit {
     id: string;
     user_id?: string | null;
     name: string;
+    /** 元になった機体マスターの ID。自動生成の NPC と古いバトルには無い */
+    master_mobile_suit_id?: string | null;
     max_hp: number;
     current_hp: number;
     armor: number;

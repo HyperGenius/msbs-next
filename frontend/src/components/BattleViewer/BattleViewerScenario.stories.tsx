@@ -8,6 +8,7 @@ import { Obstacle } from "@/types/battle";
 import { findPlayerDestroyedAt, getPlaybackLimit } from "./utils/playerDestruction";
 import {
     BattleScenario,
+    buildCrowdScenario,
     buildEnShortageScenario,
     buildMeleeClashScenario,
     buildPlayerDestroyedScenario,
@@ -85,6 +86,11 @@ export default meta;
 type Story = StoryObj<ScenarioStoryArgs>;
 
 export const Skirmish: Story = {};
+
+/** 50 機が動き続ける。機体の見分けやすさと、描画の速さを確かめる。 */
+export const Crowd: Story = {
+    args: { buildScenario: buildCrowdScenario },
+};
 
 /** ENゲージの追従・20%未満での赤色表示・EN不足イベントでの2回点滅（Issue #534） */
 export const EnShortage: Story = {

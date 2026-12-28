@@ -9,13 +9,13 @@ const POSITION_SCALE = 0.05;
 /** 同じ発射側で複数の武器ラベルを出すときの 1 段の高さ（px）。 */
 const LABEL_SLOT_HEIGHT_PX = 24;
 
-/** 発射側の少し上に `▶ 武器名` を出し、フェードで消す。 */
+/** `▶ 武器名` を出し、フェードで消す。 */
 export function WeaponLabel({ label, onComplete }: { label: WeaponLabelState; onComplete: () => void }) {
     const { position, slot, color, weaponName } = label;
 
     return (
         <Html
-            position={[position.x * POSITION_SCALE, position.y * POSITION_SCALE + 5, position.z * POSITION_SCALE]}
+            position={[position.x * POSITION_SCALE, position.y * POSITION_SCALE, position.z * POSITION_SCALE]}
             center
         >
             <div
