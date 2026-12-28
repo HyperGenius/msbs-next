@@ -3,7 +3,7 @@
 
 import random
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Any, cast
 
 from sqlmodel import Session, select
@@ -92,8 +92,11 @@ class MatchingService:
         self.ace_spawn_rate = ace_spawn_rate
         self.npc_persistence_rate = npc_persistence_rate
 
-    def create_rooms(self) -> list[BattleRoom]:
+    def create_rooms(self, now: datetime | None = None) -> list[BattleRoom]:
         """未処理のエントリーを取得し、ルームを作成する.
+
+        Args:
+            now: 延期の判定に使う現在時刻。省略時は実際の現在時刻
 
         Returns:
             作成されたルームのリスト
@@ -119,7 +122,7 @@ class MatchingService:
                 continue
 
             if not entries:
-                self._postpone_empty_room(room)
+                self._postpone_empty_room(room, now or datetime.now(UTC))
                 continue
 
             print(f"ルーム {room.id}: {len(entries)} 件のエントリーを処理中...")
@@ -205,21 +208,19 @@ class MatchingService:
         print(f"\nマッチング完了: {len(created_rooms)} ルーム")
         return created_rooms
 
-    def _postpone_empty_room(self, room: BattleRoom) -> None:
-        """エントリーの無いバトルロイヤルのルームを、開催予定時刻を過ぎていれば翌日に延期する."""
+    def _postpone_empty_room(self, room: BattleRoom, now: datetime) -> None:
+        """エントリーの無いバトルロイヤルのルームを、開催予定時刻を過ぎていれば次の開催へ延期する."""
         print(f"ルーム {room.id} にエントリーがありません")
-        now = datetime.now(UTC)
         scheduled_at = room.scheduled_at
         # Ensure scheduled_at is timezone-aware for comparison
         if scheduled_at.tzinfo is None:
             scheduled_at = scheduled_at.replace(tzinfo=UTC)
-        if scheduled_at < now:
-            # 翌日の同時刻に更新
-            new_scheduled_at = scheduled_at + timedelta(days=1)
-            room.scheduled_at = new_scheduled_at
+        if scheduled_at <= now:
+            # 元の予定時刻に1日を足すと、バッチが1回抜けたあとは過去のままになる。
+            room.scheduled_at = BattleRoomService.next_scheduled_at(now)
             BattleRoomService.assign_theater(self.session, room)
             print(
-                f"  エントリーがないため、スケジュールを延期しました: {new_scheduled_at}"
+                f"  エントリーがないため、スケジュールを延期しました: {room.scheduled_at}"
             )
 
     def _match_mission_room(self, room: BattleRoom, entries: list[BattleEntry]) -> bool:

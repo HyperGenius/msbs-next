@@ -139,7 +139,7 @@ Epic #573「戦域ローテーションと環境効果」の土台で、本ド�
 * `POST /api/entries`・`GET /api/entries/status`（`backend/app/routers/entries.py`）
 * 定期バッチのフェーズ4 `create_next_open_room()`（`backend/scripts/run_batch.py`）
 
-エントリーが無く開催予定時刻を過ぎたルームは、`MatchingService.create_rooms()` が翌日に延期する。
+エントリーが無く開催予定時刻を過ぎたルームは、`MatchingService.create_rooms()` が次の開催予定時刻（`BattleRoomService.next_scheduled_at()`）に延期する。バッチが遅れたり抜けたりしても、延期後は必ず未来の時刻になる。
 このとき `assign_theater()` を呼び、延期後の開催日で戦域と濃度を決め直す（エントリーが無いのでプレイヤーへの影響はない）。
 
 ---

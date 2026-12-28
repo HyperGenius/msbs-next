@@ -171,20 +171,18 @@ def test_create_rooms_with_no_entries(in_memory_session):
 def test_create_rooms_with_no_entries_past_schedule(in_memory_session):
     """Test create_rooms when room has no entries and scheduled_at is in the past."""
     # Create a test room without entries and scheduled_at in the past
-    past_time = datetime.now(UTC) - timedelta(hours=2)
+    now = datetime(2026, 10, 1, 14, 0, tzinfo=UTC)
     room = BattleRoom(
         status="OPEN",
-        scheduled_at=past_time,
+        scheduled_at=now - timedelta(hours=2),
     )
     in_memory_session.add(room)
     in_memory_session.commit()
     in_memory_session.refresh(room)
 
-    original_scheduled_at = room.scheduled_at
-
     # Run matching
     service = MatchingService(in_memory_session)
-    rooms = service.create_rooms()
+    rooms = service.create_rooms(now=now)
 
     # Room should not be processed but scheduled_at should be updated
     assert len(rooms) == 0
@@ -195,18 +193,11 @@ def test_create_rooms_with_no_entries_past_schedule(in_memory_session):
     # Room status should still be OPEN
     assert room.status == "OPEN"
 
-    # scheduled_at should be updated to next day (24 hours later)
+    # scheduled_at should be updated to the next battle time (12:00 UTC)
     # Handle timezone-naive datetime from database
-    expected_scheduled_at = original_scheduled_at + timedelta(days=1)
-    if expected_scheduled_at.tzinfo is None:
-        expected_scheduled_at = expected_scheduled_at.replace(tzinfo=UTC)
-
-    room_scheduled_at = room.scheduled_at
-    if room_scheduled_at.tzinfo is None:
-        room_scheduled_at = room_scheduled_at.replace(tzinfo=UTC)
-
-    assert room_scheduled_at == expected_scheduled_at
-    assert room_scheduled_at > datetime.now(UTC)
+    assert room.scheduled_at.replace(tzinfo=UTC) == datetime(
+        2026, 10, 2, 12, 0, tzinfo=UTC
+    )
 
 
 def test_create_rooms_fills_to_capacity(in_memory_session):
