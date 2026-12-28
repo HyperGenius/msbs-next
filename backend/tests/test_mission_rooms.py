@@ -393,6 +393,81 @@ def test_batch_runs_mission_and_battle_royale_rooms(
     assert by_room[open_room.id].objective_status in ("SUCCESS", "FAILURE")
 
 
+def _make_waiting_rooms(session: Session) -> tuple[BattleRoom, BattleRoom]:
+    """処理待ちの作戦ルームとバトルロイヤルのルームを作る."""
+    _make_mission(session)
+    mission_room = _make_mission_room(session, datetime.now(UTC))
+    royale_room = BattleRoomService.find_open_room(session)
+    assert royale_room is not None
+    suit = _make_suit(session, user_id="royale_user")
+    session.add(
+        BattleEntry(
+            user_id="royale_user",
+            room_id=royale_room.id,
+            mobile_suit_id=suit.id,
+            mobile_suit_snapshot=suit.model_dump(mode="json"),
+        )
+    )
+    for room in (mission_room, royale_room):
+        room.status = "WAITING"
+        session.add(room)
+    session.commit()
+    return mission_room, royale_room
+
+
+def test_battles_run_outside_transaction(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """戦闘の計算中と解析用ログの保存中は、トランザクションを開いていないこと."""
+    _make_waiting_rooms(session)
+    monkeypatch.setattr(run_batch, "_MAX_SIMULATION_STEPS", 5)
+    in_transaction: list[bool] = []
+    original = run_batch.run_battle
+
+    def spy_run_battle(*args, **kwargs):  # type: ignore[no-untyped-def]
+        outcome = original(*args, **kwargs)
+        in_transaction.append(session.in_transaction())
+        return outcome
+
+    monkeypatch.setattr(run_batch, "run_battle", spy_run_battle)
+    monkeypatch.setattr(
+        run_batch,
+        "save_analysis_log",
+        lambda *_: in_transaction.append(session.in_transaction()),
+    )
+
+    assert run_batch.run_simulation_phase(session) == 0
+    assert in_transaction == [False] * 4
+
+
+def test_failed_room_does_not_stop_other_rooms(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """DB のエラーで1つのルームが失敗しても、残りのルームを処理すること."""
+    rooms = _make_waiting_rooms(session)
+    room_ids = {room.id for room in rooms}
+    monkeypatch.setattr(run_batch, "_MAX_SIMULATION_STEPS", 5)
+    original = run_batch._save_battle_results
+    calls = 0
+
+    def fail_first(*args, **kwargs):  # type: ignore[no-untyped-def]
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            # NOT NULL 違反で flush を失敗させる。
+            session.add(BattleRoom(scheduled_at=None))
+            session.flush()
+        original(*args, **kwargs)
+
+    monkeypatch.setattr(run_batch, "_save_battle_results", fail_first)
+
+    assert run_batch.run_simulation_phase(session) == 1
+
+    session.expire_all()
+    statuses = [r.status for r in _rooms(session) if r.id in room_ids]
+    assert sorted(statuses) == ["COMPLETED", "WAITING"]
+
+
 def _make_master_mission(session: Session, enemies: list[dict]) -> None:
     session.add(
         Mission(
