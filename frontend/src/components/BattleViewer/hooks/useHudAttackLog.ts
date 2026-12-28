@@ -22,8 +22,8 @@ export function extractHudAttackLogs(logs: BattleLog[]): BattleLog[] {
     return logs.filter(isHudAttackLog).sort((a, b) => a.timestamp - b.timestamp);
 }
 
-/** 時刻順の攻撃ログのうち、currentTimestamp より後にある最初のログの位置を返す。 */
-export function attackLogEnd(attackLogs: BattleLog[], currentTimestamp: number): number {
+/** 時刻順のログのうち、currentTimestamp より後にある最初のログの位置を返す。 */
+export function attackLogEnd(attackLogs: readonly { timestamp: number }[], currentTimestamp: number): number {
     // 再生中は毎 tick 呼ばれるため、二分探索で探す
     let lo = 0;
     let hi = attackLogs.length;

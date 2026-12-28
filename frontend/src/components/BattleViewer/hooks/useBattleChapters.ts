@@ -54,7 +54,7 @@ function nameOf(id: string, player: ChapterPlayer, enemies: MobileSuit[]): strin
  * 同じ対象への `ATTACK`/`MELEE_COMBO` ならその `actor_id` を撃破者とみなす。
  * 戦果画面の撃墜数と食い違わないよう、バックエンドの `compute_unit_kills`（battle_digest.py）と同じ規則にしている。
  */
-function findDestroyer(logs: BattleLog[], index: number): string | null {
+export function findDestroyer(logs: BattleLog[], index: number): string | null {
   if (index === 0) return null;
   const prev = logs[index - 1];
   const destroyed = logs[index];

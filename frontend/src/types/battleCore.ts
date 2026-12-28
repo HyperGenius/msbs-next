@@ -12,7 +12,10 @@ export interface BattleLog {
     /** 配信用ログの MOVE・WAIT・TARGET_SELECTION の行には無い。表示するときは `describeBattleLog()` で作る */
     message?: string;
     position_snapshot: Vector3;
+    /** NPC のセリフ */
     chatter?: string;
+    /** セリフの話し手。記録を始める前のログには無い */
+    chatter_actor_id?: string;
     weapon_name?: string;
     /** 使用した武器のID（フロントエンドでの武器特定用） */
     weapon_id?: string;

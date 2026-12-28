@@ -74,6 +74,7 @@ class ReplayLogEntry(BaseModel):
     combo_count: int | None = None
     combo_message: str | None = None
     chatter: str | None = None
+    chatter_actor_id: uuid.UUID | None = None
     details: dict[str, Any] | None = None
 
 
@@ -116,6 +117,9 @@ def _replay_entry(log: BattleLog) -> dict[str, Any]:
         "combo_count": log.combo_count,
         "combo_message": log.combo_message,
         "chatter": log.chatter,
+        "chatter_actor_id": (
+            str(log.chatter_actor_id) if log.chatter_actor_id is not None else None
+        ),
         "details": to_jsonable_python(log.details) if log.details else None,
     }
     entry.update((k, v) for k, v in optional.items() if v is not None)

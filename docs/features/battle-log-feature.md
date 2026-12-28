@@ -116,6 +116,7 @@ Issue #636 で書き込み経路を切り替えた。バッチ（`scripts/run_ba
 | `weapon_id` / `weapon_name` / `target_max_hp` | 値があるとき | |
 | `is_crit` | true のときだけ | |
 | `skill_activated` / `combo_count` / `combo_message` / `chatter` | 値があるとき | |
+| `chatter_actor_id` | `chatter` があるとき | セリフの話し手。`ATTACK` などでは撃たれた側のこともあり、`actor_id` とは限らない。記録を始める前のログには無い（任意項目なのでバージョンは上げていない） |
 | `details` | 値があるとき | 中身は変えない（EN 残量 `en`、`reason_code`、鍔迫り合いの `target_weapon_name` など） |
 
 丸めた結果が -0.0 のときは 0.0 にする。

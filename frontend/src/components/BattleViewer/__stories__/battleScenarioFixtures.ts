@@ -59,9 +59,18 @@ export interface BattleScenario {
     enemies: MobileSuit[];
 }
 
+/** 時刻・種別ごとの NPC のセリフ。文言は backend の BATTLE_CHATTER に合わせる。 */
+const SKIRMISH_CHATTER: { timestamp: number; action: BattleLog["action_type"]; text: string }[] = [
+    { timestamp: 1.5, action: "MISS", text: "ちっ、外したか！" },
+    { timestamp: 2.5, action: "ATTACK", text: "くっ…！" },
+    { timestamp: 3.0, action: "ATTACK", text: "当たれ！" },
+    { timestamp: 3.5, action: "ATTACK", text: "落ちろォォ！" },
+    { timestamp: 4.5, action: "DESTROYED", text: "こんなところで…" },
+];
+
 /**
  * 自機 1 機と敵 2 機の短いバトルを作る。
- * Hit / Miss / Critical / 格闘コンボ / 撃破 / 途中索敵を一通り含む。
+ * Hit / Miss / Critical / 格闘コンボ / 撃破 / 途中索敵 / NPC のセリフを一通り含む。
  */
 export function buildSkirmishScenario(): BattleScenario {
     const playerPath: Keyframe[] = [
@@ -89,6 +98,7 @@ export function buildSkirmishScenario(): BattleScenario {
     const zaku = makeMobileSuit({
         id: "story-enemy-zaku",
         name: "ザクII (NPC)",
+        pilot_name: "Jin Reyes",
         side: "ENEMY",
         position: zakuPath[0][1],
         weapons: [WEAPONS.MACHINE_GUN, WEAPONS.HEAT_HAWK],
@@ -97,6 +107,7 @@ export function buildSkirmishScenario(): BattleScenario {
     const rickDom = makeMobileSuit({
         id: "story-enemy-rickdom",
         name: "リック・ドム (NPC)",
+        pilot_name: "Elena Voss",
         side: "ENEMY",
         position: rickDomPath[0][1],
         weapons: [WEAPONS.MACHINE_GUN, WEAPONS.HEAT_HAWK],
@@ -124,7 +135,13 @@ export function buildSkirmishScenario(): BattleScenario {
         attackHitLog({ timestamp: 7.0, actor: player, target: rickDom, actorPos: pp(7.0), weapon: BEAM_SABER, damage: 250 }),
         meleeComboLog({ timestamp: 7.0, actor: player, target: rickDom, actorPos: pp(7.0), weapon: BEAM_SABER, comboCount: 3, totalDamage: 1125 }),
         destroyedLog(7.0, rickDom, rp(7.0)),
-    ];
+    ].map((log) => {
+        const line = SKIRMISH_CHATTER.find((c) => c.timestamp === log.timestamp && c.action === log.action_type);
+        if (!line) return log;
+        // 話し手は敵だけ。自機が攻撃した行では、撃たれた敵が話す
+        const speaker = log.actor_id === player.id ? log.target_id : log.actor_id;
+        return { ...log, chatter: line.text, chatter_actor_id: speaker };
+    });
 
     // 同時刻では MOVE ログを演出ログより前に並べる（sort は安定ソート）
     const logs = [
