@@ -37,12 +37,14 @@ jobs:
             frontend:
               - 'frontend/**'
               - '.github/workflows/frontend-ci.yaml'
+              - '.nvmrc'
               # フロントのテストがバックエンドと同じデータを読む
               - 'backend/tests/fixtures/result_summary_parity.json'
               - 'backend/tests/fixtures/replay_log_parity.json.gz'
             admin_tool:
               - 'admin-tool/**'
               - '.github/workflows/frontend-ci.yaml'
+              - '.nvmrc'
 
   frontend:
     needs: changes
@@ -56,10 +58,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version-file: '.nvmrc'
           cache: 'npm'
           cache-dependency-path: 'frontend/package-lock.json'
 
@@ -88,10 +90,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version-file: '.nvmrc'
           cache: 'npm'
           cache-dependency-path: 'admin-tool/package-lock.json'
 
