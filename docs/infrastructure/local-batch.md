@@ -18,7 +18,7 @@
 
 ## 準備
 
-必要なもの: Git、[uv](https://docs.astral.sh/uv/) 0.8.20。Raspberry Pi は 64bit の OS を使う。
+Mac で動かすときの準備。必要なもの: Git、[uv](https://docs.astral.sh/uv/) 0.8.20。
 
 開発用とは別に、バッチ専用のクローンを作る。`run.sh` は、実行のたびに `main` を最新にする。`main` 以外のブランチでは動かない。
 
@@ -50,23 +50,9 @@ NEON_DATABASE_URL=...
 
 ### Raspberry Pi（systemd）
 
-```bash
-cd ~/msbs-batch/backend/scripts/local_batch
-mkdir -p ~/.config/systemd/user
-sed "s|__REPO_DIR__|$HOME/msbs-batch|g" msbs-batch.service > ~/.config/systemd/user/msbs-batch.service
-cp msbs-batch.timer ~/.config/systemd/user/
+[raspberry-pi リポジトリ](https://github.com/HyperGenius/raspberry-pi)の `msbs_batch` role で設定する。クローン・uv・接続文字列も role が用意するので、上の「準備」は要らない。手順は[同リポジトリの手順書](https://github.com/HyperGenius/raspberry-pi/blob/main/docs/guide/msbs-batch.md)を参照。
 
-sudo loginctl enable-linger "$USER"   # ログインしていなくても動かす
-systemctl --user daemon-reload
-systemctl --user enable --now msbs-batch.timer
-```
-
-| 操作 | コマンド |
-|---|---|
-| 次の実行時刻 | `systemctl --user list-timers msbs-batch.timer` |
-| 今すぐ実行 | `systemctl --user start msbs-batch.service` |
-| ログ | `journalctl --user -u msbs-batch.service` |
-| 停止 | `systemctl --user disable --now msbs-batch.timer` |
+`backend/pyproject.toml` の uv の版（`required-version`）を上げたら、role の `msbs_batch_uv_version` も直す。直すまで、Pi のバッチは失敗する。
 
 ### Mac（launchd）
 
