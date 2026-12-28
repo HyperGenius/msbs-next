@@ -2,25 +2,18 @@
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import delete, or_
-from sqlmodel import Session, col, select
+from sqlmodel import Session, select
 
 from app.core.auth import get_current_user
 from app.core.gamedata import get_background_by_id, get_starter_kit_by_faction
 from app.core.skills import get_all_skills
 from app.db import get_session
-from app.models.models import (
-    BattleEntry,
-    BattleResult,
-    Friendship,
-    Leaderboard,
-    MobileSuit,
-    Pilot,
-    Team,
-    TeamMember,
-    Weapon,
-)
+from app.models.models import MobileSuit, Pilot, Weapon
 from app.services.pilot_service import PilotService
+from app.services.user_deletion_service import (
+    BattleInProgressError,
+    UserDeletionService,
+)
 
 router = APIRouter(prefix="/api/pilots", tags=["pilots"])
 
@@ -264,10 +257,9 @@ async def delete_my_account(
     session: Session = Depends(get_session),
     user_id: str = Depends(get_current_user),
 ) -> DeleteAccountResponse:
-    """現在のユーザーに紐づく全データを削除し、アカウントを初期状態にリセットする.
+    """現在のユーザーのゲームのデータを削除し、初期状態にリセットする.
 
-    削除対象: BattleEntry, BattleResult, MobileSuit, Pilot,
-              TeamMember, Team, Friendship, Leaderboard
+    ログイン情報は残す。アカウントごと消すのは `DELETE /api/users/me`。
 
     Args:
         session: データベースセッション
@@ -277,48 +269,15 @@ async def delete_my_account(
         DeleteAccountResponse: 削除完了メッセージ
 
     Raises:
-        HTTPException: 削除処理中にエラーが発生した場合
+        HTTPException: バトルの処理待ちのエントリーがある場合
     """
     try:
-        # 子レコードから順番にバルク削除（外部キー制約考慮）
-        session.exec(delete(BattleEntry).where(col(BattleEntry.user_id) == user_id))
-        session.exec(delete(BattleResult).where(col(BattleResult.user_id) == user_id))
-        session.exec(delete(MobileSuit).where(col(MobileSuit.user_id) == user_id))
-
-        # 自身がオーナーのチームに所属するメンバーレコードを削除
-        owned_team_ids_subquery = select(Team.id).where(
-            col(Team.owner_user_id) == user_id
-        )
-        session.exec(
-            delete(TeamMember).where(
-                col(TeamMember.team_id).in_(owned_team_ids_subquery)
-            )
-        )
-        # 自身がメンバーとして所属するレコードを削除
-        session.exec(delete(TeamMember).where(col(TeamMember.user_id) == user_id))
-        # 自身がオーナーのチームを削除
-        session.exec(delete(Team).where(col(Team.owner_user_id) == user_id))
-
-        # フレンド関係を削除
-        session.exec(
-            delete(Friendship).where(
-                or_(
-                    col(Friendship.user_id) == user_id,
-                    col(Friendship.friend_user_id) == user_id,
-                )
-            )
-        )
-
-        # ランキングデータを削除
-        session.exec(delete(Leaderboard).where(col(Leaderboard.user_id) == user_id))
-
-        session.exec(delete(Pilot).where(col(Pilot.user_id) == user_id))
-        session.commit()
-    except Exception as e:
-        session.rollback()
+        UserDeletionService.delete_user_data(session, user_id)
+    except BattleInProgressError as e:
         raise HTTPException(
-            status_code=500, detail=f"Failed to reset account: {e}"
+            status_code=409, detail="バトルの処理中はリセットできません"
         ) from e
+    session.commit()
 
     return DeleteAccountResponse(message="アカウントを初期状態にリセットしました。")
 
