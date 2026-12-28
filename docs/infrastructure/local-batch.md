@@ -80,6 +80,8 @@ launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/com.msbs-next.batch.pl
 
 エントリーは DB に残り、次の実行で処理される。原因を直して、手動で実行してもよい。
 
+`run.sh` は、`git pull`・依存のインストール・DB への接続に失敗すると、15秒おきに20回まで試す。名前解決などの一時的な失敗に備えるため。バトルの処理を始めた後の失敗は、やり直さない。
+
 ## 費用の目安
 
 2026-12-28 に、直近30日の Cloud Run の課金対象時間を調べた。

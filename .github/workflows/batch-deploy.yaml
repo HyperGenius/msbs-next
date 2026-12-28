@@ -16,6 +16,11 @@ on:
       - 'backend/**'
       - '.github/workflows/batch-deploy.yaml'
 
+# 続けてマージしたとき、古い版のデプロイが後に終わって新しい版を上書きしないようにする。
+concurrency:
+  group: batch-deploy
+  cancel-in-progress: false
+
 env:
   REGION: asia-northeast1
   REPOSITORY: msbs-next
