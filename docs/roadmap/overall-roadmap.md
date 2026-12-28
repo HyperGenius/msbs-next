@@ -71,7 +71,7 @@ MSBSのプレイ感を現代的なクラウドネイティブ技術で再現・�
 | Auth | Clerk (JWT/JWKS) | ✅ 実装済 |
 | Visuals | React Three Fiber (@react-three/fiber, @react-three/drei) | ✅ 実装済 |
 | UI Components | カスタムSciFiデザインシステム | ✅ 実装済 |
-| Infra | Terraform (Neon), Vercel (Frontend予定), Render (Backend予定) | 🔧 一部構築済 |
+| Infra | Terraform (Neon), Vercel (Frontend), Cloud Run (Backend) | 🔧 一部構築済 |
 
 ## 3. 開発フェーズ
 
@@ -150,7 +150,7 @@ MSBSのプレイ感を現代的なクラウドネイティブ技術で再現・�
         * `infra/neon/main.tf` - プロジェクト・ロール・DB作成
     * [x] Alembicマイグレーション。
         * `mobile_suits`, `missions`, `battle_results`, `pilots` テーブル
-    * [ ] Vercel/Render デプロイ設定。
+    * [ ] Vercel/Cloud Run デプロイ設定。
 
 ### Phase 2: α版 (定期更新型 PvPvE) ✅ 完了
 **ゴール:** 「エントリー → バッチ処理 → 結果確認」の非同期ゲームサイクルを実現し、複数プレイヤー + NPCが入り乱れるバトルロイヤル形式を完成させる。
@@ -474,7 +474,7 @@ MSBSのプレイ感を現代的なクラウドネイティブ技術で再現・�
 
 * **Deployment:**
     * [ ] **Vercel デプロイ:** Frontend の本番環境構築
-    * [ ] **Render/AWS デプロイ:** Backend の本番環境構築
+    * [ ] **Cloud Run デプロイ:** Backend の本番環境構築
     * [ ] **CI/CD パイプライン:** 自動テスト & デプロイ
     * [ ] **監視・ログ:** Sentry, Datadog等の導入
     * [ ] **CDN設定:** 静的アセットの配信最適化

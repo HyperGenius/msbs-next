@@ -12,6 +12,8 @@ on:
     paths:
       - "backend/**"
       - "!backend/**/*.md"
+      # push 側には足さない。main への push は本番デプロイまで動くため。
+      - ".nvmrc"
 
 # 連続してPushされた際、古いCIジョブを自動キャンセルする
 concurrency:
@@ -50,6 +52,12 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: 'backend/uv.lock'
+
+      # parse_bench.mjs のテストが Node を使う
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
 
       - name: Install dependencies
         run: uv sync --locked

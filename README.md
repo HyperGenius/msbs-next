@@ -82,7 +82,7 @@ MSBS-Next は、モビルスーツ（MS）をカスタマイズし、戦術を�
 ### 前提条件
 
 - [uv](https://docs.astral.sh/uv/)（Python 3.11 は uv が自動で用意します）
-- Node.js 18+
+- Node.js 24（`.nvmrc` で固定。nvm なら `nvm use` で切り替わる）
 - Neon PostgreSQL アカウント
 - Clerk アカウント
 
