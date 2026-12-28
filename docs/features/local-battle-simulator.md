@@ -870,7 +870,7 @@ python -m scripts.simulation.local_sim log-compare before after
 | gzip 後のサイズ | `GZipMiddleware` と同じ圧縮。圧縮レベルは既定値（9）。GCS から読む単位（256KB）ごとに `Z_SYNC_FLUSH` する。テストで、実際の `GZipMiddleware` の転送量と一致することを確かめている |
 | 項目ごとのサイズ | `"key": value, ` の分を項目ごとに足す。値が null の分も出す。残り（括弧・改行）は1行1バイト |
 | パース時間 | `parse_bench.mjs` を `node --expose-gc` で実行する。`fetchBattleLogsNdjson()` と同じ手順（64KB ごとに `TextDecoder` で読み、改行で区切って `JSON.parse`、500件ごとに配列をコピー）。`--runs` 回の中央値 |
-| ヒープ（保持分） | GC の後、パースした配列を持ったまま GC して、`heapUsed` の増えた分 |
+| ヒープ（保持分） | GC の後、パースした配列を持ったまま GC して、`heapUsed` の増えた分。パース時間より先に測る（Node 24 以降は直前のパース結果が回収されずに残ることがあり、後で測ると増分がほぼ 0 になる） |
 
 表示では、gzip 後のサイズから Lighthouse の Slow 4G（1.6Mbps）での転送時間と、パース時間を4倍した値（Chrome DevTools の CPU 4倍スロットリングの目安）も出す。
 
