@@ -21,6 +21,8 @@ npx vitest --ui
 npm run test:e2e
 ```
 
+画面の変更前後の撮影は [ui-shots.md](../features/ui-shots.md) を参照してください。
+
 ### Backendテスト
 バックエンドのユニットテストには `pytest` を使用します。
 
