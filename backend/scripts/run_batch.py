@@ -90,11 +90,14 @@ def run_matching_phase(session: Session) -> list[BattleRoom]:
     return rooms
 
 
-def run_simulation_phase(session: Session) -> None:
+def run_simulation_phase(session: Session) -> int:
     """シミュレーションフェーズ: WAITINGルームで戦闘を実行.
 
     Args:
         session: データベースセッション
+
+    Returns:
+        処理に失敗したルームの数
     """
     print("\n" + "=" * 60)
     print("シミュレーションフェーズを開始")
@@ -106,21 +109,27 @@ def run_simulation_phase(session: Session) -> None:
 
     if not waiting_rooms:
         print("実行対象のルームがありません")
-        return
+        return 0
 
     print(f"{len(waiting_rooms)} ルームで戦闘を実行します\n")
 
+    failed_count = 0
     for room in waiting_rooms:
+        room_id = room.id
         try:
-            print(f"ルームID: {room.id} の処理を開始")
+            print(f"ルームID: {room_id} の処理を開始")
             _process_room(session, room)
-            print(f"ルームID: {room.id} の処理が完了しました\n")
+            print(f"ルームID: {room_id} の処理が完了しました\n")
         except Exception as e:
-            print(f"エラー: ルームID {room.id} の処理中にエラーが発生しました")
+            # DB のエラーの後は、ロールバックするまでセッションを使えない。
+            session.rollback()
+            failed_count += 1
+            print(f"エラー: ルームID {room_id} の処理中にエラーが発生しました")
             print(f"  {e}")
             traceback.print_exc()
             # エラーが発生してもルームの処理を継続
             continue
+    return failed_count
 
 
 def _mission_bounty(
@@ -199,6 +208,8 @@ def _save_battle_results(
     )
     session.add(battle_log_record)
     session.flush()
+    # コミットの後に属性を読むと、大きな logs ごと DB から読み直す。
+    battle_log_id = battle_log_record.id
 
     # 抽選は全プレイヤーで同じ drop_rng を使う。
     # DBの取得順は保証されないため、処理順をエントリー日時で固定する。
@@ -353,7 +364,7 @@ def _save_battle_results(
     session.commit()
 
     # コミットの後に保存する。アップロード中にトランザクションを開いたままにしないため。
-    save_analysis_log(battle_log_record.id, simulator.logs)
+    save_analysis_log(battle_log_id, simulator.logs)
 
 
 def _process_room(session: Session, room: BattleRoom) -> None:
@@ -390,6 +401,8 @@ def _process_room(session: Session, room: BattleRoom) -> None:
             player_entries[0].mobile_suit_snapshot,
             [e.mobile_suit_snapshot for e in player_entries[1:] + npc_entries],
         )
+        # 計算は数分かかる。トランザクションを開いたままにすると、DB に接続を切られる。
+        session.commit()
         outcome = run_battle(
             player_unit, enemy_units, conditions, max_steps=_MAX_SIMULATION_STEPS
         )
@@ -418,6 +431,7 @@ def _process_room(session: Session, room: BattleRoom) -> None:
             return
         conditions = setup.conditions
         enemy_units = [*other_players, *setup.mission_units]
+        session.commit()
         outcome = run_battle(
             player_unit,
             enemy_units,
@@ -511,7 +525,7 @@ def main() -> None:
         run_matching_phase(session)
 
         # フェーズ2: シミュレーション
-        run_simulation_phase(session)
+        failed_count = run_simulation_phase(session)
 
         # フェーズ3: ランキング更新
         update_rankings(session)
@@ -522,6 +536,10 @@ def main() -> None:
     print("\n" + "=" * 60)
     print("定期実行バッチが完了しました")
     print("=" * 60)
+
+    if failed_count > 0:
+        print(f"ERROR: {failed_count} ルームの処理に失敗しました")
+        sys.exit(1)
 
 
 if __name__ == "__main__":
