@@ -6,8 +6,10 @@ import { useMemo, useRef, useState } from "react";
 import { BattleLog, MobileSuit, Obstacle, RetreatPointView } from "@/types/battle";
 import { getBattleSnapshot, getDetectedUnits, SnapshotCache } from "./hooks/useBattleSnapshot";
 import { hasDisengageLog, useBattleEvents } from "./hooks/useBattleEvents";
+import { useBattleChatter } from "./hooks/useBattleChatter";
 import { BattleScene } from "./scene/BattleScene";
 import { BattleOverlay } from "./ui/BattleOverlay";
+import { CommEffect, useCommEffect } from "./ui/CommEffect";
 import { MinovskyHaze } from "./ui/MinovskyHaze";
 import { PlayerDestroyedBanner, PlayerDestroyedRewards } from "./ui/PlayerDestroyedBanner";
 import { getEnvironmentColor, SIMULATION_STEP_S, toSupportedEnvironment } from "./utils";
@@ -149,6 +151,23 @@ export default function BattleViewer({
     // 仕切り直しのアイコンは自機だけに出す
     const playerDisengagedAt = hasDisengageLog(timestampLogs, player.id) ? currentTimestamp : null;
 
+    const visibleEnemiesById = useMemo(
+        () => new Map(visibleEnemyStates.map(entry => [String(entry.enemy.id), entry])),
+        [visibleEnemyStates]
+    );
+    const visibleEnemyIds = useMemo(() => new Set(visibleEnemiesById.keys()), [visibleEnemiesById]);
+    const chatter = useBattleChatter(logs, player.id, currentTimestamp, visibleEnemyIds);
+    const commLines = useMemo(
+        () => chatter.flatMap(event => {
+            const speaker = visibleEnemiesById.get(event.speakerId)?.enemy;
+            return speaker ? [{ event, speaker }] : [];
+        }),
+        [chatter, visibleEnemiesById]
+    );
+    const latestChatter = chatter.at(-1);
+    const latestCommRef = useRef<HTMLDivElement>(null);
+    const { svgRef: commSvgRef, reportScreenPosition } = useCommEffect(latestCommRef);
+
     // LOS 計算（currentTimestamp 変更時のみ再計算、showLos が OFF のときはスキップ）
     const losResults = useMemo(() => {
         if (!showLos) return undefined;
@@ -193,6 +212,8 @@ export default function BattleViewer({
                 retreatPoints={retreatPoints ?? undefined}
                 allyLabels={allyLabels}
                 retreatNotices={retreatNotices}
+                commPosition={latestChatter ? visibleEnemiesById.get(latestChatter.speakerId)?.state.pos : null}
+                onCommScreenPosition={reportScreenPosition}
             />
 
             <MinovskyHaze density={minovskyDensity} />
@@ -205,6 +226,14 @@ export default function BattleViewer({
             />
             {isPlayerDestroyed && <PlayerDestroyedBanner rewards={rewards} />}
 
+            {latestChatter && (
+                <CommEffect
+                    key={latestChatter.key}
+                    svgRef={commSvgRef}
+                    age={currentTimestamp - latestChatter.timestamp}
+                />
+            )}
+
             <BattleOverlay
                 player={player}
                 playerState={playerState}
@@ -216,6 +245,8 @@ export default function BattleViewer({
                 logs={logs}
                 showLos={showLos}
                 onToggleLos={() => setShowLos(v => !v)}
+                commLines={commLines}
+                latestCommRef={latestCommRef}
             />
         </div>
     );

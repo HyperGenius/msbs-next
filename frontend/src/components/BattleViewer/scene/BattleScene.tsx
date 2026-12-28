@@ -18,10 +18,11 @@ import { ImpactMarker } from "./ImpactMarker";
 import { DisengageIcon } from "./DisengageIcon";
 import { RetreatPointMarker } from "./RetreatPointMarker";
 import { RetreatCompleteNotice } from "./RetreatCompleteNotice";
+import { ScreenPositionReporter, ReportScreenPosition } from "./ScreenPositionReporter";
 import { RetreatNotice } from "../utils/retreat";
 import { AttackEvent, WarningType } from "../types";
 import { useAttackEffectQueue } from "../hooks/useAttackEffectQueue";
-import { Obstacle, RetreatPointView } from "@/types/battle";
+import { Obstacle, RetreatPointView, Vector3 } from "@/types/battle";
 import { getEnvironmentColor } from "../utils";
 
 // MobileSuitMesh と同じスケール定数（座標変換の一貫性）
@@ -165,6 +166,10 @@ interface BattleSceneProps {
     allyLabels?: Map<string, string>;
     /** 直近に離脱したユニットの通知 */
     retreatNotices?: RetreatNotice[];
+    /** 通信エフェクトを出す機体の位置。無いときは null */
+    commPosition?: Vector3 | null;
+    /** 通信エフェクトを出す機体の、画面上の位置を毎フレーム受け取る */
+    onCommScreenPosition?: ReportScreenPosition;
 }
 
 /** 自機からターゲット敵MSへの照準線コンポーネント */
@@ -264,6 +269,8 @@ export function BattleScene({
     retreatPoints,
     allyLabels,
     retreatNotices,
+    commPosition,
+    onCommScreenPosition,
 }: BattleSceneProps) {
     // フィールド中心・全体をカバーするグリッドの位置とフェード距離を算出（Issue #436）
     const [mapMin, mapMax] = mapBounds ?? DEFAULT_MAP_BOUNDS;
@@ -456,6 +463,10 @@ export function BattleScene({
             {impacts.map(i => (
                 <ImpactMarker key={i.id} impact={i} onComplete={() => removeImpact(i.id)} />
             ))}
+
+            {commPosition && onCommScreenPosition && (
+                <ScreenPositionReporter position={commPosition} onReport={onCommScreenPosition} />
+            )}
 
             {/* LOS 視線ライン（showLos が ON のときのみ表示） */}
             {losResults && losResults.map((result) => (

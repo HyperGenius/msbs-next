@@ -460,7 +460,9 @@ class AiDecisionMixin:
                 ),
                 position_snapshot=unit.position,
                 velocity_snapshot=Vector3.from_numpy(resources["velocity_vec"]),
-                chatter=self._generate_chatter(unit, "disengage"),  # type: ignore[attr-defined]
+                **self._chatter_fields(  # type: ignore[attr-defined]
+                    (unit, self._generate_chatter(unit, "disengage"))  # type: ignore[attr-defined]
+                ),
                 details={
                     "reason": "STALEMATE" if is_stalemate else "DISADVANTAGE",
                     "stalemate": round(stalemate_value, 3),

@@ -121,6 +121,7 @@ def test_keeps_viewer_fields() -> None:
         combo_count=2,
         combo_message="2Combo 300ダメージ!!",
         chatter="もらった！",
+        chatter_actor_id=_A,
         details={"en": 120, "reason_code": "EN_SHORTAGE"},
     )
     (entry,) = _entries([log])
@@ -131,6 +132,7 @@ def test_keeps_viewer_fields() -> None:
         "combo_count",
         "combo_message",
         "chatter",
+        "chatter_actor_id",
         "details",
     ):
         assert key in entry, key

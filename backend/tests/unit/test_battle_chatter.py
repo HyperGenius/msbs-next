@@ -1,5 +1,7 @@
 """Tests for battle chatter in simulation."""
 
+import pytest
+
 from app.engine.simulation import BattleSimulator
 from app.models.models import MobileSuit, Vector3, Weapon
 
@@ -188,3 +190,46 @@ def test_ace_destruction_log():
                 "Ace destruction should have special message"
             )
             assert "Red Comet" in ace_destruction.message
+
+
+def test_chatter_fields_records_speaker() -> None:
+    """先にセリフのある組を選び、その機体を話し手として記録すること."""
+    attacker = create_test_unit("Attacker", "ENEMY", personality="AGGRESSIVE")
+    target = create_test_unit("Target", "ENEMY", personality="CAUTIOUS")
+    fields = BattleSimulator._chatter_fields
+
+    assert fields((attacker, "当たれ！"), (target, "くっ…！")) == {
+        "chatter": "当たれ！",
+        "chatter_actor_id": attacker.id,
+    }
+    assert fields((attacker, None), (target, "くっ…！")) == {
+        "chatter": "くっ…！",
+        "chatter_actor_id": target.id,
+    }
+    assert fields((attacker, None), (target, None)) == {}
+
+
+def test_every_chatter_log_has_npc_speaker(monkeypatch: pytest.MonkeyPatch) -> None:
+    """セリフのある行には、必ず NPC の話し手が付くこと."""
+    player = create_test_unit("Player", "PLAYER")
+    npc = create_test_unit("NPC", "ENEMY", personality="AGGRESSIVE")
+    npc.position = Vector3(x=200, y=0, z=0)
+    simulator = BattleSimulator(player, [npc])
+    monkeypatch.setattr(simulator, "_generate_chatter", _always_chatter)
+
+    for _ in range(600):
+        if simulator.is_finished:
+            break
+        simulator.step()
+
+    spoken = [log for log in simulator.logs if log.chatter]
+    assert spoken
+    assert {log.chatter_actor_id for log in spoken} == {npc.id}
+    assert all(
+        log.chatter_actor_id is None for log in simulator.logs if not log.chatter
+    )
+
+
+def _always_chatter(unit: MobileSuit, chatter_type: str) -> str | None:
+    """性格のある機体が、必ずセリフを言う."""
+    return chatter_type if unit.personality else None

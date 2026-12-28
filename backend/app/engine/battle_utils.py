@@ -112,6 +112,23 @@ class BattleUtilsMixin:
 
         return None
 
+    @staticmethod
+    def _chatter_fields(
+        *candidates: tuple[MobileSuit, str | None],
+    ) -> dict[str, Any]:
+        """ログに載せるセリフと話し手を返す.
+
+        Args:
+            candidates: (話し手, セリフ) の組。先頭から見て、セリフのある最初の組を使う。
+
+        Returns:
+            `BattleLog` に渡す chatter と chatter_actor_id。誰も話していなければ空
+        """
+        for speaker, chatter in candidates:
+            if chatter:
+                return {"chatter": chatter, "chatter_actor_id": speaker.id}
+        return {}
+
     def _format_actor_name(
         self, actor: MobileSuit, viewer_team_id: str | None = None
     ) -> str:

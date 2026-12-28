@@ -97,3 +97,6 @@ export const HIT_EFFECT_COLORS = {
     tracerBeam: "#6fe6ff",
     tracerBullet: "#ffb36b",
 } as const;
+
+/** NPC の通信（通信欄の印・機体のリング・破線）の色。射線・爆発・HP の色と区別する。 */
+export const COMM_COLOR = "#ff8cf0";

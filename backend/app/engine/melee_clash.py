@@ -248,7 +248,9 @@ class MeleeClashMixin:
                 target_id=target.id,
                 message=message,
                 position_snapshot=actor.position,
-                chatter=self._generate_chatter(actor, "clash"),  # type: ignore[attr-defined]
+                **self._chatter_fields(  # type: ignore[attr-defined]
+                    (actor, self._generate_chatter(actor, "clash"))  # type: ignore[attr-defined]
+                ),
                 weapon_name=actor_weapon.name,
                 weapon_id=actor_weapon.id,
                 damage=0,

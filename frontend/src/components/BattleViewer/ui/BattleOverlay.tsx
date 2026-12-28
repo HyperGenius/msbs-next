@@ -2,8 +2,9 @@
 
 "use client";
 
-import { RefObject, useEffect, useMemo, useRef } from "react";
+import { Ref, RefObject, useEffect, useMemo, useRef } from "react";
 import { BattleLog, MobileSuit } from "@/types/battle";
+import { CommLine, CommPanel } from "./CommPanel";
 import { HpBar } from "./HpBar";
 import { getHpBarColor, getEnemyHpBarColor, DEFAULT_MAX_EN, EN_WARNING_THRESHOLD, HIT_EFFECT_COLORS } from "../utils";
 import { HudLogLine, useHudAttackLog } from "../hooks/useHudAttackLog";
@@ -80,6 +81,10 @@ interface BattleOverlayProps {
     showLos: boolean;
     /** LOS 表示トグルのコールバック */
     onToggleLos: () => void;
+    /** 通信欄に出す NPC のセリフ（古い順） */
+    commLines: CommLine[];
+    /** 通信欄の最新の 1 件。通信エフェクトの線の終点に使う */
+    latestCommRef: Ref<HTMLDivElement>;
 }
 
 export function BattleOverlay({
@@ -93,6 +98,8 @@ export function BattleOverlay({
     logs,
     showLos,
     onToggleLos,
+    commLines,
+    latestCommRef,
 }: BattleOverlayProps) {
     // 自機が攻撃対象にした敵ログのみを事前に抽出しておく（Issue #521）。currentTimestamp は
     // 再生中100msごとに変わるため、全ログの逆順走査を毎tick行うと大規模バトル（十万件規模の
@@ -206,19 +213,22 @@ export function BattleOverlay({
             </div>
 
             {/* 戦域・環境ラベル。左上の HUD と重ならないよう幅を抑える */}
-            <div className="absolute top-1 right-1 sm:top-2 sm:right-2 max-w-[50%] text-white bg-black/60 px-2 sm:px-3 py-0.5 sm:py-1 text-[10px] sm:text-xs font-mono pointer-events-none rounded border border-green-900/50 text-right">
-                <div className="truncate">
-                    {theaterName ? (
-                        <><span className="text-green-400">戦域:</span> {theaterName}</>
-                    ) : (
-                        <><span className="text-green-400">環境:</span> {environment}</>
+            <div className="absolute top-1 right-1 sm:top-2 sm:right-2 max-w-[50%] flex flex-col items-end gap-1 sm:gap-2 pointer-events-none">
+                <div className="max-w-full text-white bg-black/60 px-2 sm:px-3 py-0.5 sm:py-1 text-[10px] sm:text-xs font-mono rounded border border-green-900/50 text-right">
+                    <div className="truncate">
+                        {theaterName ? (
+                            <><span className="text-green-400">戦域:</span> {theaterName}</>
+                        ) : (
+                            <><span className="text-green-400">環境:</span> {environment}</>
+                        )}
+                    </div>
+                    {minovskyDensity != null && (
+                        <div className="truncate">
+                            <span className="text-green-400">ミノフスキー濃度:</span> {formatMinovskyDensity(minovskyDensity)}
+                        </div>
                     )}
                 </div>
-                {minovskyDensity != null && (
-                    <div className="truncate">
-                        <span className="text-green-400">ミノフスキー濃度:</span> {formatMinovskyDensity(minovskyDensity)}
-                    </div>
-                )}
+                <CommPanel lines={commLines} latestRef={latestCommRef} />
             </div>
 
             {/* 直近の攻撃ログ。右下の LOS ボタンと重ならないよう幅を抑える */}

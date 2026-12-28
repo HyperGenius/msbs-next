@@ -852,7 +852,9 @@ class CombatMixin:
                     damage=0,
                     message=f"{log_base} -> 直撃コース！ しかし{target.name}は信じられない反射神経で紙一重の回避！ ★ [LUK]の奇跡が働いた！",
                     position_snapshot=snapshot,
-                    chatter=attack_chatter or hit_chatter,
+                    **self._chatter_fields(  # type: ignore[attr-defined]
+                        (actor, attack_chatter), (target, hit_chatter)
+                    ),
                     heading=self.unit_resources[str(actor.id)].get("body_heading_deg"),  # type: ignore[attr-defined]
                     velocity_snapshot=Vector3.from_numpy(
                         self.unit_resources[str(actor.id)]["velocity_vec"]  # type: ignore[attr-defined]
@@ -934,7 +936,7 @@ class CombatMixin:
                 weapon_name=weapon.name if weapon else None,
                 weapon_id=weapon.id if weapon else None,
                 is_crit=is_crit,
-                chatter=attack_chatter or hit_chatter,
+                **self._chatter_fields((actor, attack_chatter), (target, hit_chatter)),  # type: ignore[attr-defined]
                 skill_activated=True if skill_activated else None,
                 heading=self.unit_resources[str(actor.id)].get("body_heading_deg"),  # type: ignore[attr-defined]
                 attack_sector=attack_sector,
@@ -1036,7 +1038,7 @@ class CombatMixin:
                     position_snapshot=snapshot,
                     weapon_name=weapon.name if weapon else None,
                     weapon_id=weapon.id if weapon else None,
-                    chatter=attack_chatter,
+                    **self._chatter_fields((actor, attack_chatter)),  # type: ignore[attr-defined]
                     combo_count=combo_count,
                     combo_message=combo_message,
                     hit_part=hit_part,
@@ -1227,7 +1229,7 @@ class CombatMixin:
                 target_id=target.id,
                 message=f"{log_base}{miss_text}",
                 position_snapshot=snapshot,
-                chatter=attack_chatter or miss_chatter,
+                **self._chatter_fields((actor, attack_chatter or miss_chatter)),  # type: ignore[attr-defined]
                 skill_activated=True if skill_activated else None,
                 heading=self.unit_resources[str(actor.id)].get("body_heading_deg"),  # type: ignore[attr-defined]
                 velocity_snapshot=Vector3.from_numpy(
@@ -1265,7 +1267,7 @@ class CombatMixin:
                 action_type="DESTROYED",
                 message=f"{self._format_actor_name(target)} は爆散した...{ace_msg}",  # type: ignore[attr-defined]
                 position_snapshot=target.position,
-                chatter=destroyed_chatter,
+                **self._chatter_fields((target, destroyed_chatter)),  # type: ignore[attr-defined]
             )
         )
         self._check_objective_complete()  # type: ignore[attr-defined]
