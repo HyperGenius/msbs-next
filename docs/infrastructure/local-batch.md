@@ -69,6 +69,25 @@ launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/com.msbs-next.batch.pl
 | ログ | `tail -f ~/Library/Logs/msbs-batch.log` |
 | 停止 | `launchctl bootout "gui/$(id -u)/com.msbs-next.batch"` の後、`~/Library/LaunchAgents/com.msbs-next.batch.plist` を消す |
 
+## バトル結果を Slack に通知する
+
+バッチの後に、自分のバトル結果を Slack で受け取れる。文面は [battle-result-notification.md](../features/battle-result-notification.md) を参照。
+
+1. Slack の [Incoming Webhook](https://api.slack.com/messaging/webhooks) を作り、URL を控える
+2. バッチを動かすマシンの `backend/.env` に次の3行を足す
+
+```
+BATTLE_RESULT_SLACK_WEBHOOK_URL=...
+BATTLE_RESULT_NOTIFY_USER_IDS=user_xxxx
+FRONTEND_BASE_URL=https://msbs-next.liber-biz.com
+```
+
+`BATTLE_RESULT_NOTIFY_USER_IDS` は、本番の Clerk の User ID（カンマ区切り）。Clerk のダッシュボードの Users か、バッチのログの「報酬付与 (user_...)」で分かる。
+
+Webhook URL を知っている人は誰でも投稿できる。Git やログに残さない。
+
+送信に失敗しても、バトルの結果は保存される。再送はしない。
+
 ## 戦闘ログの保存先
 
 - **再生用のログ**: DB（`battle_logs`）に入る。Cloud Run で動かしたときと同じ

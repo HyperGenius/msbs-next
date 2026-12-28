@@ -3,9 +3,17 @@
 import { useState, useEffect } from "react";
 import { useSignIn, useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
+import { REDIRECT_PARAM, resolveRedirectPath } from "@/utils/signInRedirect";
 
 /** ログインフォームの段階（認証情報入力 → 追加認証コード入力） */
 export type SignInPhase = "credentials" | "verify";
+
+/** 現在の URL のクエリから、ログイン後の戻り先を決める */
+const currentRedirectPath = () =>
+  resolveRedirectPath(
+    new URLSearchParams(window.location.search).get(REDIRECT_PARAM),
+    window.location.origin
+  );
 
 /**
  * ログイン画面の状態とイベントハンドラを管理するカスタムフック
@@ -23,10 +31,10 @@ export function useSignInFlow() {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  /** ログイン済みの場合はトップへ戻す */
+  /** ログイン済みの場合は元のページへ戻す */
   useEffect(() => {
     if (isLoaded && isSignedIn) {
-      router.replace("/");
+      router.replace(currentRedirectPath());
     }
   }, [isLoaded, isSignedIn, router]);
 
@@ -52,11 +60,11 @@ export function useSignInFlow() {
     setPhase("verify");
   };
 
-  /** 認証情報で signIn を進め、完了していればセッションを確立してトップへ遷移する */
+  /** 認証情報で signIn を進め、完了していればセッションを確立して元のページへ遷移する */
   const finish = async (status: string | null, sessionId: string | null) => {
     if (status === "complete" && sessionId && setActive) {
       await setActive({ session: sessionId });
-      router.replace("/");
+      router.replace(currentRedirectPath());
       return;
     }
     await startVerification();
@@ -100,7 +108,7 @@ export function useSignInFlow() {
           : await signIn.attemptFirstFactor({ strategy: "email_code", code });
       if (result.status === "complete" && result.createdSessionId && setActive) {
         await setActive({ session: result.createdSessionId });
-        router.replace("/");
+        router.replace(currentRedirectPath());
       } else {
         setError("認証が完了しませんでした。もう一度お試しください。");
       }
@@ -115,11 +123,12 @@ export function useSignInFlow() {
   const handleGoogle = async () => {
     setError(null);
     if (!signIn) return;
+    const redirectPath = currentRedirectPath();
     try {
       await signIn.authenticateWithRedirect({
         strategy: "oauth_google",
-        redirectUrl: "/sso-callback",
-        redirectUrlComplete: "/",
+        redirectUrl: `/sso-callback?${new URLSearchParams({ [REDIRECT_PARAM]: redirectPath })}`,
+        redirectUrlComplete: redirectPath,
       });
     } catch (err: unknown) {
       setError(toMessage(err, "Google ログインに失敗しました"));
