@@ -375,7 +375,17 @@ EN_DEPLETED_REASON_CODE: str = "EN_DEPLETED"  # EN 枯渇でブーストが終�
 
 # 近接戦闘システム定数 (Phase C)
 CLOSE_RANGE: float = 200.0  # 近距離定義 (m)
-DASH_TRIGGER_DISTANCE: float = 800.0  # ブーストダッシュ発動距離しきい値 (m)
+# 格闘への突入にブーストを使う最大の距離 (m)。最高速度 80 m/s の機体が 1 回のブーストで進む
+# 約 370m と、踏み込みが届く MELEE_LUNGE_REACH を足した距離に近い値にする。
+DASH_TRIGGER_DISTANCE: float = 500.0
+# 射撃武器の射程より、この距離 (m) 以上遠い敵へ近づくときにブーストを使う。
+# 射程の境目で、短いブーストを繰り返さないための幅。
+RANGED_DASH_MARGIN: float = 50.0
+# 移動の向きと敵の方向のずれがこの角度 (度) を超えていれば、間合いを詰めるブーストを始めない。
+# 旋回している間に、ブーストの時間を使い切らないようにするため。
+DASH_START_MAX_ANGLE_DEG: float = 45.0
+# 間合いを詰めるブーストを使う戦略モード。
+DASH_STRATEGY_MODES: frozenset[str] = frozenset({"AGGRESSIVE", "ASSAULT"})
 
 # 射撃弧制限定数 (Phase 6-1)
 DEFAULT_FIRE_ARC_DEG: float = 30.0  # 武器の射撃可能弧デフォルト値 (片側、度)

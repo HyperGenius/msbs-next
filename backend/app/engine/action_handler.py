@@ -6,13 +6,17 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from app.engine.battle_utils import is_melee_weapon
-from app.engine.constants import MELEE_BOOST_ARRIVAL_RANGE, MELEE_LUNGE_REACH
+from app.engine.constants import MELEE_LUNGE_REACH
 from app.engine.facing import is_unit_backpedaling
 from app.engine.step_move import STEP_LUNGE, StepMotion
 from app.models.models import BattleLog, MobileSuit, Vector3, Weapon
 
 if TYPE_CHECKING:
     pass
+
+
+# ブーストを続ける行動。ほかの行動へ移ったら、終了条件を調べる処理を通らないため終える。
+_BOOST_ACTIONS = frozenset({"BOOST_DASH", "ENGAGE_MELEE", "DISENGAGE"})
 
 
 class ActionHandlerMixin:
@@ -40,6 +44,11 @@ class ActionHandlerMixin:
 
         # ファジィ推論で決定した行動を取得
         current_action = self.unit_resources[unit_id].get("current_action", "MOVE")  # type: ignore[attr-defined]
+        if (
+            self.unit_resources[unit_id].get("is_boosting", False)  # type: ignore[attr-defined]
+            and current_action not in _BOOST_ACTIONS
+        ):
+            self._end_boost(actor, "間合いを詰め終えた")  # type: ignore[attr-defined]
 
         # ターゲット選択
         target = self._select_target_fuzzy(actor)  # type: ignore[attr-defined]
@@ -53,7 +62,10 @@ class ActionHandlerMixin:
         diff_vector = pos_target - pos_actor
         distance = float(np.linalg.norm(diff_vector))
 
-        weapon = self._select_weapon_with_switch_policy(actor, target)  # type: ignore[attr-defined]
+        # 突入の途中で持ち替えを始めると、攻撃できないまま敵を通り過ぎる。
+        weapon = self._charge_weapon(actor) or self._select_weapon_with_switch_policy(  # type: ignore[attr-defined]
+            actor, target
+        )
 
         if self._handle_weapon_switch_lock(
             actor,
@@ -201,6 +213,7 @@ class ActionHandlerMixin:
         remaining = resources.get("weapon_switch_lock_remaining_sec", 0.0)
         if remaining <= 0.0:
             return False
+        self._check_boost_cancel(actor, None, dt)  # type: ignore[attr-defined]
 
         if current_action in ("ATTACK", "ENGAGE_MELEE", "BOOST_DASH", "HIT_AND_AWAY"):
             self.logs.append(  # type: ignore[attr-defined]
@@ -348,6 +361,16 @@ class ActionHandlerMixin:
                 target=target,
             )
 
+    def _charge_weapon(self, actor: MobileSuit) -> Weapon | None:
+        """離れた敵へ突入している機体が使う格闘武器を返す. 突入中でなければ None."""
+        resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
+        if (
+            resources.get("charge_target_id") is None
+            or resources.get("current_action") != "ENGAGE_MELEE"
+        ):
+            return None
+        return self._longest_melee_weapon(actor)  # type: ignore[attr-defined]
+
     def _handle_engage_melee_action(
         self,
         actor: MobileSuit,
@@ -362,8 +385,8 @@ class ActionHandlerMixin:
         """近接格闘突入行動処理 (Phase C).
 
         ENGAGE_MELEE アクション:
-        1. ターゲットまでの距離 > MELEE_BOOST_ARRIVAL_RANGE → BOOST_DASH を実行
-        2. ターゲットまでの距離 <= MELEE_BOOST_ARRIVAL_RANGE → 格闘武器で攻撃
+        1. ターゲットまでの距離 > `_melee_arrival_range()` → BOOST_DASH を実行
+        2. それ以内 → ブーストを終え、格闘武器で攻撃
 
         Args:
             actor: 行動ユニット
@@ -375,21 +398,18 @@ class ActionHandlerMixin:
             distance: ターゲットまでの距離
             dt: 時間ステップ幅 (s)
         """
-        if distance > MELEE_BOOST_ARRIVAL_RANGE:
+        arrival_range = self._melee_arrival_range(actor)  # type: ignore[attr-defined]
+        if distance > arrival_range:
             # ターゲットへ向かってブーストダッシュ
             self._handle_boost_dash_action(
                 actor, target, weapon, pos_actor, pos_target, diff_vector, distance, dt
             )
         else:
             # 格闘攻撃範囲内 — 格闘武器で攻撃
-            melee_weapon = next(
-                (
-                    w
-                    for w in actor.weapons
-                    if getattr(w, "weapon_type", "RANGED") == "MELEE"
-                    or getattr(w, "is_melee", False)
-                ),
-                weapon if isinstance(weapon, Weapon) else None,
+            if self.unit_resources[str(actor.id)].get("is_boosting", False):  # type: ignore[attr-defined]
+                self._end_boost(actor, f"格闘の間合い ({arrival_range:.0f}m) 以内")  # type: ignore[attr-defined]
+            melee_weapon = self._longest_melee_weapon(actor) or (  # type: ignore[attr-defined]
+                weapon if isinstance(weapon, Weapon) else None
             )
             if melee_weapon and isinstance(melee_weapon, Weapon):
                 self._process_engage_melee(actor, target, pos_actor, melee_weapon, dt)
