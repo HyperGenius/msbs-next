@@ -10,7 +10,6 @@ from app.engine.battle_utils import is_melee_weapon
 from app.engine.calculator import PilotStats
 from app.engine.combat import calculate_attack_sector
 from app.engine.constants import (
-    MELEE_BOOST_ARRIVAL_RANGE,
     MELEE_CLASH_CHANCE,
     MELEE_CLASH_COOLDOWN_SEC,
     MELEE_CLASH_KNOCKBACK_SEC,
@@ -111,7 +110,7 @@ class MeleeClashMixin:
     ) -> Weapon | None:
         """`unit` が `MELEE_CLASH_WINDOW_SEC` 以内に `target` へ出す格闘武器を返す.
 
-        行動フェーズでの武器の選び方に合わせる。ENGAGE_MELEE は先頭の格闘武器で、
+        行動フェーズでの武器の選び方に合わせる。ENGAGE_MELEE は射程が最も長い格闘武器で、
         ATTACK と HIT_AND_AWAY は手持ちの武器で攻撃する。
 
         Returns:
@@ -133,9 +132,9 @@ class MeleeClashMixin:
         action = resources.get("current_action")
         weapon: Weapon | None
         if action == "ENGAGE_MELEE":
-            if distance > MELEE_BOOST_ARRIVAL_RANGE:
+            if distance > self._melee_arrival_range(unit):  # type: ignore[attr-defined]
                 return None
-            weapon = next((w for w in unit.weapons if is_melee_weapon(w)), None)
+            weapon = self._longest_melee_weapon(unit)  # type: ignore[attr-defined]
         elif action in ("ATTACK", "HIT_AND_AWAY"):
             weapon = self._resolve_fallback_weapon(unit, unit_id)  # type: ignore[attr-defined]
         else:

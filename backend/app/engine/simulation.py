@@ -441,6 +441,8 @@ class BattleSimulator(
                 "is_boosting": False,  # ブースト中フラグ (Phase B)
                 "boost_elapsed": 0.0,  # 現ブーストの継続時間 (s) (Phase B)
                 "boost_cooldown_remaining": 0.0,  # 残クールダウン時間 (s) (Phase B)
+                "charge_target_id": None,  # ブーストで突入している相手の ID
+                "is_closing_to_range": False,  # 射撃武器の射程まで詰めるブースト中か
                 "flanking_skill_level": 0,  # フランキングスキルレベル (Phase E-3.5)
                 "active_weapon_id": None,  # 現在の手持ち武器ID
                 "weapon_switch_lock_remaining_sec": 0.0,  # 持ち替え中の残り行動不能タイム

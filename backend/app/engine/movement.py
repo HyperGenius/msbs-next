@@ -37,6 +37,7 @@ from app.engine.constants import (
     HIGH_THREAT_THRESHOLD,
     MELEE_BOOST_ARRIVAL_RANGE,
     MELEE_ENGAGEMENT_RANGE_MIN,
+    MELEE_LUNGE_REACH,
     MOVE_LOG_MIN_DIST,
     RETREAT_ATTRACTION_COEFF,
     SPECIAL_ENVIRONMENT_EFFECTS,
@@ -975,6 +976,11 @@ class MovementMixin(ObstacleAvoidanceMixin):
         4. ターゲットが MELEE_BOOST_ARRIVAL_RANGE (100m) 以内
         5. 慣性考慮キャンセル: 停止予想位置から遠距離武器の max_range 以内に入っている
 
+        格闘への突入（ENGAGE_MELEE）では、条件 4・5 の代わりに
+        `_melee_arrival_range()` 以内で終える。射撃武器も持つ機体が、斬る前に止まるため。
+        射程まで詰めるブースト（`is_closing_to_range`）にも条件 5 は使わない。
+        射程に入れば行動が変わって終わり、手前で終えると加速する前に止まるため。
+
         Args:
             actor: ブースト中のユニット
             target: 現在のターゲット（None の場合は条件 4/5 をスキップ）
@@ -1030,9 +1036,18 @@ class MovementMixin(ObstacleAvoidanceMixin):
         pos_target = target.position.to_numpy()
         distance_to_target = float(np.linalg.norm(pos_target - pos_actor))
 
+        if resources.get("current_action") == "ENGAGE_MELEE":
+            arrival_range = self._melee_arrival_range(actor)
+            if distance_to_target <= arrival_range:
+                return f"格闘の間合い ({arrival_range:.0f}m) 以内"
+            return None
+
         # 条件 4: ターゲットが格闘到達射程内
         if distance_to_target <= MELEE_BOOST_ARRIVAL_RANGE:
             return f"格闘到達射程 ({MELEE_BOOST_ARRIVAL_RANGE}m) 以内"
+
+        if resources.get("is_closing_to_range", False):
+            return None
 
         # 条件 5: 慣性考慮キャンセル判定
         # 使用予定の遠距離武器を取得
@@ -1072,6 +1087,22 @@ class MovementMixin(ObstacleAvoidanceMixin):
             f"慣性考慮キャンセル (停止予想位置からの射程内: "
             f"{d_to_target_from_stop:.0f}m <= {ranged_weapon.range}m)"
         )
+
+    @staticmethod
+    def _longest_melee_weapon(actor: MobileSuit) -> Weapon | None:
+        """射程が最も長い格闘武器を返す. 格闘武器が無ければ None."""
+        return max(
+            (w for w in actor.weapons if is_melee_weapon(w)),
+            key=lambda w: w.range,
+            default=None,
+        )
+
+    def _melee_arrival_range(self, actor: MobileSuit) -> float:
+        """格闘への突入でブーストを終える距離を返す. 踏み込んで斬れる距離にする."""
+        weapon = self._longest_melee_weapon(actor)
+        if weapon is None:
+            return MELEE_BOOST_ARRIVAL_RANGE
+        return min(MELEE_LUNGE_REACH, float(weapon.range))
 
     def _start_boost(self, actor: MobileSuit) -> None:
         """ブーストを開始して BOOST_START ログを記録する."""

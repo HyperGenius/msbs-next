@@ -2872,7 +2872,7 @@ Issue #600（Epic #594 Sub-Issue 6）。正面同士で両機がほぼ同時に�
 |---|---|
 | 自機の武器 | 格闘武器（`weapon_type == "MELEE"` または `is_melee`） |
 | 相手のターゲット | 相手のステップ内のターゲット（`_select_target_fuzzy()` のキャッシュ）が自機 |
-| 相手の格闘 | 相手が `MELEE_CLASH_WINDOW_SEC`（0.3 秒）以内に自機へ格闘を出す（`_pending_melee_weapon()`）。行動フェーズの武器の選び方に合わせ、ENGAGE_MELEE（`MELEE_BOOST_ARRIVAL_RANGE` 以内）は先頭の格闘武器、ATTACK / HIT_AND_AWAY は手持ちの武器（`active_weapon_id`）で判定する。持ち替え中・撃破済み・撤退済み・射程外は除く |
+| 相手の格闘 | 相手が `MELEE_CLASH_WINDOW_SEC`（0.3 秒）以内に自機へ格闘を出す（`_pending_melee_weapon()`）。行動フェーズの武器の選び方に合わせ、ENGAGE_MELEE（`_melee_arrival_range()` 以内）は射程が最も長い格闘武器、ATTACK / HIT_AND_AWAY は手持ちの武器（`active_weapon_id`）で判定する。持ち替え中・撃破済み・撤退済み・射程外は除く |
 | 向き | 互いの攻撃セクタ（`calculate_attack_sector()`）がどちらも FRONT |
 | 再発までの時間 | どちらの機体も、前回の鍔迫り合いから `MELEE_CLASH_COOLDOWN_SEC`（8 秒）以上たっている |
 | 確率 | 上をすべて満たしたとき `MELEE_CLASH_CHANCE`（30%）で発生する。毎回起きると単調になるため |
