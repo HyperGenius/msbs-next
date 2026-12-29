@@ -35,11 +35,9 @@ const DOM_PARTS: readonly ModelPart[] = [
     { part: "TORSO", shape: "box", size: [0.1, 0.2, 0.22], pos: [-0.16, 0.7, 0], tone: 0.7 },
     { part: "TORSO", shape: "cylinder", size: [0.03, 0.5, 0.03], pos: [-0.22, 0.7, 0], rot: [35, 0, 0], tone: WEAPON_TONE },
 
-    // 右腕と大砲
+    // 右腕
     ...upperArm("RIGHT_ARM", 1),
-    { part: "RIGHT_ARM", shape: "box", size: [0.12, 0.24, 0.12], pos: [0.11, 0.68, 0.25], rot: [0, 0, -25] },
-    { part: "RIGHT_ARM", shape: "cylinder", size: [0.1, 0.8, 0.1], pos: [0.12, 0.88, 0.25], rot: [0, 0, 90], tone: WEAPON_TONE },
-    { part: "RIGHT_ARM", shape: "cylinder", size: [0.14, 0.09, 0.14], pos: [0.52, 0.88, 0.25], rot: [0, 0, 90], tone: JOINT_TONE },
+    { part: "RIGHT_ARM", shape: "box", size: [0.22, 0.11, 0.11], pos: [0.07, 0.55, 0.25] },
 
     // 左腕
     ...upperArm("LEFT_ARM", -1),
@@ -51,5 +49,9 @@ const DOM_PARTS: readonly ModelPart[] = [
     ...leg("LEFT_LEG", -1),
 ];
 
-/** ドム。裾の広い脚、太い胴、肩に担いだ大砲で見分ける。 */
-export const DOM_MODEL: MobileSuitModel = { parts: DOM_PARTS, joints: { neck: [0, 0.79, 0], shoulder: [0, 0.74, 0.25], hip: [0, 0.44, 0.13] } };
+/** ドム。裾の広い脚、太い胴と腰で見分ける。 */
+export const DOM_MODEL: MobileSuitModel = {
+    parts: DOM_PARTS,
+    joints: { neck: [0, 0.79, 0], shoulder: [0, 0.74, 0.25], hip: [0, 0.44, 0.13] },
+    mounts: { leftHand: [0.04, 0.37, -0.25], back: [-0.26, 0.72, 0] },
+};

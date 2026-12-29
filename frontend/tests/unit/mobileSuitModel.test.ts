@@ -4,8 +4,8 @@ import {
     buildPartGeometry,
     createModelSkeleton,
     getModelGeometry,
-    getPartPivot,
 } from "@/components/BattleViewer/models/buildGeometry";
+import { getPartPivot } from "@/components/BattleViewer/models/joints";
 import { DEFAULT_MODEL } from "@/components/BattleViewer/models/default";
 import { DOM_MODEL } from "@/components/BattleViewer/models/dom";
 import { GELGOOG_MODEL } from "@/components/BattleViewer/models/gelgoog";
@@ -137,7 +137,7 @@ describe("getPartPivot", () => {
 
 describe("buildPartGeometry", () => {
     it("taper は上面だけをすぼめる", () => {
-        const geometry = buildPartGeometry({ part: "TORSO", shape: "box", size: [2, 2, 2], pos: [0, 0, 0], taper: 0.5 });
+        const geometry = buildPartGeometry({ shape: "box", size: [2, 2, 2], pos: [0, 0, 0], taper: 0.5 });
         const positions = geometry.getAttribute("position");
         for (let i = 0; i < positions.count; i++) {
             expect(Math.abs(positions.getX(i))).toBeCloseTo(positions.getY(i) > 0 ? 0.5 : 1, 5);

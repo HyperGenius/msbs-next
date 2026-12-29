@@ -3,21 +3,18 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { PartName } from "@/types/battle";
-import type { MobileSuitModel, ModelJoints, ModelPart, Vec3 } from "./types";
+import { GEAR } from "./gear";
+import { getPartPivot } from "./joints";
+import type { MountedGear } from "./loadout";
+import type { MobileSuitModel, ShapePart } from "./types";
 
 const CYLINDER_SEGMENTS = 8;
 
 // 骨の並び順。頂点の skinIndex はこの順番を指す。
 const PART_NAMES: readonly PartName[] = ["HEAD", "TORSO", "RIGHT_ARM", "LEFT_ARM", "RIGHT_LEG", "LEFT_LEG"];
 
-const DEFAULT_JOINTS: ModelJoints = {
-    neck: [0, 0.81, 0],
-    shoulder: [0, 0.745, 0.2],
-    hip: [0, 0.48, 0.08],
-};
-
-/** パーツ 1 個のジオメトリを、機体の座標に置いて返す。 */
-export function buildPartGeometry(part: ModelPart): THREE.BufferGeometry {
+/** パーツ 1 個のジオメトリを、組み立て先の座標に置いて返す。 */
+export function buildPartGeometry(part: ShapePart): THREE.BufferGeometry {
     const base =
         part.shape === "box"
             ? new THREE.BoxGeometry(1, 1, 1)
@@ -50,27 +47,8 @@ export function buildPartGeometry(part: ModelPart): THREE.BufferGeometry {
     return geometry;
 }
 
-/** 部位を回す軸の位置を返す。胴は左右の股の中央で回す。 */
-export function getPartPivot(model: MobileSuitModel, part: PartName): Vec3 {
-    const { neck, shoulder, hip } = { ...DEFAULT_JOINTS, ...model.joints };
-    switch (part) {
-        case "HEAD":
-            return neck;
-        case "TORSO":
-            return [hip[0], hip[1], 0];
-        case "RIGHT_ARM":
-            return shoulder;
-        case "LEFT_ARM":
-            return [shoulder[0], shoulder[1], -shoulder[2]];
-        case "RIGHT_LEG":
-            return hip;
-        case "LEFT_LEG":
-            return [hip[0], hip[1], -hip[2]];
-    }
-}
-
-/** 全頂点を、部位の骨 1 本だけに従わせる。 */
-function bindToPart(geometry: THREE.BufferGeometry, part: PartName) {
+/** 全頂点を、部位の骨 1 本だけに従わせて返す。 */
+function bindToPart(geometry: THREE.BufferGeometry, part: PartName): THREE.BufferGeometry {
     const count = geometry.getAttribute("position").count;
     const indices = new Uint16Array(count * 4);
     const weights = new Float32Array(count * 4);
@@ -80,29 +58,33 @@ function bindToPart(geometry: THREE.BufferGeometry, part: PartName) {
     }
     geometry.setAttribute("skinIndex", new THREE.BufferAttribute(indices, 4));
     geometry.setAttribute("skinWeight", new THREE.BufferAttribute(weights, 4));
+    return geometry;
 }
 
-const cache = new WeakMap<MobileSuitModel, THREE.BufferGeometry>();
+const cache = new WeakMap<MobileSuitModel, Map<string, THREE.BufferGeometry>>();
 
 /**
- * 全パーツを 1 つに結合したジオメトリを返す。
+ * 機体と、取り付けた武器・盾を 1 つに結合したジオメトリを返す。
  *
  * 部位ごとに mesh を分けると描画回数が増えて遅くなる。
  * 1 機を 1 回で描いたまま部位を動かせるよう、頂点を部位の骨に割り当てる。
- * 同じ機体には同じものを返す。
+ * 同じ機体で同じ装備なら、同じものを返す。
  */
-export function getModelGeometry(model: MobileSuitModel): THREE.BufferGeometry {
-    const cached = cache.get(model);
+export function getModelGeometry(model: MobileSuitModel, gear: readonly MountedGear[] = []): THREE.BufferGeometry {
+    const byGear = cache.get(model) ?? new Map<string, THREE.BufferGeometry>();
+    cache.set(model, byGear);
+    const key = gear.map((item) => item.key).join("|");
+    const cached = byGear.get(key);
     if (cached) return cached;
 
-    const pieces = model.parts.map((piece) => {
-        const geometry = buildPartGeometry(piece);
-        bindToPart(geometry, piece.part);
-        return geometry;
-    });
+    const bodyPieces = model.parts.map((piece) => bindToPart(buildPartGeometry(piece), piece.part));
+    const gearPieces = gear.flatMap(({ gearId, part, matrix }) =>
+        GEAR[gearId].parts.map((piece) => bindToPart(buildPartGeometry(piece).applyMatrix4(matrix), part)),
+    );
+    const pieces = [...bodyPieces, ...gearPieces];
     const merged = mergeGeometries(pieces);
     pieces.forEach((piece) => piece.dispose());
-    cache.set(model, merged);
+    byGear.set(key, merged);
     return merged;
 }
 

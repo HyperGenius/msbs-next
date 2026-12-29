@@ -523,6 +523,7 @@ BattleOverlay
 | 実弾 | 長さ 2（Three.js 座標）の弾体が飛ぶ | 距離 ÷ 1.6m/ms（120〜350ms） | 弾体の到着時 |
 | MISS | 目標の横上方（横 30m・上 20m）へ外し、1.2 倍先まで伸ばす | 同上 | 同上（数字のみ） |
 
+- 始点は、手に持つ武器の銃口（格闘武器は刃先）。背中の武器、武器が分からない攻撃、銃口が相手を追い越す至近距離では、胴から出す。
 - 線は drei の `Line`（Line2）で描く。線幅はピクセル単位。
 - 緑のグリッドに埋もれないよう、線を重ねて描く。下から暗い縁取り（黒・不透明度 0.75）、射線の色の本体の順。
   ビームは最上段に白い芯を足す（ビーム 8px / 3.5px / 1.2px、実弾 7px / 3px）。
@@ -1276,7 +1277,7 @@ BattleDetailModal
 
 1. `models/<機体マスターの ID>.ts` にパーツを並べ、`models/index.ts` に登録する
 2. `mobileSuitModel.test.ts` と `MobileSuitModel.stories.tsx` の一覧に足す
-3. Storybook の `Comparison` で、28px と 44px でも他の機体と見分けられるか確かめる
+3. Storybook の `Comparison` と、武器を外した `ComparisonUnarmed` で、28px と 44px でも他の機体と見分けられるか確かめる
 4. Storybook の `Joints` で手足を振り、付け根がずれていれば `joints` を直す
 
 座標は足元が原点、正面が +X、右手側が +Z、全高 1。機体マスターの正本は DB なので、CI では登録漏れを検出できない。
@@ -1287,11 +1288,11 @@ BattleDetailModal
 | 項目 | 仕様 |
 |---|---|
 | 大きさ | 高さ 5（シーン座標）を基準に、画面上で 44px（ビューアの幅が 640px 未満なら 28px）より小さくならないよう拡大する（`utils/modelScale.ts`）。足元のリングも一緒に拡大する |
-| 位置 | ログの位置が足元になる。射線・着弾・通信の印は、胴の高さに出す（`ModelHeightOffset.tsx`） |
+| 位置 | ログの位置が足元になる。着弾・通信の印は、胴の高さに出す（`ModelHeightOffset.tsx`）。射線は銃口から相手の胴へ引く |
 | 向き | `heading` に合わせて回す。`heading` の記録が無い古いログでは移動方向を使う |
 | 色 | 機体全体を HP の色にする。余裕があるときは `#4caf50`。関節やバイザーは同じ色を暗くする |
 | 照明 | 離れた機体にも陰影が付くよう、平行光源を 1 つ足す（FOREST は元からある） |
-| 描画 | パーツを 1 つのジオメトリに結合し、1 機を 1 回で描く。同じ機種では形を共有し、骨格は 1 機に 1 つ作る |
+| 描画 | 機体と装備を 1 つのジオメトリに結合し、1 機を 1 回で描く。機種と装備が同じなら形を共有し、骨格は 1 機に 1 つ作る |
 
 ### 部位を動かす仕組み（Issue #767）
 
@@ -1301,7 +1302,7 @@ BattleDetailModal
 - 骨の名前は `PartName`。`MobileSuitModelMesh` の子から `getObjectByName("RIGHT_ARM")` のように取り出せる
 - 付け根の位置は、機体の `joints`（首・肩・股）で決める。省略すると既定の位置になる。肩と股は右側の値を書き、左側は左右反転して使う
 - 骨どうしに親子関係はない。胴を回しても、頭と腕は付いてこない
-- 武器・盾・肩のトゲは腕、腰まわりは胴に含める
+- 手に持つ武器・盾・肩のトゲは腕、背中の武器・腰まわりは胴と一緒に動く
 
 50 機の再生の速さ（本番ビルドの Storybook、M1 Mac の Chromium、フレーム上限なし、各 4 回）:
 
@@ -1313,7 +1314,57 @@ BattleDetailModal
 
 速さを比べるときは、`npx storybook build` の本番ビルドを使う。開発サーバーでは React の開発用の処理が大半を占め、差を正しく測れない。
 
-装備中の武器の反映は Issue #764、姿勢と動きは Issue #765 で扱う。
+### 装備中の武器と盾（Issue #764）
+
+武器と盾の形は機体から分け、`models/gear.ts` の `GEAR` に置く。機体のファイルには素体だけを書く。
+`buildLoadout()`（`models/loadout.ts`）が、装備を機体に取り付ける。
+
+**形の選び方。** 武器名の言葉（英語・日本語）で選ぶ。分からなければ、格闘は剣、射撃はライフルにする。
+
+| 形 | 武器名の例 |
+|---|---|
+| `rifle` | Beam Rifle、ビームライフル |
+| `sprayGun` | Beam Spray Gun |
+| `machineGun` | Zaku Machine Gun、ザクマシンガン改 |
+| `bazooka` | Giant Bazooka、Hyper Bazooka |
+| `saber` | Beam Saber |
+| `axe` | Heat Hawk |
+| `rod` | Heat Rod |
+
+武器 ID では選ばない。自動生成の NPC は ID がランダムで、装備した武器の ID にも接尾辞が付くため。
+
+**持つ場所。** `MobileSuit.weapons` の並び順で決まり、バトルエンジンのスロットの役割と一致する。
+
+| 順番 | 場所 |
+|---|---|
+| 1 番目 | 右手 |
+| 2 番目 | 左手 |
+| 3・4 番目 | 背中（X 字に交差） |
+| 5 番目以降 | 表示しない |
+
+- `missing_parts` にある腕の武器と盾は表示しない
+- 戦闘中の持ち替えは表示しない。両手の武器を常に見せる
+- 取り付け位置は機体の `mounts` で決める。省略すると肩の位置から決まる
+
+**盾。** 盾の装備データはまだ無いため、機体ごとの標準の盾（`standardShield`）を必ず付ける。
+左前腕の外側（ゲルググは背中）に付くので、左手の武器と同時に持てる。
+盾を装備できるようにするときは、装備データの盾を優先し、無ければ標準の盾を使う。
+ザクII の右肩の盾は装甲なので、機体に含める。
+
+**武器の形を足すとき。**
+
+1. `GEAR` に形を足す。握る位置が原点、銃口や刃先が +X。射線の始点を `muzzle` に書く
+2. `WEAPON_NAME_PATTERNS` に、武器名の言葉を足す
+3. `mobileSuitLoadout.test.ts` に武器名の例を足し、Storybook の `Loadouts` で持ち方を確かめる
+
+50 機の再生の速さ（条件は上の表と同じ）は、武器を分ける前と差が無い。
+
+| | PC 幅 | スマートフォン幅・CPU を 1/4 に制限 |
+|---|---|---|
+| 分ける前 | 556〜591 fps | 331〜426 fps |
+| 分けた後 | 552〜584 fps | 341〜420 fps |
+
+姿勢と動きは Issue #765 で扱う。
 
 ## Storybook による演出確認（Issue #528）
 
@@ -1337,7 +1388,7 @@ npm run storybook   # http://localhost:6006 → BattleViewer/Effects, BattleView
 | `BattleViewer/Effects/MeleeClash` | 鍔迫り合いの演出 1 件（Issue #600）。相手は別の格闘武器を持ち、両機の武器名が出ることを確認できる |
 | `BattleViewer/Scenario/MeleeClash` | 正面からの斬り合いで鍔迫り合いになり、押し離された後に射撃へ切り替えて撃破する約 6 秒のバトル（Issue #600）。押し離しは backend と同じく 0.8 秒で減速しながら離れる |
 | `BattleViewer/Scenario/Crowd` | 50 機が動き続けるバトル。見分けやすさと描画の速さを確かめる（Issue #761） |
-| `BattleViewer/MobileSuitModel/*` | 機体の 3D モデル（Issue #761）。`Turntable` は回して見る、`FourViews` は 4 方向を並べる、`Joints` は手足を付け根から振る（Issue #767）、`BattleSizes` は戦闘中の大きさ（15〜72px）で 8 方向を並べる、`Comparison` は全機種を 44px と 28px で並べる |
+| `BattleViewer/MobileSuitModel/*` | 機体の 3D モデル（Issue #761）。`Turntable` は回して見る、`FourViews` は 4 方向を並べる、`Joints` は手足を付け根から振る（Issue #767）、`BattleSizes` は戦闘中の大きさ（15〜72px）で 8 方向を並べる、`Loadouts` は武器の組み合わせを変えて並べる（Issue #764）、`Comparison` は全機種を 44px と 28px で並べる、`ComparisonUnarmed` は同じ並びで武器を外す |
 
 ### ファイル
 
@@ -1353,7 +1404,10 @@ npm run storybook   # http://localhost:6006 → BattleViewer/Effects, BattleView
 | `frontend/src/components/BattleViewer/models/types.ts` | 機体モデルの型と、座標の決まり（足元が原点、正面が +X、右手側が +Z、全高 1） |
 | `frontend/src/components/BattleViewer/models/{gm,zaku_ii,gundam,gouf,dom,gelgoog,default}.ts` | 機体ごとのパーツ。ファイル名は機体マスターの ID |
 | `frontend/src/components/BattleViewer/models/zakuFrame.ts` | ザク系で共通の頭と脚 |
-| `frontend/src/components/BattleViewer/models/buildGeometry.ts` | パーツを 1 つのジオメトリに結合し、部位の骨格を作る |
+| `frontend/src/components/BattleViewer/models/gear.ts` | 武器と盾の形と、武器名からの選び方 |
+| `frontend/src/components/BattleViewer/models/loadout.ts` | 装備の取り付けと、銃口の位置 |
+| `frontend/src/components/BattleViewer/models/joints.ts` | 部位の付け根の位置 |
+| `frontend/src/components/BattleViewer/models/buildGeometry.ts` | 機体と装備を 1 つのジオメトリに結合し、部位の骨格を作る |
 | `frontend/src/components/BattleViewer/scene/MobileSuitModelMesh.tsx` | 機体モデルを 1 色で描く |
 
 ### 設計上の注意

@@ -20,4 +20,8 @@ const DEFAULT_PARTS: readonly ModelPart[] = [
 ];
 
 /** 形の用意が無い機体に使う、特徴の無い人型。前後が分かるよう、顔と背中だけを付ける。 */
-export const DEFAULT_MODEL: MobileSuitModel = { parts: DEFAULT_PARTS, joints: { neck: [0, 0.84, 0], hip: [0, 0.45, 0.09] } };
+export const DEFAULT_MODEL: MobileSuitModel = {
+    parts: DEFAULT_PARTS,
+    joints: { neck: [0, 0.84, 0], hip: [0, 0.45, 0.09] },
+    mounts: { rightHand: [0.06, 0.42, 0.2], leftHand: [0.06, 0.42, -0.2] },
+};

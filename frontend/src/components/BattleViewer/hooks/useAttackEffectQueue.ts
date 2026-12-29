@@ -41,6 +41,8 @@ export interface TracerState {
     id: string;
     kind: TracerKind;
     from: Vec3;
+    /** 銃口の位置。`from` からのずれを機体の高さの比率で表す。分からなければ胴から出す。 */
+    muzzleOffset?: Vec3;
     to: Vec3;
     color: string;
     /** Date.now() 基準の開始時刻。 */
@@ -176,10 +178,11 @@ export function spawnAttackEffects(params: {
     attacks: AttackEvent[];
     positions: ReadonlyMap<string, Vec3>;
     playerId: string;
+    muzzleOffsetOf?: (attack: AttackEvent) => Vec3 | undefined;
     now: number;
     nextId: () => string;
 }): AttackEffects {
-    const { attacks, positions, playerId, now, nextId } = params;
+    const { attacks, positions, playerId, muzzleOffsetOf, now, nextId } = params;
     const active = pruneExpiredEffects(params.active, now);
     const tracers = [...active.tracers];
     let labels = [...active.labels];
@@ -242,6 +245,7 @@ export function spawnAttackEffects(params: {
                     id: nextId(),
                     kind: attack.tracerKind,
                     from,
+                    muzzleOffset: muzzleOffsetOf?.(attack),
                     to: attack.impact === "miss" ? missTracerEnd(from, to) : to,
                     color: tracerColor,
                     startAt: now,
@@ -303,11 +307,14 @@ export function useAttackEffectQueue({
     attacks,
     positions,
     playerId,
+    muzzleOffsetOf,
     currentTimestamp,
 }: {
     attacks: AttackEvent[];
     positions: ReadonlyMap<string, Vec3>;
     playerId: string;
+    /** 射線の始点になる銃口の位置を返す。 */
+    muzzleOffsetOf?: (attack: AttackEvent) => Vec3 | undefined;
     currentTimestamp: number;
 }) {
     const [effects, setEffects] = useState<AttackEffects>(EMPTY_EFFECTS);
@@ -324,7 +331,7 @@ export function useAttackEffectQueue({
             return;
         }
         const nextId = () => `fx-${idCounterRef.current++}`;
-        setEffects((prev) => spawnAttackEffects({ active: prev, attacks, positions, playerId, now, nextId }));
+        setEffects((prev) => spawnAttackEffects({ active: prev, attacks, positions, playerId, muzzleOffsetOf, now, nextId }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [currentTimestamp]);
 

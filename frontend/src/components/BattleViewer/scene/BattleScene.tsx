@@ -24,6 +24,8 @@ import { RetreatNotice } from "../utils/retreat";
 import { AttackEvent, WarningType } from "../types";
 import { useAttackEffectQueue } from "../hooks/useAttackEffectQueue";
 import { Obstacle, RetreatPointView, Vector3 } from "@/types/battle";
+import { resolveMobileSuitModel } from "../models";
+import { getMuzzleOffset } from "../models/loadout";
 import { getEnvironmentColor } from "../utils";
 import { BODY_HEIGHT_RATIO } from "../utils/modelScale";
 
@@ -307,9 +309,24 @@ export function BattleScene({
         return map;
     }, [player.id, playerState.pos, enemyStates]);
 
+    const muzzleOffsetOf = (attack: AttackEvent) => {
+        const isPlayer = attack.attackerId === String(player.id);
+        const attacker = enemyStates.find(({ enemy }) => String(enemy.id) === attack.attackerId);
+        const unit = isPlayer ? player : attacker?.enemy;
+        const heading = isPlayer ? playerState.heading : attacker?.state.heading;
+        if (!unit) return undefined;
+        return getMuzzleOffset(
+            resolveMobileSuitModel(unit),
+            unit,
+            { id: attack.weaponId, name: attack.weaponName },
+            heading,
+        );
+    };
+
     const { tracers, labels, impacts, removeTracer, removeLabel, removeImpact } = useAttackEffectQueue({
         attacks,
         positions: unitPositions,
+        muzzleOffsetOf,
         playerId: String(player.id),
         currentTimestamp,
     });
@@ -403,6 +420,8 @@ export function BattleScene({
                     prevHp={playerState.prevHp}
                     name={player.name}
                     masterMobileSuitId={player.master_mobile_suit_id}
+                    weapons={player.weapons}
+                    missingParts={player.missing_parts}
                     sensorRange={player.sensor_range}
                     showSensorRange={true}
                     warnings={playerState.warnings}
@@ -427,6 +446,8 @@ export function BattleScene({
                     prevHp={state.prevHp}
                     name={enemy.name}
                     masterMobileSuitId={enemy.master_mobile_suit_id}
+                    weapons={enemy.weapons}
+                    missingParts={enemy.missing_parts}
                     heading={state.heading}
                     sensorRange={enemy.sensor_range}
                     showSensorRange={false}
@@ -463,17 +484,17 @@ export function BattleScene({
 
             {/* 攻撃演出: 射線 → 発射側の武器名 → 着弾フラッシュと数字 */}
             {tracers.map(t => (
-                <ModelHeightOffset key={t.id} position={t.from} ratio={BODY_HEIGHT_RATIO}>
-                    <TracerMesh
-                        from={t.from}
-                        to={t.to}
-                        kind={t.kind}
-                        color={t.color}
-                        startAt={t.startAt}
-                        durationMs={t.durationMs}
-                        onComplete={() => removeTracer(t.id)}
-                    />
-                </ModelHeightOffset>
+                <TracerMesh
+                    key={t.id}
+                    from={t.from}
+                    muzzleOffset={t.muzzleOffset}
+                    to={t.to}
+                    kind={t.kind}
+                    color={t.color}
+                    startAt={t.startAt}
+                    durationMs={t.durationMs}
+                    onComplete={() => removeTracer(t.id)}
+                />
             ))}
             {labels.map(l => (
                 <ModelHeightOffset key={l.id} position={l.position} ratio={ABOVE_HEAD_RATIO}>

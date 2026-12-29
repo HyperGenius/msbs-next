@@ -8,6 +8,7 @@ import { Line } from "@react-three/drei";
 import * as THREE from "three";
 import { TracerKind } from "../types";
 import { HIT_EFFECT_COLORS } from "../utils";
+import { BODY_HEIGHT_RATIO, getModelHeightAt } from "../utils/modelScale";
 
 const POSITION_SCALE = 0.05;
 
@@ -31,12 +32,22 @@ const TRACER_LAYERS: Record<TracerKind, { width: number; color: "halo" | "body" 
         { width: 3, color: "body", opacity: 1 },
     ],
 };
+// 長さ 1 の線。向きと長さは group で変える。弾体は先頭が原点で、後ろへ伸びる
+const LINE_POINTS: Record<TracerKind, [number, number, number][]> = {
+    BEAM: [[0, 0, 0], [1, 0, 0]],
+    BULLET: [[0, 0, 0], [-1, 0, 0]],
+};
+const X_AXIS = new THREE.Vector3(1, 0, 0);
 const HALO_COLOR = "#000000";
 // グリッド（透過描画）より後に、深度を無視して描く。射線がグリッドや障害物の下に隠れないようにする
 const TRACER_RENDER_ORDER = 10;
 
 interface TracerMeshProps {
+    /** 発射側の足元（ゲーム座標） */
     from: { x: number; y: number; z: number };
+    /** 銃口の位置。`from` からのずれを機体の高さの比率で表す。省略すると胴から出す */
+    muzzleOffset?: { x: number; y: number; z: number };
+    /** 被弾側の足元（ゲーム座標） */
     to: { x: number; y: number; z: number };
     kind: TracerKind;
     color: string;
@@ -51,40 +62,46 @@ function toScene(p: { x: number; y: number; z: number }): THREE.Vector3 {
 }
 
 /** 発射側から被弾側への射線。ビームは直線が伸びてフェードし、実弾は短い弾体が飛ぶ。 */
-export function TracerMesh({ from, to, kind, color, startAt, durationMs, onComplete }: TracerMeshProps) {
+export function TracerMesh({ from, muzzleOffset, to, kind, color, startAt, durationMs, onComplete }: TracerMeshProps) {
     const groupRef = useRef<THREE.Group>(null);
     // drei の Line は Line2 を返す。線幅はピクセル単位のため、group を拡縮しても太さは変わらない
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const lineRefs = useRef<any[]>([]);
     const completedRef = useRef(false);
 
-    const { from3D, to3D, points } = useMemo(() => {
-        const f = toScene(from);
-        const t = toScene(to);
-        const delta = new THREE.Vector3().subVectors(t, f);
-        // ビームは始点から終点まで。実弾は先頭（group の原点）から後ろへ伸びる弾体。
-        const end =
-            kind === "BEAM"
-                ? delta
-                : delta.clone().normalize().multiplyScalar(-Math.min(BULLET_LENGTH, delta.length()));
-        const linePoints: [number, number, number][] = [[0, 0, 0], [end.x, end.y, end.z]];
-        return { from3D: f, to3D: t, points: linePoints };
-    }, [from, to, kind]);
+    const { fromFoot, toFoot } = useMemo(() => ({ fromFoot: toScene(from), toFoot: toScene(to) }), [from, to]);
 
-    useFrame(() => {
-        if (completedRef.current || !groupRef.current) return;
+    useFrame(({ camera, size }) => {
+        const group = groupRef.current;
+        if (completedRef.current || !group) return;
         const t = Math.min(Math.max((Date.now() - startAt) / durationMs, 0), 1);
 
+        // 機体の高さはカメラの距離で変わるため、銃口と胴の位置を毎フレーム求める
+        const fromHeight = getModelHeightAt(fromFoot, camera, size);
+        // 至近距離では銃口が相手を追い越し、射線が逆を向く。そのときは胴から出す
+        const reach = muzzleOffset ? Math.hypot(muzzleOffset.x, muzzleOffset.z) * fromHeight : 0;
+        const canUseMuzzle = reach < Math.hypot(toFoot.x - fromFoot.x, toFoot.z - fromFoot.z);
+        const muzzle = muzzleOffset && canUseMuzzle ? muzzleOffset : { x: 0, y: BODY_HEIGHT_RATIO, z: 0 };
+        const start = new THREE.Vector3(muzzle.x, muzzle.y, muzzle.z).multiplyScalar(fromHeight).add(fromFoot);
+        const end = toFoot.clone();
+        end.y += getModelHeightAt(toFoot, camera, size) * BODY_HEIGHT_RATIO;
+        const direction = end.clone().sub(start);
+        const length = direction.length();
+        group.quaternion.setFromUnitVectors(X_AXIS, direction.normalize());
+
         if (kind === "BEAM") {
-            // 始点を原点にした線を拡大して伸ばす
-            groupRef.current.scale.setScalar(Math.min(1, Math.max(t / BEAM_GROW_RATIO, 0.001)));
+            // 始点から終点へ伸ばす
+            group.position.copy(start);
+            group.scale.setScalar(Math.max(length * Math.min(1, t / BEAM_GROW_RATIO), 0.001));
             const fade = t <= BEAM_FADE_START_RATIO ? 1 : 1 - (t - BEAM_FADE_START_RATIO) / (1 - BEAM_FADE_START_RATIO);
             TRACER_LAYERS.BEAM.forEach((layer, i) => {
                 const material = lineRefs.current[i]?.material;
                 if (material) material.opacity = layer.opacity * fade;
             });
         } else {
-            groupRef.current.position.lerpVectors(from3D, to3D, t);
+            // 弾体の先頭を、始点から終点へ動かす
+            group.position.lerpVectors(start, end, t);
+            group.scale.setScalar(Math.max(Math.min(BULLET_LENGTH, length), 0.001));
         }
 
         if (t >= 1) {
@@ -94,14 +111,14 @@ export function TracerMesh({ from, to, kind, color, startAt, durationMs, onCompl
     });
 
     return (
-        <group ref={groupRef} position={from3D} scale={kind === "BEAM" ? 0.001 : 1}>
+        <group ref={groupRef} position={fromFoot} scale={0.001}>
             {TRACER_LAYERS[kind].map((layer, i) => (
                 <Line
                     key={layer.color}
                     ref={(el) => {
                         lineRefs.current[i] = el;
                     }}
-                    points={points}
+                    points={LINE_POINTS[kind]}
                     color={layer.color === "halo" ? HALO_COLOR : layer.color === "core" ? HIT_EFFECT_COLORS.flashCore : color}
                     lineWidth={layer.width}
                     opacity={layer.opacity}

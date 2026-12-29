@@ -1,6 +1,6 @@
 /* frontend/src/components/BattleViewer/__stories__/battleScenarioFixtures.ts */
 
-import { BattleLog, MobileSuit, Obstacle, Vector3 } from "@/types/battle";
+import { BattleLog, MobileSuit, Obstacle, Vector3, Weapon } from "@/types/battle";
 import {
     attackHitLog,
     boostEndLog,
@@ -367,14 +367,14 @@ export function buildSkirmishObstacles(): Obstacle[] {
 }
 
 /** 50 機のバトルに出す機体。名前は backend の機体マスターと、自動生成の NPC の名前に合わせる。 */
-const CROWD_UNITS: { name: string; masterId?: string }[] = [
-    { name: "Zaku II", masterId: "zaku_ii" },
-    { name: "RGM-79 GM", masterId: "gm" },
-    { name: "Dom", masterId: "dom" },
-    { name: "Gouf", masterId: "gouf" },
-    { name: "Gelgoog", masterId: "gelgoog" },
-    { name: "Zaku II (NPC)" },
-    { name: "Acguy (NPC)" },
+const CROWD_UNITS: { name: string; masterId?: string; weapons: Weapon[] }[] = [
+    { name: "Zaku II", masterId: "zaku_ii", weapons: [WEAPONS.MACHINE_GUN, WEAPONS.HEAT_HAWK] },
+    { name: "RGM-79 GM", masterId: "gm", weapons: [WEAPONS.SPRAY_GUN, WEAPONS.BEAM_SABER] },
+    { name: "Dom", masterId: "dom", weapons: [WEAPONS.GIANT_BAZOOKA] },
+    { name: "Gouf", masterId: "gouf", weapons: [WEAPONS.HEAT_ROD] },
+    { name: "Gelgoog", masterId: "gelgoog", weapons: [WEAPONS.BEAM_RIFLE, WEAPONS.BEAM_SABER] },
+    { name: "Zaku II (NPC)", weapons: [WEAPONS.HEAT_HAWK, WEAPONS.MACHINE_GUN] },
+    { name: "Acguy (NPC)", weapons: [WEAPONS.MACHINE_GUN] },
 ];
 const CROWD_CENTER_M = 2500;
 const CROWD_DURATION_S = 10;
@@ -395,7 +395,7 @@ export function buildCrowdScenario(enemyCount = 49): BattleScenario {
 
     const logs = moveLogs(player, playerPath, CROWD_DURATION_S);
     const enemies = Array.from({ length: enemyCount }, (_, i) => {
-        const { name, masterId } = CROWD_UNITS[i % CROWD_UNITS.length];
+        const { name, masterId, weapons } = CROWD_UNITS[i % CROWD_UNITS.length];
         const angle = i * GOLDEN_ANGLE_RAD;
         const radius = 260 + 1000 * Math.sqrt(i / enemyCount);
         const start = { x: center.x + Math.cos(angle) * radius, y: 0, z: center.z + Math.sin(angle) * radius };
@@ -404,6 +404,7 @@ export function buildCrowdScenario(enemyCount = 49): BattleScenario {
             id: `story-crowd-${i}`,
             name,
             master_mobile_suit_id: masterId ?? null,
+            weapons,
             side: "ENEMY",
             position: start,
             is_npc: true,
