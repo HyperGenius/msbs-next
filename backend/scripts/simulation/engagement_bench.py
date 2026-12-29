@@ -219,6 +219,7 @@ class BattleMetrics:
         default_factory=lambda: dict.fromkeys(_STEP_KINDS, 0)
     )
     evade_open_ratios: list[float] = field(default_factory=list)
+    hits: int = 0
 
 
 # ---------------------------------------------------------------------------
@@ -485,6 +486,7 @@ def run_battle(
         disengages=disengages,
         step_counts=step_counts,
         evade_open_ratios=evade_open_ratios,
+        hits=sum(r.is_hit for r in records),
         first_melee_time=next((r.time for r in records if r.is_melee), None),
         flee_scores=flee_scores,
     )
@@ -563,6 +565,9 @@ def summarize(battles: list[BattleMetrics]) -> dict[str, Any]:
             else 0.0
         ),
         "attacks": attack_total,
+        "hit_rate": (
+            sum(b.hits for b in battles) / attack_total if attack_total else None
+        ),
         # 鍔迫り合いは両機の格闘 2 回分を、命中判定の代わりに消費する。
         "melee_clashes_per_min": (
             sum(b.melee_clashes for b in battles) / total_minutes
@@ -656,16 +661,17 @@ def print_scenario_table(scenario: Scenario, results: dict[str, dict]) -> None:
         f"・{scenario.start_distance:.0f}m 開始\n"
     )
     print(
-        "| 条件 | 攻撃数 | 距離 p10/p50/p90 | <50m | <150m | 最適比 格闘/射撃 p50 "
+        "| 条件 | 攻撃数 | 命中率 | 距離 p10/p50/p90 | <50m | <150m | 最適比 格闘/射撃 p50 "
         "| 初格闘 p50 | 格闘ミス最長 | 持ち替え/分 | 鍔迫り合い/分 (格闘比) | 仕切り直し/分 "
         "| 回避/踏み込み/離脱 /分 | 空き率 p10/p50/p90 (塞がり) "
         "| セクタ F/FS/RS/R % | 逃走度 p50/p90 | 逃走度 ≥入る % | 戦闘時間 p50 | 時間切れ "
         "| A 勝率 | B 勝率 |"
     )
-    print("|---" * 20 + "|")
+    print("|---" * 21 + "|")
     for key, r in results.items():
         print(
-            f"| {key} | {r['attacks']} | {_distance_cell(r['distance'])} "
+            f"| {key} | {r['attacks']} | {_fmt(r.get('hit_rate'), '.1%')} "
+            f"| {_distance_cell(r['distance'])} "
             f"| {_fmt(r['under_melee_range_rate'], '.0%')} "
             f"| {_fmt(r['under_close_range_rate'], '.0%')} "
             f"| {_fmt(r['melee_optimal_ratio']['p50'], '.2f')}"
@@ -690,6 +696,7 @@ def print_scenario_table(scenario: Scenario, results: dict[str, dict]) -> None:
 
 # 差分表に載せる指標。(列名, 値を取り出す関数, 書式)
 _DIFF_METRICS: tuple[tuple[str, Any, str], ...] = (
+    ("命中率", lambda r: r.get("hit_rate"), ".1%"),
     ("距離 p50", lambda r: r["distance"]["p50"], ".0f"),
     ("<50m", lambda r: r["under_melee_range_rate"], ".0%"),
     ("<150m", lambda r: r["under_close_range_rate"], ".0%"),

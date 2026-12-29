@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 os.environ["ADMIN_API_KEY"] = "test_admin_key_12345"
 
+from app.engine.constants import MOBILITY_EVASION_PER_POINT
 from main import app
 
 ADMIN_KEY = "test_admin_key_12345"
@@ -114,7 +115,7 @@ def test_simulate_deterministic_values(client):
     assert response.status_code == status.HTTP_200_OK
     body = response.json()
 
-    # weapon.accuracy(75) - dist_penalty(0, optimal距離なので) - evasion_bonus(mobility*10=0)
+    # weapon.accuracy(75) - dist_penalty(0, optimal距離なので) - evasion_bonus(mobility=0)
     assert body["hit_chance"] == pytest.approx(75.0)
     # base_crit_rate = 0.05, ステータス補正なし
     assert body["crit_chance"] == pytest.approx(5.0)
@@ -123,6 +124,23 @@ def test_simulate_deterministic_values(client):
     assert body["base_damage"] >= 1
     assert body["resistance_applied_damage"] >= 1
     assert body["monte_carlo"] is None
+
+
+def test_simulate_mobility_lowers_hit_chance(client):
+    """機動性 1.0 につき、実戦と同じ係数だけ命中率が下がること."""
+    hits = [
+        client.post(
+            "/api/admin/simulate-combat",
+            headers=HEADERS,
+            json={
+                "attacker_spec": _spec(),
+                "attacker_weapon_id": "beam_rifle",
+                "defender_spec": _spec(mobility=mobility),
+            },
+        ).json()["hit_chance"]
+        for mobility in (0.0, 1.0)
+    ]
+    assert hits[0] - hits[1] == pytest.approx(MOBILITY_EVASION_PER_POINT)
 
 
 def test_simulate_pilot_stats_affect_hit_and_crit(client):

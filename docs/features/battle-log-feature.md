@@ -79,6 +79,7 @@ NPC エース同士の1vs1（20戦）の実測では、ログ1件あたりの平
 - `step` は `EVADE` / `LUNGE` / `BACKSTEP`。`direction` は `LEFT` / `RIGHT` / `BACK_LEFT` / `BACK_RIGHT` / `BACK` / `FORWARD` で、相手を向いた機体から見た向き。
 - `STEP` の `position_snapshot` は動き出す位置、`velocity_snapshot` は一定のステップ速度。この 2 つから、着地までの位置を求められる。
 - 動いている間は MOVE を出さない。撃破されたステップには `STEP_END` が無い。
+- 回避ステップで避けようとした攻撃の `ATTACK` / `MISS` は、`details` に `step_hit_multiplier`（命中率に掛けた係数。小数第3位に丸め）を持つ（Issue #779）。踏まなかった攻撃には付けない。
 - 空き率の分布は `STEP` と `STEP_BLOCKED` を合わせて集計する（`engagement_bench.py` の「空き率」）。
 
 ## 配信用ログ（replay）（Issue #634）

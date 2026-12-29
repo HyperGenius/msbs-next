@@ -6,6 +6,7 @@
     3. 動作中の割り込み、着地点の予約
     4. 踏み込み → 斬る → 離脱の一続きの動き
     5. ログ（空き率・速度）と再現性
+    6. 空き率による命中率の補正と、引き撃ち中の弱め
 """
 
 from __future__ import annotations
@@ -29,6 +30,8 @@ from app.engine.constants import (
     STEP_DISTANCE,
     STEP_DURATION_SEC,
     STEP_EN_COST,
+    STEP_HIT_REDUCTION,
+    STEP_KITING_EFFECT,
     STEP_UNIT_GAP,
 )
 from app.engine.simulation import BattleSimulator
@@ -169,12 +172,7 @@ _ALL = (_LEFT, _RIGHT, _BACK_LEFT, _BACK_RIGHT)
 def test_targeted_unit_steps_full_distance_even_when_hit(hits: bool) -> None:
     """狙われた機体は、命中しても外れても 50m 動き、EN と再使用待ちを消費すること."""
     sim, player, enemy = _sim()
-    with patch.object(
-        sim,
-        "_calculate_hit_chance",
-        return_value=(100.0 if hits else -1.0, 0.0, "FRONT"),
-    ):
-        _attack_player(sim, enemy)
+    _shoot(sim, enemy, roll=0.0 if hits else 100.0)
     assert (player.current_hp < 100000) == hits
     # 位置が変わるのは命中判定の後、自分の行動から。
     assert _moved(player) == 0.0
@@ -235,8 +233,7 @@ def test_destroyed_unit_does_not_step() -> None:
     sim, player, enemy = _sim()
     player.current_hp = 1
     enemy.weapons[0].power = 1000
-    with patch.object(sim, "_calculate_hit_chance", return_value=(100.0, 0.0, "FRONT")):
-        _attack_player(sim, enemy)
+    _shoot(sim, enemy, roll=0.0)
     assert player.current_hp == 0
     assert _step_of(sim, player) is None
 
@@ -564,3 +561,97 @@ def test_same_seed_gives_same_battle(monkeypatch: pytest.MonkeyPatch) -> None:
     first = _run_seeded(778)
     assert any(kind == "STEP" for _, kind, _, _ in first)
     assert first == _run_seeded(778)
+
+
+# ---------------------------------------------------------------------------
+# 6. 命中率の補正
+# ---------------------------------------------------------------------------
+
+
+def _plan(open_ratio: float) -> step_move.StepPlan:
+    return step_move.StepPlan(
+        "LEFT", np.array([0.0, 0.0, 1.0]), STEP_DISTANCE * open_ratio, open_ratio
+    )
+
+
+def _shoot(sim: BattleSimulator, enemy: MobileSuit, roll: float) -> dict | None:
+    """補正前の命中率 80%・出目 `roll` で自機を撃ち、攻撃ログの `details` を返す."""
+    with (
+        patch.object(sim, "_calculate_hit_chance", return_value=(80.0, 0.0, "FRONT")),
+        patch("app.engine.combat.random.uniform", return_value=roll),
+    ):
+        _attack_player(sim, enemy)
+    return next(
+        log.details for log in reversed(sim.logs) if log.action_type in _ATTACK_LOGS
+    )
+
+
+_ATTACK_LOGS = ("ATTACK", "MISS")
+
+
+def test_hit_multiplier_falls_as_open_ratio_rises() -> None:
+    """空いているほど命中率が下がり、踏まなければ補正が掛からないこと."""
+    multipliers = [step_move.step_hit_multiplier(_plan(r)) for r in (0.4, 0.6, 1.0)]
+    assert multipliers == sorted(multipliers, reverse=True)
+    assert multipliers[-1] == pytest.approx(1.0 - STEP_HIT_REDUCTION)
+    assert step_move.step_hit_multiplier(None) == 1.0
+
+
+def test_hit_multiplier_is_weaker_while_kiting() -> None:
+    """引き撃ち中は、命中率を下げる割合が弱まること."""
+    assert step_move.step_hit_multiplier(_plan(1.0), is_kiting=True) == pytest.approx(
+        1.0 - STEP_HIT_REDUCTION * STEP_KITING_EFFECT
+    )
+
+
+def test_open_step_turns_hit_into_miss() -> None:
+    """広い場所では補正で外れ、塞がれていれば同じ出目で当たること."""
+    roll = 80.0 * (1.0 - STEP_HIT_REDUCTION / 2.0)
+    sim, player, enemy = _sim()
+    details = _shoot(sim, enemy, roll)
+    assert player.current_hp == player.max_hp
+    assert details is not None
+    assert details["step_hit_multiplier"] == pytest.approx(1.0 - STEP_HIT_REDUCTION)
+
+    sim, player, enemy = _sim(**_blockers("ally", gap=15.0))
+    details = _shoot(sim, enemy, roll)
+    assert player.current_hp < player.max_hp
+    assert "step_hit_multiplier" not in (details or {})
+    # 避けられなかった理由が、当たったログの前に出る。
+    kinds = [log.action_type for log in sim.logs]
+    assert kinds.index("STEP_BLOCKED") < kinds.index("ATTACK")
+
+
+def test_step_affects_only_the_attack_it_answers() -> None:
+    """ステップの途中に受けた別の攻撃には、補正が掛からないこと."""
+    other = _unit("ENEMY", _CENTER - 300.0)
+    sim, player, enemy = _sim(others=[other])
+    _shoot(sim, enemy, roll=79.0)
+    assert _step_of(sim, player) is not None
+    assert player.current_hp == player.max_hp
+    details = _shoot(sim, other, roll=79.0)
+    assert player.current_hp < player.max_hp
+    assert "step_hit_multiplier" not in (details or {})
+
+
+@pytest.mark.parametrize(
+    ("override", "weapon", "expected"),
+    [
+        ({}, None, True),
+        ({"movement_heading_deg": 180.0}, None, False),
+        ({"fleeing": True}, None, False),
+        ({"current_action": "RETREAT"}, None, False),
+        ({"current_action": "DISENGAGE"}, None, False),
+        ({}, _saber(), False),
+    ],
+)
+def test_kiting_is_shooting_while_backpedaling(
+    override: dict, weapon: Weapon | None, expected: bool
+) -> None:
+    """後退しながら射撃する機体だけを引き撃ちとし、逃げる機体と格闘機を含めないこと."""
+    sim, player, _ = _sim(weapon=weapon)
+    # 自機は敵（西）を向いているので、東へ動くと後退になる。
+    sim.unit_resources[str(player.id)].update(
+        {"current_action": "ATTACK", "movement_heading_deg": 0.0, **override}
+    )
+    assert sim._is_kiting(player) is expected

@@ -392,6 +392,7 @@ python scripts/simulation/engagement_bench.py diff \
 | 列 | 内容 |
 |---|---|
 | 攻撃数 | 命中判定を行った攻撃（ATTACK / MISS）の合計 |
+| 命中率 | 攻撃数のうち命中した割合（Issue #779） |
 | 距離 p10/p50/p90 | 交戦中（最初の攻撃以降、両機の生存中）の毎ステップの両機間距離。全試行の標本をまとめて集計する |
 | <50m / <150m | 交戦中に `MELEE_RANGE`（50m）未満・150m 未満にいた割合 |
 | 最適比 格闘/射撃 p50 | 攻撃時の距離 ÷ 使用武器の `optimal_range` の中央値。格闘武器は `weapon_type == "MELEE"` または `is_melee` |

@@ -7,6 +7,7 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 
+from app.engine import step_move
 from app.engine.calculator import PilotStats
 from app.engine.constants import (
     SUPPRESSION_LOG_ENTER_VALUE,
@@ -26,6 +27,13 @@ from app.services.mission_battle import build_mission_battle
 from app.services.retreat_support_mission import build_retreat_support_mission
 from app.services.theater_service import BattleConditions
 from scripts.master_data import FIXTURE_DIR, mission_masters_from_data, read_master_dir
+
+
+@pytest.fixture(autouse=True)
+def _never_step(monkeypatch: pytest.MonkeyPatch) -> None:
+    """回避ステップを止める. 命中率と攻撃ログの `details` が確率で変わるため."""
+    monkeypatch.setattr(step_move, "calculate_step_chance", lambda _ref: 0.0)
+
 
 _CONFIG = SuppressionConfig(
     per_cooldown_sec=20.0,

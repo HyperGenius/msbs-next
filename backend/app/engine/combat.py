@@ -13,6 +13,7 @@ from app.engine.calculator import (
     calculate_critical_chance,
     calculate_damage_variance,
     calculate_hit_chance,
+    calculate_mobility_evasion,
 )
 from app.engine.constants import (
     ATTACK_SIGMOID_K,
@@ -406,7 +407,7 @@ class CombatMixin:
         """
         distance_from_optimal = abs(distance - weapon.optimal_range)
         dist_penalty = distance_from_optimal * weapon.decay_rate
-        evasion_bonus = target.mobility * 10
+        evasion_bonus = calculate_mobility_evasion(target.mobility)
         hit_chance = float(weapon.accuracy - dist_penalty - evasion_bonus)
 
         # プレイヤーの攻撃時はスキル補正を適用
@@ -593,10 +594,14 @@ class CombatMixin:
         hit_chance, distance_from_optimal, attack_sector = self._calculate_hit_chance(
             actor, target, weapon, distance
         )
-        hit_chance *= step_hit_multiplier(step_plan)
+        step_multiplier = step_hit_multiplier(
+            step_plan,
+            is_kiting=self._is_kiting(target),  # type: ignore[attr-defined]
+        )
+        hit_chance *= step_multiplier
 
         # スキルボーナスを個別に計算（スキル発動判定のため）
-        skill_bonus = self._skill_hit_bonus(actor, target)
+        skill_bonus = self._skill_hit_bonus(actor, target) * step_multiplier
 
         # ダイスロール（ロール値を保持してスキル発動判定に使用）
         roll = random.uniform(0, 100)
@@ -632,6 +637,12 @@ class CombatMixin:
             is_hit,
             self._consume_attack_resources(weapon, weapon_state, resources),
         )
+
+        if step_plan is not None:
+            log_details = {
+                **(log_details or {}),
+                "step_hit_multiplier": round(step_multiplier, 3),
+            }
 
         # 攻撃時のセリフ生成
         attack_chatter = self._generate_chatter(actor, "attack")  # type: ignore[attr-defined]

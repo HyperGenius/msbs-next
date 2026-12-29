@@ -119,6 +119,7 @@ def test_summarize_rates() -> None:
             disengages=6,
             step_counts={"EVADE": 4, "LUNGE": 2, "BACKSTEP": 0},
             evade_open_ratios=[1.0, 1.0, 0.6, 0.2],
+            hits=1,
         ),
         eb.BattleMetrics(
             seed=2,
@@ -139,6 +140,7 @@ def test_summarize_rates() -> None:
     assert summary["under_melee_range_rate"] == 0.25
     assert summary["under_close_range_rate"] == 0.5
     assert summary["sector_rates"]["FRONT"] == 0.75
+    assert summary["hit_rate"] == 0.25
     assert summary["timeout_rate"] == 0.5
     assert summary["a_win_rate"] == 0.5
     # 4 回 / 2 分 / 2 機。

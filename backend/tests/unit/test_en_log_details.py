@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 import pytest
 
+from app.engine import step_move
 from app.engine.calculator import PilotStats
 from app.engine.constants import EN_DEPLETED_REASON_CODE, EN_SHORTAGE_REASON_CODE
 from app.engine.simulation import BattleSimulator
@@ -12,6 +13,12 @@ from app.models.models import MobileSuit, Vector3, Weapon
 # ---------------------------------------------------------------------------
 # ヘルパー
 # ---------------------------------------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def _never_step(monkeypatch: pytest.MonkeyPatch) -> None:
+    """回避ステップを止める. 命中率と攻撃ログの `details` が確率で変わるため."""
+    monkeypatch.setattr(step_move, "calculate_step_chance", lambda _ref: 0.0)
 
 
 def _make_weapon(en_cost: int = 0, max_ammo: int | None = None) -> Weapon:
