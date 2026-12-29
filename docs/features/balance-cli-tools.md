@@ -307,6 +307,31 @@ python scripts/simulation/terrain_balance_bench.py --skip-masters
 
 ---
 
+## 障害物への引っかかりの計測（`obstacle_bench.py`）
+
+`backend/scripts/simulation/obstacle_bench.py` は、障害物の密度ごとに 4 対 4 の戦闘を行い、機体が障害物に引っかかっていないかを調べるスクリプトです（Issue #776）。DB は使わず、機体はテスト用データ `tests/fixtures/master` から選びます（`--master-dir` で変更）。
+
+```bash
+cd backend
+# 4 密度 × 8 戦（既定）
+python scripts/simulation/obstacle_bench.py
+
+# 密度・試行回数・シードを指定する
+python scripts/simulation/obstacle_bench.py --densities MEDIUM,DENSE --rounds 64 --seed 1000
+```
+
+| 列 | 内容 |
+|---|---|
+| 平均戦闘時間 / 決着 | `--max-seconds`（既定 150 秒）で打ち切った戦闘時間の平均と、それまでに決着した数 |
+| 縁から 50m 以内 | 生存中の機体が、縁から 50m 以内にいた割合 |
+| 縁の近くの最長 | 1 機が縁から 60m 未満に居続けた最長時間。動きながら戦っている時間も含む |
+| 停止の最長 | 縁の近くで、5 秒前の位置から 50m 以上離れない状態が続いた最長時間。張り付きの目安 |
+| 内側 | 障害物の内側にいた延べステップ数。0 が正しい |
+
+平均戦闘時間は揺らぎが大きく、64 戦でも数秒の差は誤差のことがあります。
+
+---
+
 ## 交戦距離・膠着の計測（`engagement_bench.py`）
 
 `backend/scripts/simulation/engagement_bench.py` は、1対1 の戦闘で「どの距離で戦っているか」「格闘の空振りが続いていないか」を数値で確認するスクリプトです（Issue #595、Epic #594）。
