@@ -126,7 +126,8 @@ attacker_dex = 0  # DEX は廃止（Phase E-1: SHT/MEL に置換）
 
 - 武器 ID から武器の種類は分からない。自動生成の NPC は `npc_weapon_<乱数>` で、装備品の ID には重複回避の接尾辞が付く。
   元の武器マスターは `Weapon.master_weapon_id` で分かるが、入っていないことがある。フロントエンドの `Weapon` 型には、まだ無い
-- 自動生成の NPC の `Heat Hawk` には `is_melee` が付いていない。格闘武器かどうかを、この項目だけで判定しない
+- 自動生成の NPC の `Heat Hawk` は格闘武器（`is_melee=True`・`weapon_type="MELEE"`）。ただし、過去のバトル結果の `Heat Hawk` には付いていない。
+  格闘武器でも `is_melee` と `weapon_type` の片方しか付いていないことがある。バックエンドでは `is_melee_weapon()` で判定する
 - `BattleLog.heading` は胴体の向き（`body_heading_deg`）で、移動方向（`movement_heading_deg`）ではない。
   攻撃中や、射程内に敵がいるときの移動では、敵の方を向く（`_update_body_heading()`）
 

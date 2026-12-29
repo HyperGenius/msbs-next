@@ -10,9 +10,12 @@ from sqlmodel import Session, select
 
 from app.core.gamedata import get_ace_pilots
 from app.core.npc_data import (
+    NPC_HEAT_HAWK_NAME,
+    NPC_WEAPON_ID_PREFIX,
     PERSONALITY_TYPES,
     build_npc_tactics,
     generate_npc_pilot_name,
+    npc_heat_hawk_melee_spec,
 )
 from app.engine.constants import MAX_WEAPON_SLOTS
 from app.models.models import (
@@ -447,20 +450,22 @@ class MatchingService:
         name = f"{random.choice(npc_names)} (NPC)"
 
         # ランダムな武器
+        heat_hawk_range = random.randint(50, 150)
         weapons = [
             Weapon(
-                id=f"npc_weapon_{uuid.uuid4().hex[:8]}",
+                id=f"{NPC_WEAPON_ID_PREFIX}{uuid.uuid4().hex[:8]}",
                 name="Zaku Machine Gun",
                 power=random.randint(80, 120),
                 range=random.randint(350, 450),
                 accuracy=random.randint(60, 75),
             ),
             Weapon(
-                id=f"npc_weapon_{uuid.uuid4().hex[:8]}",
-                name="Heat Hawk",
+                id=f"{NPC_WEAPON_ID_PREFIX}{uuid.uuid4().hex[:8]}",
+                name=NPC_HEAT_HAWK_NAME,
                 power=random.randint(120, 180),
-                range=random.randint(50, 150),
+                range=heat_hawk_range,
                 accuracy=random.randint(75, 85),
+                **npc_heat_hawk_melee_spec(heat_hawk_range),
             ),
         ]
 
