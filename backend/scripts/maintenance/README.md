@@ -278,6 +278,41 @@ python scripts/maintenance/backfill_trainer_master_id.py --apply
 
 ---
 
+# backfill_npc_heat_hawk.py
+
+保存済みの自動生成 NPC の `Heat Hawk` を、格闘武器に直すスクリプトです（Issue #790）。
+NPC の機体は DB に保存されて次のバトルでも使われるため、生成処理を直したあとに1回だけ実行します。
+詳細は `docs/features/admin-npcs.md` の「自動生成 NPC の Heat Hawk」を参照してください。
+
+> ⚠️ `--apply` を付けると実DB（Neon）へ書き込みます。本番に対しては、読み取りのみの実行結果を確認・承認してから実行してください。
+
+## 使い方
+
+```bash
+cd backend
+
+# 直す件数を表示するだけ（書き込まない）
+python scripts/maintenance/backfill_npc_heat_hawk.py
+
+# 書き込む（確認プロンプトあり）
+python scripts/maintenance/backfill_npc_heat_hawk.py --apply
+```
+
+## オプション
+
+| オプション | 説明 |
+|---|---|
+| `--apply` | 書き込む。付けなければ件数の表示のみ |
+| `--yes` / `-y` | `--apply` の確認プロンプトを省く |
+
+## 動作
+
+- 対象は、NPC（`pilots.is_npc`）の機体が持つ、武器 ID が `npc_weapon_` で始まる `Heat Hawk` です。
+- `is_melee`・`weapon_type`・`optimal_range` だけを書き換えます。威力・射程・命中率は変えません。
+- 格闘武器になっている `Heat Hawk` は変えません。何度実行しても結果は同じです。
+
+---
+
 # migrate_user_id.py
 
 プレイヤーの Clerk User ID を、別の ID へ付け替えるスクリプトです（Issue #745）。

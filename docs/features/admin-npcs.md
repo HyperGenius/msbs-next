@@ -21,6 +21,37 @@
 エースNPCのパイロット名は `ace_pilots` テーブルの `pilot_name`（例: `"Char Aznable"`）由来で、
 本セクションの対象外（Issue #442 で `npc_data.py` の `ACE_PILOTS` から DB へ移行。[admin-ace-pilots.md](./admin-ace-pilots.md) 参照）。
 
+## 自動生成 NPC の Heat Hawk（Issue #790）
+
+`MatchingService._create_npc_mobile_suit()` が作る `Heat Hawk` は格闘武器で、次の値を持つ（`npc_data.py` の `npc_heat_hawk_melee_spec()`）。
+
+| 項目 | 値 |
+|---|---|
+| `is_melee` / `weapon_type` | `True` / `MELEE` |
+| `optimal_range` | 射程（50〜150m）の 0.67 倍 |
+
+以前は3項目とも渡しておらず、既定値の射撃武器（最適距離 300m）として扱われていた。
+NPC の機体は DB に保存されて再利用されるため、保存済みの機体は
+`backend/scripts/maintenance/backfill_npc_heat_hawk.py` で直す（既定は件数の表示のみ。`--apply` で書き込む）。
+エースの `Heat Hawk` は `ace_pilots` の値を使うため、対象外。
+
+### 計測結果
+
+手元のロスター（2026-10-24 に取得した 50 機。NPC の `Heat Hawk` は 37 本）で、同じシードの戦闘を修正前後で 6 戦ずつ比べた結果。戦域なし、パイロット能力の反映なし。
+
+| 項目 | 修正前 | 修正後 |
+|---|---|---|
+| 射撃距離の中央値 | 118m | 240m |
+| 100m 未満の射撃 | 41.5% | 9.9% |
+| 300m 以上の射撃 | 7.5% | 17.4% |
+| 格闘武器の攻撃距離の中央値 | 70m | 40m |
+| 格闘武器の攻撃回数（合計） | 5,176 | 1,430 |
+| 戦闘時間の中央値（幅） | 200 秒（183〜261） | 176 秒（162〜201） |
+| 時間切れ | 0 戦 | 0 戦 |
+| 生き残った機体の装備 | 射撃+格闘 5、射撃のみ 1 | 射撃+格闘 6 |
+
+6 戦だけなので、戦闘時間と勝敗の差は目安。
+
 ## 概要
 
 NPC（`Pilot.is_npc=True`）を、通常ユーザと同じ `pilots`/`mobile_suits` テーブルを共用したまま、

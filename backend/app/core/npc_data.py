@@ -5,6 +5,7 @@
 """
 
 import random
+from typing import Any
 
 from app.engine.constants import (
     TACTICS_PRIORITY_SUPPORT,
@@ -35,6 +36,25 @@ def build_npc_tactics(personality: str, role: str | None = None) -> dict[str, st
     if personality == "CAUTIOUS":
         return {"priority": random.choice(["WEAKEST", "RANDOM"]), "range": "BALANCED"}
     return {"priority": "CLOSEST", "range": "RANGED"}
+
+
+# --- NPC Weapons ---
+
+NPC_WEAPON_ID_PREFIX = "npc_weapon_"
+NPC_HEAT_HAWK_NAME = "Heat Hawk"
+
+# 最適距離が射程を超えると、射程内のどこで攻撃しても命中率が下がる。
+# 武器マスターのビームサーベル（射程 150m・最適距離 100m）と同じ比率にする。
+NPC_HEAT_HAWK_OPTIMAL_RANGE_RATIO = 0.67
+
+
+def npc_heat_hawk_melee_spec(weapon_range: float) -> dict[str, Any]:
+    """自動生成 NPC の Heat Hawk を格闘武器として扱うためのスペックを返す."""
+    return {
+        "weapon_type": "MELEE",
+        "is_melee": True,
+        "optimal_range": round(weapon_range * NPC_HEAT_HAWK_OPTIMAL_RANGE_RATIO, 1),
+    }
 
 
 # --- NPC Pilot Name Generation ---

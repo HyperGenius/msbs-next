@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlmodel import Session, create_engine
 
+from app.engine.battle_utils import is_melee_weapon
 from app.models.models import (
     BattleEntry,
     BattleRoom,
@@ -147,6 +148,23 @@ def test_create_npc_mobile_suit(in_memory_session):
     assert npc.current_hp == npc.max_hp
     assert len(npc.weapons) > 0
     assert npc.tactics is not None
+
+
+def test_npc_heat_hawk_is_melee_weapon(in_memory_session):
+    """自動生成 NPC の Heat Hawk だけが格闘武器になり、最適距離が射程以下になること."""
+    service = MatchingService(in_memory_session)
+
+    weapons = [w for _ in range(50) for w in service._create_npc_mobile_suit().weapons]
+    heat_hawks = [w for w in weapons if w.name == "Heat Hawk"]
+    others = [w for w in weapons if w.name != "Heat Hawk"]
+
+    assert heat_hawks
+    assert others
+    for weapon in heat_hawks:
+        assert is_melee_weapon(weapon)
+        assert weapon.weapon_type == "MELEE"
+        assert 0 < weapon.optimal_range <= weapon.range
+    assert not any(is_melee_weapon(w) for w in others)
 
 
 def test_create_rooms_with_no_entries(in_memory_session):
