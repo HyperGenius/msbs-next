@@ -50,6 +50,7 @@ export function computeAttackEvents(
         const base = {
             attackerId: log.actor_id,
             targetId: log.target_id,
+            weaponId: log.weapon_id,
             weaponName: log.weapon_name,
             tracerKind: resolveTracerKind(log, beamWeaponIds),
         };

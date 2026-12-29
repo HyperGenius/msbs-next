@@ -9,6 +9,8 @@ import * as THREE from "three";
 import { getHpColor, HIT_EFFECT_COLORS } from "../utils";
 import { WarningType } from "../types";
 import { resolveMobileSuitModel } from "../models";
+import { buildLoadout } from "../models/loadout";
+import type { PartName, Weapon } from "@/types/battle";
 import { BODY_HEIGHT_RATIO, getModelHeightAt, MODEL_BASE_HEIGHT } from "../utils/modelScale";
 import { AnimatedSensorRing } from "./AnimatedSensorRing";
 import { MobileSuitModelMesh } from "./MobileSuitModelMesh";
@@ -26,6 +28,8 @@ export function MobileSuitMesh({
     prevHp,
     name,
     masterMobileSuitId,
+    weapons,
+    missingParts,
     sensorRange,
     showSensorRange,
     warnings,
@@ -44,6 +48,9 @@ export function MobileSuitMesh({
     name: string;
     /** 機体マスターの ID。モデルを選ぶのに使う */
     masterMobileSuitId?: string | null;
+    /** 装備中の武器。並び順で持つ場所が決まる */
+    weapons?: readonly Weapon[];
+    missingParts?: PartName[];
     sensorRange?: number;
     showSensorRange?: boolean;
     warnings?: WarningType[];
@@ -91,6 +98,10 @@ export function MobileSuitMesh({
     const model = useMemo(
         () => resolveMobileSuitModel({ name, master_mobile_suit_id: masterMobileSuitId }),
         [name, masterMobileSuitId],
+    );
+    const gear = useMemo(
+        () => buildLoadout(model, { weapons, missing_parts: missingParts }),
+        [model, weapons, missingParts],
     );
     // 機体と足元のリングを、カメラが離れても見える大きさに保つためのグループ
     const unitScaleRef = useRef<THREE.Group>(null);
@@ -193,7 +204,7 @@ export function MobileSuitMesh({
                         {/* 射撃反動アニメーション用内側グループ (Issue #365)。機体の前後に揺らす */}
                         <group ref={innerGroupRef}>
                             <group scale={MODEL_BASE_HEIGHT}>
-                                <MobileSuitModelMesh materialRef={materialRef} model={model} color={color} />
+                                <MobileSuitModelMesh materialRef={materialRef} model={model} gear={gear} color={color} />
                             </group>
                         </group>
                     </group>

@@ -25,21 +25,23 @@ const GOUF_PARTS: readonly ModelPart[] = [
     { part: "TORSO", shape: "box", size: [0.21, 0.11, 0.28], pos: [0, 0.5, 0], taper: 0.65 },
     { part: "TORSO", shape: "box", size: [0.08, 0.16, 0.18], pos: [-0.13, 0.69, 0], tone: 0.7 },
 
-    // 右腕と剣
+    // 右腕
     ...spikedShoulder("RIGHT_ARM", 1),
     { part: "RIGHT_ARM", shape: "box", size: [0.2, 0.1, 0.1], pos: [0.07, 0.56, 0.22] },
-    { part: "RIGHT_ARM", shape: "box", size: [0.05, 0.14, 0.05], pos: [0.18, 0.56, 0.22], rot: [0, 0, -50], tone: JOINT_TONE },
-    { part: "RIGHT_ARM", shape: "box", size: [0.08, 0.56, 0.03], pos: [0.44, 0.78, 0.22], rot: [0, 0, -50], taper: 0.5 },
 
-    // 左腕と盾
+    // 左腕
     ...spikedShoulder("LEFT_ARM", -1),
     { part: "LEFT_ARM", shape: "box", size: [0.1, 0.19, 0.1], pos: [0.01, 0.48, -0.22] },
-    { part: "LEFT_ARM", shape: "cylinder", size: [0.26, 0.04, 0.36], pos: [0.03, 0.49, -0.3], rot: [90, 0, 0], tone: 0.85 },
 
     // 脚
     ...zakuLeg("RIGHT_LEG", 1),
     ...zakuLeg("LEFT_LEG", -1),
 ];
 
-/** グフ。両肩の反り上がるスパイク、前へ構えた長剣、丸い盾で見分ける。 */
-export const GOUF_MODEL: MobileSuitModel = { parts: GOUF_PARTS, joints: { neck: [0, 0.75, 0], shoulder: [0, 0.74, 0.23] } };
+/** グフ。両肩の反り上がるスパイクと、丸い盾で見分ける。 */
+export const GOUF_MODEL: MobileSuitModel = {
+    parts: GOUF_PARTS,
+    joints: { neck: [0, 0.75, 0], shoulder: [0, 0.74, 0.23] },
+    mounts: { rightHand: [0.15, 0.56, 0.22], leftHand: [0.04, 0.4, -0.22] },
+    standardShield: { gearId: "goufShield", part: "LEFT_ARM", pos: [0.03, 0.49, -0.3] },
+};

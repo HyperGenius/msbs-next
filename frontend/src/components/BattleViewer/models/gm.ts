@@ -1,6 +1,6 @@
 /* frontend/src/components/BattleViewer/models/gm.ts */
 
-import { JOINT_TONE, VISOR_TONE, WEAPON_TONE } from "./tones";
+import { JOINT_TONE, VISOR_TONE } from "./tones";
 import type { MobileSuitModel, ModelPart } from "./types";
 
 /** 片脚のパーツを返す。 */
@@ -37,18 +37,13 @@ const GM_PARTS: readonly ModelPart[] = [
     { part: "TORSO", shape: "box", size: [0.09, 0.18, 0.18], pos: [-0.125, 0.71, 0], tone: 0.7 },
     { part: "TORSO", shape: "cylinder", size: [0.025, 0.17, 0.025], pos: [-0.14, 0.84, 0.065], rot: [0, 0, 12] },
 
-    // 右腕とライフル
+    // 右腕
     ...upperArm("RIGHT_ARM", 1),
     { part: "RIGHT_ARM", shape: "box", size: [0.2, 0.09, 0.09], pos: [0.07, 0.55, 0.2] },
-    { part: "RIGHT_ARM", shape: "box", size: [0.24, 0.08, 0.045], pos: [0.25, 0.56, 0.2], tone: WEAPON_TONE },
-    { part: "RIGHT_ARM", shape: "cylinder", size: [0.03, 0.14, 0.03], pos: [0.43, 0.57, 0.2], rot: [0, 0, 90], tone: WEAPON_TONE },
-    { part: "RIGHT_ARM", shape: "box", size: [0.07, 0.03, 0.03], pos: [0.23, 0.61, 0.2], tone: WEAPON_TONE },
 
-    // 左腕と盾
+    // 左腕
     ...upperArm("LEFT_ARM", -1),
     { part: "LEFT_ARM", shape: "box", size: [0.1, 0.19, 0.1], pos: [0.01, 0.5, -0.2] },
-    { part: "LEFT_ARM", shape: "box", size: [0.32, 0.42, 0.035], pos: [0.03, 0.57, -0.27], tone: 0.85 },
-    { part: "LEFT_ARM", shape: "box", size: [0.18, 0.13, 0.035], pos: [0.03, 0.3, -0.27], taper: 1.78, tone: 0.85 },
 
     // 脚
     ...leg("RIGHT_LEG", 1),
@@ -56,4 +51,7 @@ const GM_PARTS: readonly ModelPart[] = [
 ];
 
 /** GM。四角い頭と肩、横長のバイザー、縦長の盾で見分ける。 */
-export const GM_MODEL: MobileSuitModel = { parts: GM_PARTS };
+export const GM_MODEL: MobileSuitModel = {
+    parts: GM_PARTS,
+    standardShield: { gearId: "gmShield", part: "LEFT_ARM", pos: [0.03, 0.57, -0.27] },
+};

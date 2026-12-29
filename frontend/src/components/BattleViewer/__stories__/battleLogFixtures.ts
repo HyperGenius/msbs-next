@@ -53,6 +53,34 @@ export const WEAPONS = {
         weapon_type: "MELEE",
         is_melee: true,
     },
+    SPRAY_GUN: {
+        id: "beam_spray_gun",
+        name: "Beam Spray Gun",
+        power: 180,
+        range: 400,
+        accuracy: 70,
+        type: "BEAM",
+        weapon_type: "RANGED",
+    },
+    GIANT_BAZOOKA: {
+        id: "giant_bazooka",
+        name: "Giant Bazooka",
+        power: 180,
+        range: 450,
+        accuracy: 55,
+        type: "PHYSICAL",
+        weapon_type: "RANGED",
+    },
+    HEAT_ROD: {
+        id: "heat_rod",
+        name: "Heat Rod",
+        power: 140,
+        range: 300,
+        accuracy: 70,
+        type: "PHYSICAL",
+        weapon_type: "MELEE",
+        is_melee: true,
+    },
 } satisfies Record<string, Weapon>;
 
 export type WeaponKey = keyof typeof WEAPONS;

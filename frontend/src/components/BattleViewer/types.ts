@@ -13,6 +13,7 @@ export type ImpactKind = 'hit' | 'critical' | 'combo' | 'miss' | 'clash';
 export interface AttackEvent {
     attackerId: string;
     targetId: string;
+    weaponId?: string;
     weaponName?: string;
     tracerKind: TracerKind;
     impact: ImpactKind;

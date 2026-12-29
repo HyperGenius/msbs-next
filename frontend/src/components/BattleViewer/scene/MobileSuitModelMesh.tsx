@@ -5,21 +5,25 @@
 import { memo, useEffect, useMemo, type Ref } from "react";
 import type * as THREE from "three";
 import { createModelSkeleton, getModelGeometry } from "../models/buildGeometry";
+import type { MountedGear } from "../models/loadout";
 import type { MobileSuitModel } from "../models/types";
 
 /**
  * 機体モデルを 1 色で描く。大きさと向きは親の group で決める。
  *
  * 部位の名前（`PartName`）を `name` に持つ骨を子に持つ。骨を回すと、部位が付け根で回る。
- * 再生中は親が毎回描き直されるため、形と色が同じなら描き直さない。
+ * 再生中は親が毎回描き直されるため、形・装備・色が同じなら描き直さない。
  */
 export const MobileSuitModelMesh = memo(function MobileSuitModelMesh({
     model,
+    gear,
     color,
     emissiveIntensity = 0.3,
     materialRef,
 }: {
     model: MobileSuitModel;
+    /** 取り付ける武器と盾。描き直しを避けるため、同じ装備なら同じ配列を渡す */
+    gear?: readonly MountedGear[];
     color: string;
     emissiveIntensity?: number;
     /** 機体の材質。発光を変えるのに使う */
@@ -29,7 +33,7 @@ export const MobileSuitModelMesh = memo(function MobileSuitModelMesh({
     useEffect(() => () => skeleton.dispose(), [skeleton]);
 
     return (
-        <skinnedMesh geometry={getModelGeometry(model)} skeleton={skeleton}>
+        <skinnedMesh geometry={getModelGeometry(model, gear)} skeleton={skeleton}>
             {skeleton.bones.map((bone) => (
                 <primitive key={bone.uuid} object={bone} />
             ))}

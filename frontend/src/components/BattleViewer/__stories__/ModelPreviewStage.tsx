@@ -6,11 +6,16 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
+import type { MountedGear } from "../models/loadout";
 import type { MobileSuitModel } from "../models/types";
 import { MobileSuitModelMesh } from "../scene/MobileSuitModelMesh";
 
-interface PreviewProps {
+interface EquippedModel {
     model: MobileSuitModel;
+    gear: readonly MountedGear[];
+}
+
+interface PreviewProps extends EquippedModel {
     color: string;
     emissiveIntensity: number;
 }
@@ -130,20 +135,19 @@ const SIZE_ROW_PX = 96;
 const SIZE_COLUMN_PX = 84;
 const YAW_STEPS_DEG = [0, 45, 90, 135, 180, 225, 270, 315];
 
-interface SizeRow {
+interface SizeRow extends EquippedModel {
     label: string;
     px: number;
-    model: MobileSuitModel;
 }
 
 /** 1 行に 1 機種・1 サイズを割り当て、初期カメラの角度で 8 方向を並べる。 */
-function SizeGrid({ rows, color, emissiveIntensity }: Omit<PreviewProps, "model"> & { rows: SizeRow[] }) {
+function SizeGrid({ rows, color, emissiveIntensity }: Omit<PreviewProps, keyof EquippedModel> & { rows: SizeRow[] }) {
     const width = SIZE_COLUMN_PX * YAW_STEPS_DEG.length;
     const height = SIZE_ROW_PX * rows.length;
     return (
         <div className="p-4 flex gap-4 overflow-x-auto text-sm text-gray-200">
             <PixelCanvas width={width} height={height}>
-                {rows.map(({ label, px, model }, row) =>
+                {rows.map(({ label, px, model, gear }, row) =>
                     YAW_STEPS_DEG.map((yawDeg, column) => (
                         <group
                             key={`${label}-${yawDeg}`}
@@ -156,6 +160,7 @@ function SizeGrid({ rows, color, emissiveIntensity }: Omit<PreviewProps, "model"
                         >
                             <PosedModel
                                 model={model}
+                                gear={gear}
                                 color={color}
                                 emissiveIntensity={emissiveIntensity}
                                 yawDeg={yawDeg}
@@ -175,8 +180,8 @@ function SizeGrid({ rows, color, emissiveIntensity }: Omit<PreviewProps, "model"
 }
 
 /** 戦闘中の大きさごとに、1 機種の見え方を確かめる。 */
-export function ModelSizes({ model, ...look }: PreviewProps) {
-    return <SizeGrid {...look} rows={SIZE_ROWS.map((row) => ({ ...row, model }))} />;
+export function ModelSizes({ model, gear, ...look }: PreviewProps) {
+    return <SizeGrid {...look} rows={SIZE_ROWS.map((row) => ({ ...row, model, gear }))} />;
 }
 
 const COMPARISON_SIZES_PX = [44, 28];
@@ -185,9 +190,20 @@ const COMPARISON_SIZES_PX = [44, 28];
 export function ModelComparison({
     models,
     ...look
-}: Omit<PreviewProps, "model"> & { models: Record<string, MobileSuitModel> }) {
+}: Omit<PreviewProps, keyof EquippedModel> & { models: Record<string, EquippedModel> }) {
     const rows = COMPARISON_SIZES_PX.flatMap((px) =>
-        Object.entries(models).map(([id, model]) => ({ label: `${px}px：${id}`, px, model })),
+        Object.entries(models).map(([id, equipped]) => ({ label: `${px}px：${id}`, px, ...equipped })),
     );
+    return <SizeGrid {...look} rows={rows} />;
+}
+
+const LOADOUT_MODEL_PX = 72;
+
+/** 1 機種に武器を持ち替えさせ、持ち方と形を確かめる。 */
+export function ModelLoadouts({
+    loadouts,
+    ...look
+}: Omit<PreviewProps, keyof EquippedModel> & { loadouts: Record<string, EquippedModel> }) {
+    const rows = Object.entries(loadouts).map(([label, equipped]) => ({ label, px: LOADOUT_MODEL_PX, ...equipped }));
     return <SizeGrid {...look} rows={rows} />;
 }

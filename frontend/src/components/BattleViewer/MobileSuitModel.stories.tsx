@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { ModelComparison, ModelSizes, ModelTurntable, ModelViews } from "./__stories__/ModelPreviewStage";
+import { WEAPONS, type WeaponKey } from "./__stories__/battleLogFixtures";
+import { ModelComparison, ModelLoadouts, ModelSizes, ModelTurntable, ModelViews } from "./__stories__/ModelPreviewStage";
 import { DEFAULT_MODEL } from "./models/default";
 import { DOM_MODEL } from "./models/dom";
 import { GELGOOG_MODEL } from "./models/gelgoog";
 import { GM_MODEL } from "./models/gm";
 import { GOUF_MODEL } from "./models/gouf";
 import { GUNDAM_MODEL } from "./models/gundam";
+import { buildLoadout } from "./models/loadout";
 import { ZAKU_II_MODEL } from "./models/zaku_ii";
 import { getHpColor } from "./utils";
 
@@ -19,25 +21,65 @@ const MODELS = {
     default: DEFAULT_MODEL,
 };
 
+type ModelId = keyof typeof MODELS;
+
+/** 機体マスターが初めから持つ武器。 */
+const STANDARD_WEAPONS: Record<ModelId, WeaponKey[]> = {
+    gm: ["SPRAY_GUN"],
+    zaku_ii: ["MACHINE_GUN"],
+    gundam: ["BEAM_RIFLE"],
+    gouf: ["HEAT_ROD"],
+    dom: ["GIANT_BAZOOKA"],
+    gelgoog: ["BEAM_RIFLE"],
+    default: ["MACHINE_GUN"],
+};
+
+const LOADOUTS: Record<string, WeaponKey[]> = {
+    "ライフル＋サーベル": ["BEAM_RIFLE", "BEAM_SABER"],
+    "スプレーガン": ["SPRAY_GUN"],
+    "マシンガン＋ホーク": ["MACHINE_GUN", "HEAT_HAWK"],
+    "ホーク＋マシンガン": ["HEAT_HAWK", "MACHINE_GUN"],
+    "サーベル＋バズーカ": ["BEAM_SABER", "GIANT_BAZOOKA"],
+    "ロッド": ["HEAT_ROD"],
+    "背中にバズーカとライフル": ["MACHINE_GUN", "HEAT_HAWK", "GIANT_BAZOOKA", "BEAM_RIFLE"],
+};
+
+/** 機体と、持たせた武器の組を返す。 */
+function equip(modelId: ModelId, weapons: WeaponKey[]) {
+    const model = MODELS[modelId];
+    return { model, gear: buildLoadout(model, { weapons: weapons.map((key) => WEAPONS[key]) }) };
+}
+
 interface ModelStoryArgs {
-    modelId: keyof typeof MODELS;
+    modelId: ModelId;
+    /** 機体マスターが初めから持つ武器を持たせる */
+    isArmed: boolean;
     /** 残り HP（%） */
     hpPercent: number;
     /** 発光の強さ。通常は 0.3、ターゲット中は 0.7 */
     emissiveIntensity: number;
-    view: "turntable" | "views" | "sizes" | "comparison";
+    view: "turntable" | "views" | "sizes" | "comparison" | "loadouts";
     autoRotate: boolean;
     /** 手足を付け根から振る角度（度） */
     swingDeg: number;
 }
 
 /** 機体モデルを、形・向き・大きさの 3 つの見方で確かめる。 */
-function ModelStory({ modelId, hpPercent, emissiveIntensity, view, autoRotate, swingDeg }: ModelStoryArgs) {
+function ModelStory({ modelId, isArmed, hpPercent, emissiveIntensity, view, autoRotate, swingDeg }: ModelStoryArgs) {
     const color = getHpColor(hpPercent, 100);
+    const look = { color, emissiveIntensity };
+    const equipStandard = (id: ModelId) => equip(id, isArmed ? STANDARD_WEAPONS[id] : []);
     if (view === "comparison") {
-        return <ModelComparison models={MODELS} color={color} emissiveIntensity={emissiveIntensity} />;
+        const models = Object.fromEntries((Object.keys(MODELS) as ModelId[]).map((id) => [id, equipStandard(id)]));
+        return <ModelComparison models={models} {...look} />;
     }
-    const preview = { model: MODELS[modelId], color, emissiveIntensity };
+    if (view === "loadouts") {
+        const loadouts = Object.fromEntries(
+            Object.entries(LOADOUTS).map(([label, weapons]) => [label, equip(modelId, weapons)]),
+        );
+        return <ModelLoadouts loadouts={loadouts} {...look} />;
+    }
+    const preview = { ...equipStandard(modelId), ...look };
     if (view === "views") return <ModelViews {...preview} swingDeg={swingDeg} />;
     if (view === "sizes") return <ModelSizes {...preview} />;
     return <ModelTurntable {...preview} autoRotate={autoRotate} />;
@@ -61,6 +103,7 @@ const meta: Meta<ModelStoryArgs> = {
     ],
     args: {
         modelId: "gm",
+        isArmed: true,
         hpPercent: 100,
         emissiveIntensity: 0.3,
         view: "turntable",
@@ -92,5 +135,11 @@ export const Joints: Story = { args: { view: "views", swingDeg: 35 } };
 /** 戦闘中の大きさで 8 方向を並べる */
 export const BattleSizes: Story = { args: { view: "sizes" } };
 
+/** 武器の組み合わせを変えて、持ち方と形を確かめる */
+export const Loadouts: Story = { args: { view: "loadouts" } };
+
 /** 全機種を 44px と 28px で並べ、見分けられるかを確かめる */
 export const Comparison: Story = { args: { view: "comparison" }, argTypes: { modelId: { table: { disable: true } } } };
+
+/** 武器を外しても、機体だけで見分けられるかを確かめる */
+export const ComparisonUnarmed: Story = { ...Comparison, args: { view: "comparison", isArmed: false } };

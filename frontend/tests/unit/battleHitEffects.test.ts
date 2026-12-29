@@ -350,3 +350,25 @@ describe("hasDisengageLog", () => {
     expect(hasDisengageLog([makeLog()], PLAYER_ID)).toBe(false);
   });
 });
+
+describe("射線の始点", () => {
+  it("銃口の位置が分かれば射線に付け、分からなければ付けない", () => {
+    const muzzle = { x: 0.6, y: 0.5, z: 0.2 };
+    const spawn = (weaponId: string) =>
+      spawnAttackEffects({
+        active: EMPTY,
+        attacks: [makeAttack({ weaponId })],
+        positions: POSITIONS,
+        playerId: PLAYER_ID,
+        muzzleOffsetOf: (attack) => (attack.weaponId === "rifle" ? muzzle : undefined),
+        now: 0,
+        nextId: () => "id",
+      }).tracers[0];
+    expect(spawn("rifle").muzzleOffset).toEqual(muzzle);
+    expect(spawn("unknown").muzzleOffset).toBeUndefined();
+  });
+
+  it("ログの武器 ID を攻撃に引き継ぐ", () => {
+    expect(computeAttackEvents([makeLog({ weapon_id: "w-1" })])[0].weaponId).toBe("w-1");
+  });
+});
