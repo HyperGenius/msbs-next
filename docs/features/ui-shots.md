@@ -80,7 +80,7 @@ Claude Code から Artifact に公開するときは、先に `/add-dir ~/Pictur
 - `[]` ではなくオブジェクトを返す API は `api` に足す。応答の形が合わずに画面が落ちると、理由を出して失敗する
 - `ready` には、データが入った後に出て、変更前・変更後の両方にある要素を選ぶ
 - 時計が止まっているので、`prepare` の中で時間のかかる表示を待つときは `waitUntilVisible()` を使う
-- バトルの再生位置は `seekReplay(page, 秒)` で動かす
+- バトルの再生位置は `seekReplay(page, 秒)` で動かす。`{ zoomIn: true }` を渡すと、カメラをいちばん近くまで寄せる
 - ログアウトした画面は `signedOut: true` を付ける
 
 ## 関連ファイル

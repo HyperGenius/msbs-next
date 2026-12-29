@@ -125,11 +125,11 @@ export function ModelViews(preview: PreviewProps & { swingDeg?: number }) {
 }
 
 const SIZE_ROWS = [
-    { px: 72, label: "72px：PC で最も寄ったとき" },
-    { px: 44, label: "44px：PC の最小サイズ案" },
-    { px: 28, label: "28px：スマホの最小サイズ案" },
-    { px: 25, label: "25px：PC の初期カメラ、拡大なし" },
-    { px: 15, label: "15px：スマホの初期カメラ、拡大なし" },
+    { px: 58, label: "58px：PC で最も寄ったとき" },
+    { px: 35, label: "35px：PC の最小サイズ" },
+    { px: 22, label: "22px：スマホの最小サイズ" },
+    { px: 20, label: "20px：PC の初期カメラ、拡大なし" },
+    { px: 12, label: "12px：スマホの初期カメラ、拡大なし" },
 ];
 const SIZE_ROW_PX = 96;
 const SIZE_COLUMN_PX = 84;
@@ -184,9 +184,9 @@ export function ModelSizes({ model, gear, ...look }: PreviewProps) {
     return <SizeGrid {...look} rows={SIZE_ROWS.map((row) => ({ ...row, model, gear }))} />;
 }
 
-const COMPARISON_SIZES_PX = [44, 28];
+const COMPARISON_SIZES_PX = [35, 22];
 
-/** 全機種を最小サイズ案の大きさで並べ、互いに見分けられるかを確かめる。 */
+/** 全機種を最小サイズで並べ、互いに見分けられるかを確かめる。 */
 export function ModelComparison({
     models,
     ...look

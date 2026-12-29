@@ -138,11 +138,21 @@ const SETTLE = { frames: 20, ms: 50 };
 // 射線や命中の演出は約0.5秒で消えるため、見えている途中で止める。
 const EFFECT = { frames: 5, ms: 40 };
 
-/** バトルの再生位置を動かし、演出の途中で時計を止める。 */
-export async function seekReplay(page: Page, seconds: number) {
+// 1回で近づく量はわずかなので、いちばん近い距離で止まるまで繰り返す。
+const ZOOM_IN = { times: 40, deltaY: -500 };
+
+/** バトルの再生位置を動かし、演出の途中で時計を止める。`zoomIn` なら、カメラをいちばん近くまで寄せる。 */
+export async function seekReplay(page: Page, seconds: number, { zoomIn = false } = {}) {
   // data-engine は three.js が描画の準備を終えると付く
-  await waitUntilVisible(page, page.locator("canvas[data-engine]"));
+  const canvas = page.locator("canvas[data-engine]");
+  await waitUntilVisible(page, canvas);
   await advanceFrames(page, SETTLE);
+  if (zoomIn) {
+    for (let i = 0; i < ZOOM_IN.times; i++) {
+      await canvas.dispatchEvent("wheel", { deltaY: ZOOM_IN.deltaY });
+      await advanceFrames(page, { frames: 1, ms: SETTLE.ms });
+    }
+  }
   const seekBar = page.locator('input[type="range"]');
   await seekBar.fill(String(seconds));
   await seekBar.blur();
