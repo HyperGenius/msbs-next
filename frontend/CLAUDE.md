@@ -210,6 +210,9 @@ afterEach(() => { vi.unstubAllGlobals(); });
 ```bash
 # npm run test は存在しない。必ず vitest を直接実行する
 cd frontend && npx vitest run tests/unit/
+
+# ストーリーの描画テスト。CI では動かないので、ストーリーのある部品を変えたら手元で実行する
+cd frontend && npx vitest run --project storybook src/components/BattleViewer
 ```
 
 ---
@@ -336,6 +339,28 @@ luk: number;
 | `#ff8cf0`（ピンク） | NPC の通信。話した機体のリング、通信欄への破線、最新のセリフの印（Issue #759） | `utils/index.ts` の `COMM_COLOR` |
 
 **新しい視覚要素（マーカー・リング・ラベル等）を追加する際、このパレットから外れる新規の色を独断で導入してはいけない。** 密集戦闘時の自機識別マーカー（Issue #426）で当初マゼンタ（`#ff00ff`）を新規に使ったが、既存パレットからの逸脱だとしてユーザーから差し戻された経緯がある。同種の要素と区別したい場合は、既存色を使い回した上で太さ・点滅（パルスアニメーション）・破線などの**表現方法の違い**で区別すること。既存パレットでは要件を満たせないと判断した場合は、実装前に新しい色の採用についてユーザーと協議すること。
+
+---
+
+## BattleViewer の 3D モデル（`BattleViewer/models/`）
+
+仕様と手順は `docs/features/battle-viewer-feature.md` の「機体の 3D モデル」を参照。
+
+| ファイル | 役割 |
+|---|---|
+| `<機体マスターの ID>.ts` | 素体のパーツ、付け根、取り付け位置、標準の盾 |
+| `gear.ts` | 武器と盾の形、武器名からの選び方 |
+| `loadout.ts` | 装備の取り付け、銃口の位置 |
+| `buildGeometry.ts` | 機体と装備の結合、骨格 |
+
+- **座標:** 足元が原点、正面が +X、右手側が +Z、全高 1。武器は握る位置が原点で、銃口が +X
+- **1 機を 1 回で描く。** 部位や武器を別の mesh にしない。50 機で描画回数が増えて遅くなる。動かす部分は骨に割り当てる
+- **武器と盾を機体のファイルに書かない。** `gear.ts` に置く。例外は、機体の装甲（ザクII の肩の盾）と飾り（背中の剣の柄）
+- **武器の形は武器名で選ぶ。** 武器 ID では選べない（自動生成の NPC はランダム、装備品は接尾辞付き）
+- **`heading` は胴体の向き。** 移動方向ではない。移動方向が要るときは `velocity_snapshot` を使う
+- **機体の高さはカメラの距離で変わる。** 機体に合わせて置く演出は、`getModelHeightAt()` か `ModelHeightOffset` で毎フレーム位置を決める
+- **見た目は Storybook で確かめる。** 28px と 44px で、武器を外しても見分けられること（`MobileSuitModel/ComparisonUnarmed`）
+- **速さは本番ビルドの Storybook で、変更前と後を測る。** 開発サーバーの値は使わない（`docs/setup/storybook-setup.md` の「3D の描画の速さを測る」）
 
 ---
 

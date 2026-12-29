@@ -216,6 +216,11 @@ return Weapon(**merged)
 - `weapon_slot_count` が2以下のMS（右腕・左腕のみ）にもそのまま適用できる。腕を持たないMS（部位欠損）の正式対応は本フェーズのスコープ外（Phase 2以降または別Issueで検討）
 - `active_weapon_index` は現状 `targeting.py`/`combat.py`/`simulation.py` のどこからも参照されておらず、戦闘中の武器選択は `_select_weapon_fuzzy()` がスロット概念を無視して自由に選択している（＝「持ち替え」制約自体がエンジン内に存在しない）。本フェーズはこの状態を変更しない
 
+### バトルビューアでの表示（Issue #764）
+
+3D ビューアは、この対応に合わせて武器を右手・左手・背中に付ける。対応は `frontend/src/components/BattleViewer/models/loadout.ts` にもあるため、変えるときは両方を直す。
+武器の形は武器名で選ぶ。詳しくは [battle-viewer-feature.md](battle-viewer-feature.md) の「装備中の武器と盾」を参照。
+
 ### 表示が変わる箇所
 
 `getWeaponSlots()` を利用する `LoadoutManager.tsx`（装備換装スロット表示）・`WeaponInventoryList.tsx`（未装備武器の装備先スロット選択）は変更不要で新ラベルが自動反映される。装備済みスロット表示（`WeaponInventoryList.tsx` の「→ {MS名}へ移動（スロットN）」）のみ `getWeaponSlotLabel()` を使うよう個別に更新した（`getWeaponSlots()` はMSの `weapon_slot_count` が必要だが、この表示は装備先MSのスロット総数を問わずindexのみから解決できるため）。

@@ -16,6 +16,10 @@
 > 機体ごとの武器スロット数に応じて可変枠数で表示・換装できるようになった。詳細は
 > 「ゲーム側フロントエンドでの `weapon_slot_count` 利用（Issue #392）」を参照。
 
+> [!NOTE]
+> 新しい機体を足したら、バトルビューアの 3D の形も確認する。形を登録するまでは、既定の人型で表示される。
+> 手順は [battle-viewer-feature.md](battle-viewer-feature.md) の「機体の 3D モデル」を参照。
+
 ---
 
 ## Backend API

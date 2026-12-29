@@ -109,6 +109,27 @@ attacker_dex = 0  # DEX は廃止（Phase E-1: SHT/MEL に置換）
 
 **`weapon_power`（機体強化）との関係**: `EngineeringService`（`app/services/engineering_service.py`）の `weapon_power` 強化項目は、`PlayerWeapon` インスタンス単位ではなく機体側の補正として、武器インスタンス単位の改造（`custom_stats`）とは別軸で扱う（Issue #404 の方針(b)）。加算値は `MobileSuit.weapon_power_bonus` に持ち、`MobileSuit.weapons[*].power` には加算済みの値を書く（Issue #657）。**`MobileSuit.weapons` を書き直す処理を追加・変更する場合は、`EngineeringService.add_weapon_power_bonus()` で加算値を足し直すこと**（購入した武器のスロットは `WeaponService.build_slot_weapon()` を使う）。足し直さないと、払ったクレジット分の威力が消える（resync が加算を消していた不具合が Issue #657）。詳細は `docs/features/weapon-data-model.md` を参照。
 
+## バトルビューアの表示が依存しているデータ
+
+フロントエンドの 3D ビューアは、次のデータから機体の見た目を決める。意味を変えるときは、
+`frontend/src/components/BattleViewer/models/` も一緒に直すこと。
+
+| データ | ビューアでの使い方 |
+|---|---|
+| `MobileSuit.weapons` の並び順 | 0 番目を右手、1 番目を左手、2 番目以降を背中に付ける。`get_weapon_slot_role()` と同じ対応 |
+| `Weapon.name` | 武器の形を選ぶ。英語と日本語の言葉（rifle、サーベルなど）で判定する |
+| `Weapon.is_melee` / `weapon_type` | 名前で分からない武器を、剣かライフルに分ける |
+| `master_mobile_suit_id` | 機体の形を選ぶ。無ければ、末尾の ` (NPC)` を除いた機体名で選ぶ |
+| `missing_parts` | 失っている腕の武器と盾を表示しない |
+| `BattleLog.heading` | 機体の向き |
+| `BattleLog.weapon_id` | 射線を出す武器を探す |
+
+- 武器 ID から武器の種類は分からない。自動生成の NPC は `npc_weapon_<乱数>` で、装備品の ID には重複回避の接尾辞が付く。
+  元の武器マスターは `Weapon.master_weapon_id` で分かるが、入っていないことがある。フロントエンドの `Weapon` 型には、まだ無い
+- 自動生成の NPC の `Heat Hawk` には `is_melee` が付いていない。格闘武器かどうかを、この項目だけで判定しない
+- `BattleLog.heading` は胴体の向き（`body_heading_deg`）で、移動方向（`movement_heading_deg`）ではない。
+  攻撃中や、射程内に敵がいるときの移動では、敵の方を向く（`_update_body_heading()`）
+
 ## バトル結果の集計値（ダイジェスト等）は書き込み時に1回だけ計算する
 
 `BattleResult` は `battle_logs.logs`（`BattleLogRecord.logs`, JSON列）というターンごとの生ログを別テーブルに持っているが、
