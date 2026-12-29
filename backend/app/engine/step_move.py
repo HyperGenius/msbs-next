@@ -12,7 +12,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from app.engine.battle_utils import en_log_details
+from app.engine.battle_utils import en_log_details, is_melee_weapon
 from app.engine.calculator import PilotStats, calculate_step_chance
 from app.engine.constants import (
     MELEE_LUNGE_MIN_DISTANCE,
@@ -21,10 +21,12 @@ from app.engine.constants import (
     STEP_DISTANCE,
     STEP_DURATION_SEC,
     STEP_EN_COST,
-    STEP_HIT_MULTIPLIER,
+    STEP_HIT_REDUCTION,
+    STEP_KITING_EFFECT,
     STEP_MIN_OPEN_RATIO,
     STEP_UNIT_GAP,
 )
+from app.engine.facing import is_unit_backpedaling
 from app.models.models import BattleLog, MobileSuit, Obstacle, Vector3
 
 STEP_EVADE = "EVADE"
@@ -101,9 +103,15 @@ class StepMotion:
         return self.kind == STEP_LUNGE or not self.is_finished
 
 
-def step_hit_multiplier(plan: StepPlan | None) -> float:
-    """回避ステップを踏む機体への命中率に掛ける係数を返す. 踏まなければ 1.0."""
-    return 1.0 if plan is None else STEP_HIT_MULTIPLIER
+def step_hit_multiplier(plan: StepPlan | None, *, is_kiting: bool = False) -> float:
+    """回避ステップを踏む機体への命中率に掛ける係数を返す. 踏まなければ 1.0.
+
+    空いているほど小さくなる。引き撃ち中（`is_kiting`）は下げる割合を弱める。
+    """
+    if plan is None:
+        return 1.0
+    effect = STEP_KITING_EFFECT if is_kiting else 1.0
+    return 1.0 - STEP_HIT_REDUCTION * effect * plan.open_ratio
 
 
 def _flat(vector: np.ndarray) -> np.ndarray:
@@ -262,6 +270,25 @@ class StepMoveMixin:
             self._log_step_blocked(unit, attacker, STEP_EVADE, plan)
             return None
         return plan
+
+    def _is_kiting(self, unit: MobileSuit) -> bool:
+        """射撃武器を構え、後退しながら攻撃している（引き撃ち中）かを返す.
+
+        逃走・撤退・仕切り直しで離れる機体と、格闘武器を構えた機体は含めない。
+        """
+        resources = self.unit_resources[str(unit.id)]
+        if resources.get("current_action") != "ATTACK" or resources.get("fleeing"):
+            return False
+        active_weapon_id = resources.get("active_weapon_id")
+        weapon = next(
+            (w for w in unit.weapons if w.id == active_weapon_id),
+            unit.get_active_weapon(),
+        )
+        return (
+            weapon is not None
+            and not is_melee_weapon(weapon)
+            and is_unit_backpedaling(resources)
+        )
 
     def _start_evasive_step(
         self, unit: MobileSuit, attacker: MobileSuit, plan: StepPlan | None

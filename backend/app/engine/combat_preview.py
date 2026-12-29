@@ -18,6 +18,7 @@ from app.engine.calculator import (
     calculate_critical_chance,
     calculate_damage_variance,
     calculate_hit_chance,
+    calculate_mobility_evasion,
 )
 from app.engine.combat import CombatMixin, _sigmoid_attack, _sigmoid_defense
 from app.engine.constants import SECTOR_ACCURACY_MODIFIERS, SECTOR_DAMAGE_MODIFIERS
@@ -67,14 +68,14 @@ def calculate_deterministic_combat_stats(
 
     `combat.py` の `_calculate_hit_chance` / `_calculate_hit_base_damage` /
     `_apply_hit_damage_modifiers` と同一の計算式を使用する（スキル補正・障害物補正・
-    プレイヤー限定スキルは対象外。機体パラメータとパイロットステータスのみで完結する）。
+    プレイヤー限定スキル・回避ステップは対象外。機体パラメータとパイロットステータスのみで完結する）。
     """
     is_melee = _is_melee_weapon(weapon)
 
     # --- 命中率 ---
     distance_from_optimal = abs(distance - weapon.optimal_range)
     dist_penalty = distance_from_optimal * weapon.decay_rate
-    evasion_bonus = defender_spec.mobility * 10
+    evasion_bonus = calculate_mobility_evasion(defender_spec.mobility)
     hit_chance = float(weapon.accuracy - dist_penalty - evasion_bonus)
 
     attacker_dex = attacker_pilot.mel if is_melee else attacker_pilot.sht

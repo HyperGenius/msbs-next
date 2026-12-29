@@ -11,6 +11,7 @@ import random
 from dataclasses import dataclass, field
 
 from app.engine.constants import (
+    MOBILITY_EVASION_PER_POINT,
     STEP_BASE_CHANCE,
     STEP_CHANCE_MAX,
     STEP_CHANCE_PER_REF,
@@ -212,6 +213,11 @@ def calculate_weapon_switch_lock_sec(base_lock_sec: float, ref_stat: int = 0) ->
     """
     reduction = min(ref_stat * 0.01, 0.3)
     return base_lock_sec * (1.0 - reduction)
+
+
+def calculate_mobility_evasion(mobility: float) -> float:
+    """防御側の機動性で命中率から引く値 (%) を返す."""
+    return mobility * MOBILITY_EVASION_PER_POINT
 
 
 def calculate_step_chance(ref_stat: int = 0) -> float:

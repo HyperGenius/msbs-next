@@ -639,8 +639,14 @@ STEP_UNIT_GAP: float = 30.0
 STEP_BASE_CHANCE: float = 0.4
 STEP_CHANCE_PER_REF: float = 0.02
 STEP_CHANCE_MAX: float = 0.9
-# 回避ステップを踏んだ機体への命中率に掛ける係数。1.0 は補正なし。
-STEP_HIT_MULTIPLIER: float = 1.0
+# 空き率 100% の回避ステップが命中率を下げる割合。空き率に比例して小さくなる。
+STEP_HIT_REDUCTION: float = 0.5
+# 引き撃ち中の回避ステップで、下げる割合に掛ける倍率。
+# 遮蔽物のない場所で下がりながら撃つ機体が、広さで得をしないようにするため。
+STEP_KITING_EFFECT: float = 0.5
+# 機動性 1.0 につき命中率から引く値 (%)。
+# 回避ステップの補正と二重に効くため、平均の命中率が大きく変わらない値にする。
+MOBILITY_EVASION_PER_POINT: float = 7.0
 # 格闘武器で踏み込みを始める距離 (m)。武器の射程のほうが短ければ、射程に従う。
 MELEE_LUNGE_REACH: float = 150.0
 # 詰める距離がこれより短ければ、踏み込まずにその場で斬る (m)。
