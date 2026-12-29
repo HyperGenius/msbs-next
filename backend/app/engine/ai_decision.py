@@ -10,15 +10,21 @@ from app.engine.battle_utils import is_melee_weapon
 from app.engine.calculator import PilotStats
 from app.engine.combat import has_los
 from app.engine.constants import (
+    DASH_START_MAX_ANGLE_DEG,
+    DASH_STRATEGY_MODES,
+    DASH_TRIGGER_DISTANCE,
     DEFAULT_BOOST_EN_COST,
+    DEFAULT_BOOST_MAX_DURATION,
     DISENGAGE_COOLDOWN_SEC,
     DISENGAGE_DISTANCE_MAX,
     DISENGAGE_DISTANCE_MIN,
     DISENGAGE_MAX_SEC,
     DISENGAGE_RANGED_PREFERENCE_SEC,
     FLEE_THREAT_REACH_MARGIN,
+    FORMATION_REAR_ROLES,
     IDLE_STALEMATE_ATTACK_SEC,
     IDLE_STALEMATE_SEC,
+    RANGED_DASH_MARGIN,
 )
 from app.engine.engagement import (
     DisengageState,
@@ -34,7 +40,7 @@ from app.engine.engagement_style import (
     stalemate_patience,
     tactics_range,
 )
-from app.engine.facing import is_unit_backpedaling
+from app.engine.facing import facing_offset_deg, is_unit_backpedaling
 from app.engine.flee import (
     FleeAssessment,
     assess_flee,
@@ -326,6 +332,17 @@ class AiDecisionMixin:
         else:
             action = "MOVE"
 
+        resources["is_closing_to_range"] = False
+        resources["charge_target_id"] = None
+        if target is not None and action in ("ATTACK", "MOVE", "BOOST_DASH"):
+            approach = self._approach_boost_action(unit, target, strategy_mode)
+            if approach is not None:
+                if approach == "ENGAGE_MELEE":
+                    resources["charge_target_id"] = target.id
+                else:
+                    resources["is_closing_to_range"] = True
+                return approach
+
         action = self._resolve_final_action(
             action,
             unit_id,
@@ -337,6 +354,92 @@ class AiDecisionMixin:
         if action == "DISENGAGE" and target is not None:
             self._start_disengage(unit, target, fuzzy_inputs)
         return action
+
+    def _approach_boost_action(
+        self, unit: MobileSuit, target: MobileSuit, strategy_mode: str
+    ) -> str | None:
+        """離れた敵へブーストで間合いを詰める行動を返す. 詰めないなら None.
+
+        格闘を狙う機体は ENGAGE_MELEE で突入する。始めた突入は、間合いに入って
+        斬りかかるまで続ける。射撃で戦う機体は、BOOST_DASH で射程まで近づく。
+        小隊の後衛は、陣形を崩さないよう対象にしない。
+        """
+        if (
+            strategy_mode not in DASH_STRATEGY_MODES
+            or self.unit_role(unit) in FORMATION_REAR_ROLES  # type: ignore[attr-defined]
+        ):
+            return None
+        resources = self.unit_resources[str(unit.id)]  # type: ignore[attr-defined]
+        is_boosting = resources.get("is_boosting", False)
+        if not is_boosting and not self._can_start_approach_boost(unit, target):
+            return None
+
+        distance = float(
+            np.linalg.norm(target.position.to_numpy() - unit.position.to_numpy())
+        )
+        if self._seeks_melee(unit):
+            if is_boosting and resources.get("current_action") == "ENGAGE_MELEE":
+                return "ENGAGE_MELEE"
+            in_reach = distance <= self._melee_arrival_range(unit)  # type: ignore[attr-defined]
+            if in_reach or distance > DASH_TRIGGER_DISTANCE:
+                return None
+            return "ENGAGE_MELEE"
+
+        weapon = self._get_reference_weapon(unit, target)  # type: ignore[attr-defined]
+        if weapon is None or is_melee_weapon(weapon):
+            return None
+        margin = 0.0 if is_boosting else RANGED_DASH_MARGIN
+        return "BOOST_DASH" if distance > float(weapon.range) + margin else None
+
+    def _can_start_approach_boost(self, unit: MobileSuit, target: MobileSuit) -> bool:
+        """間合いを詰めるブーストを始められるかを返す.
+
+        最長まで使っても、最も EN を使う武器を 1 回撃てる EN が残るときだけ始める。
+        """
+        resources = self.unit_resources[str(unit.id)]  # type: ignore[attr-defined]
+        if (
+            resources.get("boost_cooldown_remaining", 0.0) > 0.0
+            or resources.get("weapon_switch_lock_remaining_sec", 0.0) > 0.0
+            or is_unit_backpedaling(resources)
+        ):
+            return False
+        boost_en = getattr(unit, "boost_en_cost", DEFAULT_BOOST_EN_COST) * getattr(
+            unit, "boost_max_duration", DEFAULT_BOOST_MAX_DURATION
+        )
+        attack_en = max((float(w.en_cost) for w in unit.weapons), default=0.0)
+        if resources.get("current_en", 0.0) < boost_en + attack_en:
+            return False
+        to_target = target.position.to_numpy() - unit.position.to_numpy()
+        target_heading = math.degrees(
+            math.atan2(float(to_target[2]), float(to_target[0]))
+        )
+        return (
+            facing_offset_deg(
+                target_heading, resources.get("movement_heading_deg", 0.0)
+            )
+            <= DASH_START_MAX_ANGLE_DEG
+        )
+
+    def _seeks_melee(self, unit: MobileSuit) -> bool:
+        """離れた敵へ格闘を狙って突入する機体かを返す.
+
+        `tactics.range` が MELEE か、使える射撃武器が無いときに真。
+        射撃で戦う設定（`_keeps_range()`）と、射撃優先の期間は除く。
+        """
+        if (
+            not any(is_melee_weapon(w) for w in unit.weapons)
+            or self._keeps_range(unit)
+            or self._prefers_ranged(str(unit.id))
+        ):
+            return False
+        return tactics_range(unit) == "MELEE" or not any(
+            not is_melee_weapon(w)
+            and (
+                self._is_weapon_usable(unit, w)  # type: ignore[attr-defined]
+                or self._cooldown_only_remaining_sec(unit, w) is not None  # type: ignore[attr-defined]
+            )
+            for w in unit.weapons
+        )
 
     def _can_start_disengage(
         self, unit: MobileSuit, target: MobileSuit, strategy_mode: str

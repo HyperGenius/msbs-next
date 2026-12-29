@@ -102,11 +102,19 @@ DB マイグレーション: `alembic/versions/o9p0q1r2s3t4_add_boost_params_to_
 3. 後退中（胴体の向きと移動の向きのずれが `BACKPEDAL_ANGLE_DEG` を超えている）
 4. ターゲットが `MELEE_BOOST_ARRIVAL_RANGE`（`MELEE_RANGE × 2 = 100m`）内に入った
 5. 慣性考慮キャンセル（「3.6 ブーストキャンセル判定」参照）
+6. 行動が `BOOST_DASH` / `ENGAGE_MELEE` / `DISENGAGE` 以外に変わった（Issue #791）
+
+格闘への突入（`ENGAGE_MELEE`）では、4・5 の代わりに「踏み込んで斬れる距離」に入ったら終える。
+詳細は 3.9 を参照。
 
 ブースト終了時: `boost_cooldown_remaining = boost_cooldown` をセットし、毎ステップデクリメントする。  
 `boost_cooldown_remaining > 0` の間は `BOOST_DASH` アクションを選択できない。
 
 後退中はブーストを開始しない（`BOOST_DASH` と仕切り直しの開始のどちらも）。
+
+**終えた後の速度:** ブーストの速度は維持しない。上限が通常の `max_speed` に戻り、超えた分は `deceleration` で落ちる。
+既定値（減速度 50 m/s²）では 160 → 80 m/s に約 1.6 秒かかり、その間に約 190m 進む。
+格闘への突入では、終えたステップで踏み込み（約 167 m/s）に移るため、速いまま斬りかかる。斬った後の速度は 0 から始まる。
 
 ### 3.6 ブーストキャンセル判定（慣性考慮）
 
@@ -160,6 +168,62 @@ EN 残量・`reason_code` の記録方針は `docs/features/battle-log-feature.m
 
 `BOOST_START` / `BOOST_END` ログを BattleViewer でブーストエフェクト（推進炎等）に利用する（フロントエンド実装は別 issue）。
 
+### 3.9 離れた敵へ間合いを詰めるブースト（Issue #791）
+
+ファジィ推論が `ATTACK` / `MOVE` / `BOOST_DASH` を選んだとき、次の条件がそろえば、間合いを詰める行動に置き換える
+（`AiDecisionMixin._approach_boost_action()`）。
+
+| | 格闘を狙う機体 | 射撃で戦う機体 |
+|---|---|---|
+| 対象 | `tactics.range` が MELEE で格闘武器を持つ。または、使える武器が格闘武器だけ | 左以外で、間合いの基準武器が射撃武器 |
+| 行動 | `ENGAGE_MELEE` | `BOOST_DASH` |
+| 始める距離 | 踏み込みが届く距離より遠く、`DASH_TRIGGER_DISTANCE`（500m）以内 | 基準武器の射程 + `RANGED_DASH_MARGIN`（50m）より遠い |
+| 終える距離 | 踏み込んで斬れる距離（`MELEE_LUNGE_REACH` と格闘武器の射程の短い方） | 基準武器の射程 |
+
+**どちらにも必要な条件:**
+
+* 戦略モードが AGGRESSIVE / ASSAULT で、小隊の後衛（支援・狙撃）ではない
+* 再使用待ち・武装の持ち替え中・後退中ではない
+* 移動の向きと敵の方向のずれが `DASH_START_MAX_ANGLE_DEG`（45 度）以内
+* 最長まで使っても、最も EN を使う武器を 1 回撃てる EN が残る
+
+**格闘へ突入しない機体:** `tactics.range` が RANGED / FLEE で射撃武器を持つ機体（`_keeps_range()`）と、
+仕切り直しの後の射撃優先の期間（`_prefers_ranged()`）。
+
+**突入中の扱い:**
+
+* 射撃武器の射程に入っても止まらない（3.6 の慣性考慮キャンセルを使わない）。射撃武器も持つ機体が、斬る前に止まるため
+* 撃破するか見失うまで、相手を変えない。変えると胴体だけが先に別の敵を向き、後退中とみなされてブーストが終わる
+* 武器を選び直さず、格闘武器で斬る。途中で持ち替えを始めると、攻撃できないまま敵を通り過ぎる
+
+**発動距離の決め方:** 最高速度 80 m/s の機体が 1 回のブーストで進む約 370m と、踏み込みが届く 150m の和に近い 500m とした。
+300・500・800m を比べても、ブーストの回数と、間合いに届いた割合の差は小さかった。
+
+**計測結果:** 50 機の個人戦を、同じシードで変更前後 9 戦ずつ。機体はすべて自動生成の NPC（`_create_npc_mobile_suit()`）、
+戦域なし、パイロット能力の反映なし。本番の装備ではない。
+
+| 項目 | 変更前 | 変更後 |
+|---|---|---|
+| ブーストの回数（1 戦あたり） | 57 | 198 |
+| 1 回の長さの中央値 | 0.3 秒 | 1.2 秒 |
+| ブースト中の時間の割合 | 0.9% | 8.6% |
+| 速度の中央値 | 67 m/s | 67 m/s |
+| 速度の上位 10% の境目 | 80 m/s | 132 m/s |
+| 射撃距離の中央値 | 220m | 224m |
+| 格闘の攻撃距離の中央値 | 57m | 57m |
+| 攻撃に占める格闘の割合 | 14.4% | 17.5% |
+| 戦闘時間の中央値（幅） | 189 秒（174〜222） | 188 秒（161〜206） |
+| 時間切れ | 0 戦 | 0 戦 |
+| 平均順位 MELEE / BALANCED / RANGED | 26.0 / 25.9 / 24.5 | 26.3 / 25.5 / 24.5 |
+| 勝者 MELEE / BALANCED / RANGED | 4 / 3 / 2 | 5 / 3 / 1 |
+
+* 変更前のブーストは、ほとんどが仕切り直しで始まり、後退中になってすぐ終わっていた
+* 変更後のブーストの 62% は、格闘の間合いに届いて終わった
+* `tactics.range` ごとの平均順位の差は標準誤差（約 1.2）の範囲で、有利な設定は変わっていない
+* 値はすべて暫定で、調整は #587 で行う
+
+テストは `backend/tests/unit/test_boost_approach.py`。
+
 ---
 
 ## 4. 近接戦闘トリガー
@@ -184,7 +248,7 @@ AI の中階層ファジィ推論に `ENGAGE_MELEE` アクションを新設す�
 
 | 変数 | 条件 | 説明 |
 |---|---|---|
-| `distance_to_nearest_enemy` | `< DASH_TRIGGER_DISTANCE (800 m)` | 敵が一定距離内に入った |
+| `distance_to_nearest_enemy` | MELEE（50m 以内） | 敵が一定距離内に入った |
 | `hp_ratio` | `> 0.50` | 自機 HP が 50% 以上（余裕がある状態） |
 
 > **戦略意図:** HP 余裕のある状態で敵が接近してきたら積極的に近接戦へ切り込む。
@@ -209,9 +273,9 @@ IF hp_ratio IS HIGH AND distance_to_nearest_enemy IS CLOSE THEN action IS ENGAGE
 | 定数 | 値 | 説明 |
 |---|---|---|
 | `MELEE_RANGE` | `50 m` | 格闘武器の有効射程（外部パラメータ化済み） |
-| `MELEE_BOOST_ARRIVAL_RANGE` | `MELEE_RANGE × 2 = 100 m` | BOOST_DASH の到達目標距離。ここでブースト終了し格闘へ移行 |
+| `MELEE_BOOST_ARRIVAL_RANGE` | `MELEE_RANGE × 2 = 100 m` | BOOST_DASH の到達目標距離。格闘への突入では、格闘武器が無いときだけ使う |
 | `CLOSE_RANGE` | `200 m` | 遠距離武器の命中率ペナルティ / 近距離ボーナス開始 |
-| `DASH_TRIGGER_DISTANCE` | `800 m` | `ENGAGE_MELEE` のトリガー距離 |
+| `DASH_TRIGGER_DISTANCE` | `500 m` | 格闘への突入にブーストを使う最大の距離（3.9） |
 
 ---
 
@@ -524,13 +588,12 @@ LOS チェック成功 → 従来の命中判定へ
 **発動フロー:**
 
 ```
-1. 中階層で ENGAGE_MELEE が出力
-2. ターゲットまでの距離 > MELEE_BOOST_ARRIVAL_RANGE（MELEE_RANGE × 2）→ BOOST_DASH を実行
+1. 中階層で ENGAGE_MELEE が出力、または 3.9 の条件で ENGAGE_MELEE に置き換え
+2. ターゲットまでの距離 > 踏み込んで斬れる距離 → BOOST_DASH を実行
 3. is_boosting = True、boost_elapsed = 0.0 にセット
 4. ポテンシャルフィールドでターゲット方向への強引力（+3.0、`DASH_TARGET_ATTRACTION_COEFF`）を適用
-5. 毎ステップ「3.6 ブーストキャンセル判定」を実行
-   → 停止予想位置から遠距離射撃可能 → ブーストキャンセル、ATTACK（遠距離）へ遷移
-6. ターゲットが MELEE_BOOST_ARRIVAL_RANGE 内に入った → BOOST_DASH 終了
+5. 毎ステップ「3.5 ブースト終了条件」を判定
+6. ターゲットが踏み込んで斬れる距離に入った → ブースト終了
 7. ATTACK（格闘武器）へ遷移 → 踏み込んで斬り、バックステップで離れる
 ```
 
@@ -665,7 +728,9 @@ class Obstacle:
 MELEE_RANGE: float = 50.0                           # 格闘武器の有効射程（m）
 MELEE_BOOST_ARRIVAL_RANGE: float = MELEE_RANGE * 2  # BOOST_DASH 終了距離（m）= 100.0
 CLOSE_RANGE: float = 200.0                          # 近距離判定閾値（m）
-DASH_TRIGGER_DISTANCE: float = 800.0                # ENGAGE_MELEE トリガー距離（m）
+DASH_TRIGGER_DISTANCE: float = 500.0                # 格闘への突入にブーストを使う最大の距離（m）
+RANGED_DASH_MARGIN: float = 50.0                    # 射程までの接近にブーストを使う、射程からの余裕（m）
+DASH_START_MAX_ANGLE_DEG: float = 45.0              # ブーストを始める、敵の方向とのずれの上限（度）
 
 # ブースト
 DEFAULT_BOOST_SPEED_MULTIPLIER: float = 2.0
@@ -745,7 +810,7 @@ RANGED_MID_ACCURACY_PENALTY: float = 0.7  # d <= CLOSE_RANGE
 
 | パラメータ | 値 | チューニング結果 |
 |---|---|---|
-| `DASH_TRIGGER_DISTANCE` | `800.0 m` | 適切。500〜1000m の戦闘で有効に機能する |
+| `DASH_TRIGGER_DISTANCE` | `500.0 m` | Phase D では 800m としたが、エンジンでは使っていなかった。Issue #791 で使い始め、値を見直した（3.9） |
 | `DEFAULT_BOOST_SPEED_MULTIPLIER` | `2.0` | 適切。通常速度の 2 倍でストレスなく格闘圏に到達できる |
 | `DEFAULT_BOOST_EN_COST` | `5.0 /s` | 適切。EN 枯渇による行動不能が頻発しないバランス |
 | `DEFAULT_BOOST_MAX_DURATION` | `3.0 s` | 適切。1 回のブーストで最大 600m（max_speed=100×2×3）を移動できる |

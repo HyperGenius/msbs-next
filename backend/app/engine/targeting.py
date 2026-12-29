@@ -515,9 +515,30 @@ class TargetingMixin:
             ):
                 return cached_target
 
-        target = self._select_target_fuzzy_uncached(actor)
+        target = self._charge_target(actor)
+        if target is None:
+            target = self._select_target_fuzzy_uncached(actor)
         self._fuzzy_target_cache[unit_id] = (self._step_count, target)
         return target
+
+    def _charge_target(self, actor: MobileSuit) -> MobileSuit | None:
+        """ブーストで格闘へ突入している相手を返す. 突入中でなければ None.
+
+        突入の途中で相手を変えると、胴体だけが先に別の敵を向き、
+        後退中とみなされてブーストが終わる。撃破するか見失うまで変えない。
+        """
+        resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
+        target_id = resources.get("charge_target_id")
+        if (
+            target_id is None
+            or not resources.get("is_boosting", False)
+            or resources.get("current_action") != "ENGAGE_MELEE"
+        ):
+            return None
+        return next(
+            (t for t in self._get_detected_targets(actor) or [] if t.id == target_id),
+            None,
+        )
 
     def _select_target_fuzzy_uncached(self, actor: MobileSuit) -> MobileSuit | None:
         """`_select_target_fuzzy` の実処理（キャッシュを介さず毎回推論を実行する）."""
