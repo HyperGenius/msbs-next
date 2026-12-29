@@ -1,6 +1,6 @@
 /* frontend/tests/unit/battleChapters.test.ts */
 import { describe, it, expect } from "vitest";
-import { computeBattleChapters } from "@/components/BattleViewer/hooks/useBattleChapters";
+import { computeBattleChapters, groupChapters } from "@/components/BattleViewer/hooks/useBattleChapters";
 import { BattleLog } from "@/types/battle";
 import { MobileSuit } from "@/types/mobileSuit";
 
@@ -226,5 +226,66 @@ describe("computeBattleChapters", () => {
     ];
     const chapters = computeBattleChapters(logs, PLAYER, [enemy]);
     expect(chapters.map((c) => c.kind)).toEqual(["DETECTION", "COMBO", "DESTROYED_ENEMY"]);
+  });
+});
+
+describe("チャプターの種別と短い文言（Issue #781）", () => {
+  it.each([
+    ["格闘コンボ", { action_type: "MELEE_COMBO", target_id: enemy.id }, "ATTACK", "格闘コンボ"],
+    ["自機のクリティカル", { action_type: "ATTACK", target_id: enemy.id, is_crit: true }, "ATTACK", "クリティカル"],
+    ["被弾したクリティカル", { action_type: "ATTACK", actor_id: enemy.id, target_id: PLAYER.id, is_crit: true }, "DAMAGED", "被クリティカル"],
+    ["自機の撃破", { action_type: "DESTROYED" }, "DAMAGED", "撃破された"],
+    ["僚機の撃破", { action_type: "DESTROYED", actor_id: ally.id }, "DAMAGED", "僚機を喪失"],
+    ["発見", { action_type: "DETECTION", target_id: enemy.id }, "DETECTION", "MSを発見"],
+    ["鍔迫り合い", { action_type: "MELEE_CLASH", target_id: enemy.id }, "DUEL", "鍔迫り合い"],
+    ["仕切り直し", { action_type: "DISENGAGE", target_id: enemy.id }, "DUEL", "仕切り直し"],
+  ] as [string, Partial<BattleLog>, string, string][])("%s", (_name, log, category, shortLabel) => {
+    const chapters = computeBattleChapters([makeLog(log)], TEAM_PLAYER, [ally, enemy]);
+    expect(chapters.map((c) => [c.category, c.shortLabel])).toEqual([[category, shortLabel]]);
+  });
+
+  it("敵機の撃破は攻撃に分ける", () => {
+    const logs = [
+      makeLog({ target_id: enemy.id, damage: 10 }),
+      makeLog({ actor_id: enemy.id, action_type: "DESTROYED" }),
+    ];
+    const chapters = computeBattleChapters(logs, PLAYER, [enemy]);
+    expect(chapters.map((c) => [c.category, c.shortLabel])).toEqual([["ATTACK", "MSを撃破"]]);
+  });
+});
+
+describe("groupChapters", () => {
+  const detect = (timestamp: number) => makeLog({ timestamp, action_type: "DETECTION", target_id: enemy.id });
+  const summarize = (logs: BattleLog[]) =>
+    groupChapters(computeBattleChapters(logs, PLAYER, [enemy])).map((g) => [g.timestamp, g.shortLabel, g.events.length]);
+
+  it("最初の1件から1秒以内に続いた同じイベントをまとめ、最初の時刻を使う", () => {
+    // 2.1 - 1.1 は小数の誤差で 1 をわずかに超えることがある
+    expect(summarize([detect(1.1), detect(1.5), detect(2.1)])).toEqual([[1.1, "MSを発見", 3]]);
+  });
+
+  it("1秒を超えたら、途切れず続いていても分ける", () => {
+    expect(summarize([detect(0), detect(0.8), detect(1.6)])).toEqual([
+      [0, "MSを発見", 2],
+      [1.6, "MSを発見", 1],
+    ]);
+  });
+
+  it("間に別のイベントが入ったらまとめない", () => {
+    const clash = makeLog({ timestamp: 0.2, action_type: "MELEE_CLASH", target_id: enemy.id });
+    expect(summarize([detect(0), clash, detect(0.4)])).toEqual([
+      [0, "MSを発見", 1],
+      [0.2, "鍔迫り合い", 1],
+      [0.4, "MSを発見", 1],
+    ]);
+  });
+
+  it("与えたクリティカルと受けたクリティカルはまとめない", () => {
+    const dealt = makeLog({ target_id: enemy.id, is_crit: true });
+    const taken = makeLog({ actor_id: enemy.id, target_id: PLAYER.id, is_crit: true });
+    expect(summarize([dealt, taken])).toEqual([
+      [1, "クリティカル", 1],
+      [1, "被クリティカル", 1],
+    ]);
   });
 });

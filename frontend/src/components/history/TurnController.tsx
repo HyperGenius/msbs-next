@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { IconPlayerPauseFilled, IconPlayerPlayFilled, IconPlayerStopFilled } from "@/components/icons/TablerIcons";
 
 interface TurnControllerProps {
   currentTimestamp: number;
@@ -106,16 +107,16 @@ export default function TurnController({ currentTimestamp, maxTimestamp, isStrea
         <button
           onClick={handleStop}
           aria-label="停止"
-          className="px-3 py-1 bg-green-900 hover:bg-green-800 rounded text-sm font-bold transition-colors"
+          className="inline-flex items-center justify-center px-3 py-1 bg-green-900 hover:bg-green-800 rounded text-sm font-bold transition-colors"
         >
-          ⏹
+          <IconPlayerStopFilled className="w-4 h-4" />
         </button>
         <button
           onClick={handlePlayPause}
           aria-label={isPlaying ? "一時停止" : "再生"}
-          className="px-3 py-1 bg-green-900 hover:bg-green-800 rounded text-sm font-bold transition-colors"
+          className="inline-flex items-center justify-center px-3 py-1 bg-green-900 hover:bg-green-800 rounded text-sm font-bold transition-colors"
         >
-          {isPlaying ? "⏸" : "▶"}
+          {isPlaying ? <IconPlayerPauseFilled className="w-4 h-4" /> : <IconPlayerPlayFilled className="w-4 h-4" />}
         </button>
         <div className="flex-grow flex flex-col">
           <input
