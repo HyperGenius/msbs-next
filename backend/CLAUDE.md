@@ -258,6 +258,7 @@ processed < limit:`は`gcs_path IS NULL`な行が尽きるまで回り続ける�
 `直近position_snapshot + velocity_snapshot × dt` で外挿して滑らかに表示しているため、撃破後は最後の生存時点の
 速度ベクトルのまま `dt` が伸び続け、実位置から大きくズレた位置に外挿されてしまう不具合が実際に発生した
 （BattleViewerの照準線が無関係な方向を指す。Issue #421、フロントエンド側で `dt` に上限を設けて対応）。
+その後 Issue #778 で、`DESTROYED` を読んだら速度を捨てるようにした。
 `BattleLog` の生成箇所を新たに追加・変更する場合、この非対称性（`DESTROYED` だけ `velocity_snapshot` が無い）を
 踏まえてフロントエンド側の外挿・補間ロジックに影響しないか確認すること。
 

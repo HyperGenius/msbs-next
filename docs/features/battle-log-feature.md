@@ -66,6 +66,21 @@ NPC エース同士の1vs1（20戦）の実測では、ログ1件あたりの平
 - 制圧値は `round()` した整数、倍率は小数 2 桁。倍率は向きを考えない値で、近づく向きに動くときに掛かる。
 - `SUPPRESSED` と `SUPPRESSION_END` は配信用ログでも `message` を残す（行の選び方の対象外）。
 
+## ステップの記録（Issue #778）
+
+回避ステップ・踏み込み・バックステップ（`battle-engine-feature.md` 42 章）を記録する。`actor_id` は動く機体、`target_id` は相手の機体。
+
+| action_type | 条件 | `details` |
+|---|---|---|
+| `STEP` | 動き出した | `{"step": 種類, "direction": 向き, "open_ratio": 空き率, "distance_m": 動く予定の距離, "duration_sec": かかる時間}`。`EVADE` は消費後の `en` も持つ |
+| `STEP_END` | 着地した、または打ち切られた | `{"step": 種類, "moved_m": 実際に動いた距離, "interrupted": 打ち切られたか}`。`target_id` は無い |
+| `STEP_BLOCKED` | 踏もうとしたが、どの向きも塞がっていた | `{"step": 種類, "direction": 最も空いた向き, "open_ratio": その空き率}` |
+
+- `step` は `EVADE` / `LUNGE` / `BACKSTEP`。`direction` は `LEFT` / `RIGHT` / `BACK_LEFT` / `BACK_RIGHT` / `BACK` / `FORWARD` で、相手を向いた機体から見た向き。
+- `STEP` の `position_snapshot` は動き出す位置、`velocity_snapshot` は一定のステップ速度。この 2 つから、着地までの位置を求められる。
+- 動いている間は MOVE を出さない。撃破されたステップには `STEP_END` が無い。
+- 空き率の分布は `STEP` と `STEP_BLOCKED` を合わせて集計する（`engagement_bench.py` の「空き率」）。
+
 ## 配信用ログ（replay）（Issue #634）
 
 Epic #631 で、プレイヤーに配信するログを描画に必要な項目だけの形式にする。エンジンのログ（`simulator.logs`）は変えず、

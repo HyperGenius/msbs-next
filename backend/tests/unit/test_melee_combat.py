@@ -7,7 +7,7 @@
 - 格闘武器の耐性無視 (_apply_hit_damage_modifiers)
 - 格闘武器の弾薬・EN消費ゼロ (_check_attack_resources / _consume_attack_resources)
 - 格闘コンボシステム (_process_melee_combo)
-- 格闘命中後の再配置 (_process_engage_melee)
+- 斬った後のバックステップ (_process_engage_melee)
 - ファジィ入力変数の追加 (ranged_ammo_ratio / los_blocked / boost_available)
 """
 
@@ -24,12 +24,14 @@ from app.engine.constants import (
     MELEE_CLOSE_ACCURACY_BONUS,
     MELEE_MID_ACCURACY_BONUS,
     MELEE_RANGE,
-    POST_MELEE_DISTANCE,
     RANGED_CLOSE_ACCURACY_PENALTY,
     RANGED_MID_ACCURACY_PENALTY,
+    STEP_DISTANCE,
+    STEP_DURATION_SEC,
 )
 from app.engine.fuzzy_engine import FuzzyEngine
 from app.engine.simulation import BattleSimulator
+from app.engine.step_move import STEP_BACKSTEP
 from app.models.models import MobileSuit, Vector3, Weapon
 
 # ---------------------------------------------------------------------------
@@ -615,58 +617,30 @@ class TestMeleeCombo:
 
 
 # ---------------------------------------------------------------------------
-# 5. 格闘命中後の再配置 (Phase C)
+# 5. 斬った後のバックステップ
 # ---------------------------------------------------------------------------
 
 
 class TestProcessEngageMelee:
-    """_process_engage_melee() の格闘後再配置テスト."""
+    """_process_engage_melee() の斬った後の動きのテスト."""
 
-    def test_post_melee_repositioning(self) -> None:
-        """格闘命中後、攻撃者がターゲットから POST_MELEE_DISTANCE の位置に再配置される."""
+    def test_slash_is_followed_by_backstep(self) -> None:
+        """斬った後、瞬間移動せずにバックステップで離れ始める."""
+        melee_w = _make_melee_weapon()
         player = _make_unit(
-            "P", "PLAYER", "PT", Vector3(x=0, y=0, z=0), weapons=[_make_melee_weapon()]
+            "P", "PLAYER", "PT", Vector3(x=1000, y=0, z=1000), weapons=[melee_w]
         )
-        enemy = _make_unit("E", "ENEMY", "ET", Vector3(x=30, y=0, z=0), hp=10000)
+        enemy = _make_unit("E", "ENEMY", "ET", Vector3(x=1030, y=0, z=1000), hp=10000)
         sim = BattleSimulator(player, [enemy])
 
-        melee_w = _make_melee_weapon()
-        pos_actor = player.position.to_numpy()
+        sim._process_engage_melee(player, enemy, player.position.to_numpy(), melee_w)
 
-        # 命中を確実にする（乱数制御）
-        with patch("random.random", return_value=0.0):
-            sim._process_engage_melee(player, enemy, pos_actor, melee_w)
+        moved = 1000.0 - player.position.x
+        assert moved == pytest.approx(STEP_DISTANCE / STEP_DURATION_SEC * 0.1)
+        assert sim.unit_resources[str(player.id)]["step"].kind == STEP_BACKSTEP
 
-        # 格闘後の位置がターゲットから POST_MELEE_DISTANCE 以内/近く
-        new_pos = player.position.to_numpy()
-        enemy_pos = enemy.position.to_numpy()
-        dist_after = float(np.linalg.norm(new_pos - enemy_pos))
-
-        assert dist_after == pytest.approx(POST_MELEE_DISTANCE, rel=0.01)
-
-    def test_post_melee_velocity_reset(self) -> None:
-        """格闘命中後、速度ベクトルがゼロにリセットされる."""
-        player = _make_unit(
-            "P", "PLAYER", "PT", Vector3(x=0, y=0, z=0), weapons=[_make_melee_weapon()]
-        )
-        enemy = _make_unit("E", "ENEMY", "ET", Vector3(x=30, y=0, z=0), hp=10000)
-        sim = BattleSimulator(player, [enemy])
-
-        # 速度を設定
-        unit_id = str(player.id)
-        sim.unit_resources[unit_id]["velocity_vec"] = np.array([10.0, 0.0, 5.0])
-
-        melee_w = _make_melee_weapon()
-        pos_actor = player.position.to_numpy()
-
-        with patch("random.random", return_value=0.0):
-            sim._process_engage_melee(player, enemy, pos_actor, melee_w)
-
-        velocity = sim.unit_resources[unit_id]["velocity_vec"]
-        assert float(np.linalg.norm(velocity)) == pytest.approx(0.0)
-
-    def test_no_repositioning_while_cooling_down(self) -> None:
-        """再使用待ちで攻撃しなかったときは再配置せず、通常の移動にする."""
+    def test_no_backstep_while_cooling_down(self) -> None:
+        """再使用待ちで攻撃しなかったときはバックステップせず、通常の移動にする."""
         melee_w = _make_melee_weapon()
         player = _make_unit(
             "P", "PLAYER", "PT", Vector3(x=1000, y=0, z=1000), weapons=[melee_w]
@@ -683,10 +657,7 @@ class TestProcessEngageMelee:
 
         sim._process_engage_melee(player, enemy, player.position.to_numpy(), melee_w)
 
-        dist_after = float(
-            np.linalg.norm(player.position.to_numpy() - enemy.position.to_numpy())
-        )
-        assert dist_after != pytest.approx(POST_MELEE_DISTANCE, abs=1.0)
+        assert resources["step"] is None
         assert float(np.linalg.norm(resources["velocity_vec"])) > 0.0
         assert resources["current_action"] == "ENGAGE_MELEE"
         assert enemy.current_hp == 10000

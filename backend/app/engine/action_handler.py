@@ -6,8 +6,9 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from app.engine.battle_utils import is_melee_weapon
-from app.engine.constants import MELEE_BOOST_ARRIVAL_RANGE, POST_MELEE_DISTANCE
+from app.engine.constants import MELEE_BOOST_ARRIVAL_RANGE, MELEE_LUNGE_REACH
 from app.engine.facing import is_unit_backpedaling
+from app.engine.step_move import STEP_LUNGE, StepMotion
 from app.models.models import BattleLog, MobileSuit, Vector3, Weapon
 
 if TYPE_CHECKING:
@@ -28,8 +29,13 @@ class ActionHandlerMixin:
         if self.unit_resources[unit_id].get("status") == "RETREATED":  # type: ignore[attr-defined]
             return
 
+        self._finish_step(actor)  # type: ignore[attr-defined]
+
         if self._is_withdrawing(actor):  # type: ignore[attr-defined]
             self._withdraw_action(actor, dt)
+            return
+
+        if self._continue_melee_maneuver(actor, dt):
             return
 
         # ファジィ推論で決定した行動を取得
@@ -161,7 +167,12 @@ class ActionHandlerMixin:
 
         攻撃中も慣性を継続させるため移動処理を実行する (Issue #365/#366)。
         _process_attack() は actor.position を変更しないため pos_actor/diff_vector は有効。
+        格闘武器が届く近さなら、踏み込み・斬撃・離脱の一続きの動きにする。
         """
+        if isinstance(weapon, Weapon) and self._try_melee_maneuver(
+            actor, target, weapon, distance, dt
+        ):
+            return
         if weapon and isinstance(weapon, Weapon) and distance <= weapon.range:
             self._process_attack(actor, target, distance, pos_actor, weapon)  # type: ignore[attr-defined]
         self._process_movement(  # type: ignore[attr-defined]
@@ -403,11 +414,10 @@ class ActionHandlerMixin:
         weapon: Weapon,
         dt: float = 0.1,
     ) -> None:
-        """格闘攻撃を処理し、攻撃後に再配置を行う (Phase C).
+        """格闘の間合いでの ENGAGE_MELEE を処理する (Phase C).
 
-        攻撃した場合はターゲットから `POST_MELEE_DISTANCE` 離れた位置へ移し、
-        速度をゼロにする。再使用待ちなどで攻撃しなかった場合は通常の移動にする。
-        毎ステップ再配置すると、攻撃していない間も密着したまま止まるため。
+        踏み込み・斬撃・離脱の一続きの動きを始める。再使用待ちなどで始められなければ、
+        通常の攻撃を試し、攻撃もできなければ間合いを取る移動にする。
 
         Args:
             actor: 格闘攻撃するユニット
@@ -419,32 +429,104 @@ class ActionHandlerMixin:
         pos_target = target.position.to_numpy()
         diff_vector = pos_target - pos_actor
         distance = float(np.linalg.norm(diff_vector))
-
-        resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
-        attacked = self._process_attack(actor, target, distance, pos_actor, weapon)  # type: ignore[attr-defined]
-        if not attacked:
-            # ENGAGE_MELEE は間合いを取らず突入するため、ATTACK として間合いを取る。
-            resources["current_action"] = "ATTACK"
-            self._process_movement(  # type: ignore[attr-defined]
-                actor, pos_actor, pos_target, diff_vector, distance, dt, target=target
-            )
-            resources["current_action"] = "ENGAGE_MELEE"
+        if self._try_melee_maneuver(actor, target, weapon, distance, dt):
             return
 
-        # 鍔迫り合いで押し離されている間は、再配置で押し離しを打ち消さない。
-        if target.current_hp > 0 and resources.get("knockback") is None:
-            dir_away_vec = pos_actor - pos_target
-            dir_away_dist = float(np.linalg.norm(dir_away_vec))
-            if dir_away_dist > 1e-6:
-                dir_away = dir_away_vec / dir_away_dist
-            else:
-                dir_away = np.array([1.0, 0.0, 0.0])
+        resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
+        if (
+            self._process_attack(actor, target, distance, pos_actor, weapon)  # type: ignore[attr-defined]
+            and resources.get("step") is None
+        ):
+            return
+        # ENGAGE_MELEE は間合いを取らず突入するため、ATTACK として間合いを取る。
+        resources["current_action"] = "ATTACK"
+        self._process_movement(  # type: ignore[attr-defined]
+            actor, pos_actor, pos_target, diff_vector, distance, dt, target=target
+        )
+        resources["current_action"] = "ENGAGE_MELEE"
 
-            new_pos = pos_target + dir_away * POST_MELEE_DISTANCE
-            new_pos, _ = self._keep_out_of_obstacles(pos_actor, new_pos)  # type: ignore[attr-defined]
-            actor.position = Vector3.from_numpy(new_pos)
+    def _try_melee_maneuver(
+        self,
+        actor: MobileSuit,
+        target: MobileSuit,
+        weapon: Weapon,
+        distance: float,
+        dt: float,
+    ) -> bool:
+        """踏み込み・斬撃・離脱の一続きの動きを始める.
 
+        すでに斬れる近さなら、踏み込まずに斬る。
+        押し離されている間と、別のステップの途中では始めない。
+
+        Returns:
+            始めた場合 True。呼び出し元は、このステップの攻撃と移動をしない。
+        """
+        resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
+        if (
+            not is_melee_weapon(weapon)
+            or distance > min(MELEE_LUNGE_REACH, float(weapon.range))
+            or resources.get("knockback") is not None
+            or resources.get("step") is not None
+        ):
+            return False
+        weapon_state = self._get_or_init_weapon_state(weapon, resources)  # type: ignore[attr-defined]
+        if not self._check_attack_resources(weapon, weapon_state, resources)[0]:  # type: ignore[attr-defined]
+            return False
+        if self._start_lunge(actor, target, weapon.id):  # type: ignore[attr-defined]
+            self._advance_step(actor, dt)  # type: ignore[attr-defined]
+            return True
+        return self._slash_and_backstep(actor, target, weapon, dt)
+
+    def _continue_melee_maneuver(self, actor: MobileSuit, dt: float) -> bool:
+        """踏み込みかバックステップの途中なら続ける. 踏み込み終えたら斬る.
+
+        Returns:
+            続けた場合 True。False なら、呼び出し元は通常の行動をする。
+        """
+        resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
+        step: StepMotion | None = resources.get("step")
+        if step is None or not step.is_committed:
+            return False
+        if self._advance_step(actor, dt):  # type: ignore[attr-defined]
+            return True
+        if step.kind != STEP_LUNGE:
+            return False
+
+        target = self._units_by_id.get(step.opponent_id)  # type: ignore[attr-defined]
+        weapon = next((w for w in actor.weapons if w.id == step.weapon_id), None)
+        if (
+            target is None
+            or weapon is None
+            or target.current_hp <= 0
+            or self.unit_resources[str(target.id)].get("status") == "RETREATED"  # type: ignore[attr-defined]
+        ):
+            return False
+        return self._slash_and_backstep(actor, target, weapon, dt)
+
+    def _slash_and_backstep(
+        self, actor: MobileSuit, target: MobileSuit, weapon: Weapon, dt: float
+    ) -> bool:
+        """斬って、バックステップで離れる. 退路が無ければその場に残る.
+
+        鍔迫り合いになったときは、押し離しに任せる。
+
+        Returns:
+            斬るか、鍔迫り合いになった場合 True。
+        """
+        pos_actor = actor.position.to_numpy()
+        distance = float(np.linalg.norm(target.position.to_numpy() - pos_actor))
+        if distance > weapon.range or not self._process_attack(  # type: ignore[attr-defined]
+            actor, target, distance, pos_actor, weapon
+        ):
+            return False
+        resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
+        if resources.get("knockback") is not None or target.current_hp <= 0:
+            return True
+        if self._start_backstep(actor, target):  # type: ignore[attr-defined]
+            self._advance_step(actor, dt)  # type: ignore[attr-defined]
+        else:
             resources["velocity_vec"] = np.zeros(3)
+        return True
 
     def _log_target_selection(
         self,

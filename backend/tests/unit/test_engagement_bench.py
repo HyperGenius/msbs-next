@@ -117,6 +117,8 @@ def test_summarize_rates() -> None:
             longest_melee_miss_count=3,
             melee_clashes=1,
             disengages=6,
+            step_counts={"EVADE": 4, "LUNGE": 2, "BACKSTEP": 0},
+            evade_open_ratios=[1.0, 1.0, 0.6, 0.2],
         ),
         eb.BattleMetrics(
             seed=2,
@@ -141,6 +143,10 @@ def test_summarize_rates() -> None:
     assert summary["a_win_rate"] == 0.5
     # 4 回 / 2 分 / 2 機。
     assert summary["weapon_switches_per_min"] == 1.0
+    # 4 回・2 回 / 2 分 / 2 機。
+    assert summary["steps_per_min"] == {"EVADE": 1.0, "LUNGE": 0.5, "BACKSTEP": 0.0}
+    assert summary["evade_blocked_rate"] == 0.25
+    assert summary["evade_open_ratio"]["p50"] == 0.8
     # 鍔迫り合い 1 回 / 2 分。格闘 1 回と、鍔迫り合いの格闘 2 回のうち 2 回。
     assert summary["melee_clashes_per_min"] == 0.5
     assert abs(summary["melee_clash_rate"] - 2 / 3) < 1e-9

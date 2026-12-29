@@ -10,6 +10,12 @@ Note:
 import random
 from dataclasses import dataclass, field
 
+from app.engine.constants import (
+    STEP_BASE_CHANCE,
+    STEP_CHANCE_MAX,
+    STEP_CHANCE_PER_REF,
+)
+
 
 @dataclass
 class PilotStats:
@@ -206,3 +212,8 @@ def calculate_weapon_switch_lock_sec(base_lock_sec: float, ref_stat: int = 0) ->
     """
     reduction = min(ref_stat * 0.01, 0.3)
     return base_lock_sec * (1.0 - reduction)
+
+
+def calculate_step_chance(ref_stat: int = 0) -> float:
+    """狙われた機体が回避ステップを踏む確率を 0〜1 で返す. REF が高いほど上がる."""
+    return min(STEP_CHANCE_MAX, STEP_BASE_CHANCE + ref_stat * STEP_CHANCE_PER_REF)

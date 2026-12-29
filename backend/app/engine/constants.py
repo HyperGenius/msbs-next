@@ -374,9 +374,6 @@ EN_SHORTAGE_REASON_CODE: str = "EN_SHORTAGE"  # EN 不足で武器を使えず�
 EN_DEPLETED_REASON_CODE: str = "EN_DEPLETED"  # EN 枯渇でブーストが終了した
 
 # 近接戦闘システム定数 (Phase C)
-# 格闘攻撃後の再配置距離 (m)。格闘の目標交戦距離の下限に合わせる。
-# 敵との最小間隔より内側に置くと、再配置の直後に斥力で弾かれる。
-POST_MELEE_DISTANCE: float = MELEE_ENGAGEMENT_RANGE_MIN
 CLOSE_RANGE: float = 200.0  # 近距離定義 (m)
 DASH_TRIGGER_DISTANCE: float = 800.0  # ブーストダッシュ発動距離しきい値 (m)
 
@@ -627,6 +624,27 @@ MELEE_CLASH_KNOCKBACK_SEC: float = 0.8
 MELEE_CLASH_PUSH_SHARE_MAX: float = 0.7
 # 押す力に掛ける、パイロットの MEL 1 あたりの増分。
 MELEE_CLASH_MEL_WEIGHT: float = 0.05
+
+# 回避ステップ・踏み込み・バックステップの定数。値はすべて暫定で、調整は総合バランス調整で行う。
+STEP_DISTANCE: float = 50.0  # 空きが十分なときに動く距離 (m)
+STEP_DURATION_SEC: float = 0.3  # 動き終えるまでの時間 (s)。短いステップでも変えない
+STEP_EN_COST: float = 20.0  # 回避ステップ 1 回の EN 消費
+STEP_COOLDOWN_SEC: float = 3.0  # 回避ステップの再使用待ち (s)
+# 空き率（動ける距離 ÷ STEP_DISTANCE）がこの値未満の向きへはステップしない。
+STEP_MIN_OPEN_RATIO: float = 0.4
+# ステップで他の機体との間に空ける距離 (m)。
+# ENEMY_MIN_SEPARATION まで近づくと、バトルビューアでモデルが重なって見える。
+STEP_UNIT_GAP: float = 30.0
+# 回避ステップを踏む確率と、REF 1 あたりの増分、その上限。
+STEP_BASE_CHANCE: float = 0.4
+STEP_CHANCE_PER_REF: float = 0.02
+STEP_CHANCE_MAX: float = 0.9
+# 回避ステップを踏んだ機体への命中率に掛ける係数。1.0 は補正なし。
+STEP_HIT_MULTIPLIER: float = 1.0
+# 格闘武器で踏み込みを始める距離 (m)。武器の射程のほうが短ければ、射程に従う。
+MELEE_LUNGE_REACH: float = 150.0
+# 詰める距離がこれより短ければ、踏み込まずにその場で斬る (m)。
+MELEE_LUNGE_MIN_DISTANCE: float = 10.0
 
 # 逃走度の定数。値はすべて暫定で、調整は総合バランス調整で行う。
 # 弾薬があり、この時間 (s) 以内に EN が足りる武器があれば、攻撃手段があるとみなす。

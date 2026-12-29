@@ -50,6 +50,7 @@ from app.engine.constants import (
     get_weapon_slot_role_for_weapon,
 )
 from app.engine.engagement import record_attack
+from app.engine.step_move import step_hit_multiplier
 from app.models.models import (
     DEFAULT_AIM_DISTRIBUTION,
     BattleLog,
@@ -586,10 +587,13 @@ class CombatMixin:
         if self._try_melee_clash(actor, target, weapon, distance):  # type: ignore[attr-defined]
             return True
 
+        step_plan = self._plan_evasive_step(target, actor)  # type: ignore[attr-defined]
+
         # 命中率計算
         hit_chance, distance_from_optimal, attack_sector = self._calculate_hit_chance(
             actor, target, weapon, distance
         )
+        hit_chance *= step_hit_multiplier(step_plan)
 
         # スキルボーナスを個別に計算（スキル発動判定のため）
         skill_bonus = self._skill_hit_bonus(actor, target)
@@ -666,6 +670,7 @@ class CombatMixin:
         self._record_attack_exchange(
             actor, target, hp_before - max(0, target.current_hp)
         )
+        self._start_evasive_step(target, actor, step_plan)  # type: ignore[attr-defined]
         return True
 
     def _skill_hit_bonus(self, actor: MobileSuit, target: MobileSuit) -> float:
