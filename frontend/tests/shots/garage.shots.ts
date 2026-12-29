@@ -66,5 +66,15 @@ defineShots({
         await waitUntilVisible(page, page.getByAltText("Hyper Bazookaのシルエット"));
       },
     },
+    {
+      ...MODAL,
+      id: "upgrade",
+      title: "STATUS タブ（強化を選んだ）",
+      prepare: async (page) => {
+        await page.getByText("Gundam", { exact: true }).first().click();
+        await waitUntilVisible(page, page.getByAltText("Gundamのシルエット"));
+        await page.getByRole("button", { name: /ステップを1増やす/ }).first().click();
+      },
+    },
   ],
 });
