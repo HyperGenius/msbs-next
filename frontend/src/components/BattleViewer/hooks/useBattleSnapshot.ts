@@ -24,6 +24,11 @@ function lerpAngle(from: number, to: number, t: number): number {
     return from + diff * t;
 }
 
+/** 高さの差を除いた距離を返す。 */
+function horizontalDistance(a: { x: number; z: number }, b: { x: number; z: number }): number {
+    return Math.hypot(b.x - a.x, b.z - a.z);
+}
+
 export interface UnitSnapshot {
     pos: { x: number; y: number; z: number };
     hp: number;
@@ -36,6 +41,12 @@ export interface UnitSnapshot {
     targetId?: string;
     /** 射撃の制圧を受けている（SUPPRESSED〜SUPPRESSION_END の間）とき true */
     isSuppressed: boolean;
+    /** ブーストダッシュ中のとき true */
+    isBoosting: boolean;
+    /** 今の速度（m/s）。直近の記録が古いときは、止まっているとみなして undefined */
+    velocity?: { x: number; y: number; z: number };
+    /** 戦闘開始から移動した距離（m）。歩行の足の運びを、進んだ距離に合わせるのに使う */
+    travelledM: number;
 }
 
 /**
@@ -67,6 +78,8 @@ interface SnapshotCacheEntry {
     lastVelocity?: { x: number; y: number; z: number };
     lastVelocityPos?: { x: number; y: number; z: number };
     lastVelocityTs?: number;
+    /** 直近の position_snapshot までに移動した距離（m） */
+    travelledM: number;
     /** 直近（currentTimestamp以下）の自ユニットのATTACK発生時刻。クールダウン判定用（未攻撃時は -Infinity） */
     lastAttackTimestamp: number;
 }
@@ -91,6 +104,7 @@ function createInitialEntry(initialMs: MobileSuit, logs: BattleLog[]): SnapshotC
         enRecord: null,
         isBoosting: false,
         isSuppressed: false,
+        travelledM: 0,
         ammo,
         // 未攻撃時に 0 を使うと、戦闘開始直後（currentTimestamp が小さい）でも
         // 「直近0秒に攻撃した」とみなされクールダウン警告が誤表示されるため、
@@ -147,6 +161,7 @@ export function getBattleSnapshot(
 
         // 位置更新
         if (log.actor_id === targetId && log.position_snapshot) {
+            entry.travelledM += horizontalDistance(entry.pos, log.position_snapshot);
             entry.pos = log.position_snapshot;
         }
 
@@ -235,8 +250,10 @@ export function getBattleSnapshot(
     // 無限に外挿されて実際の位置から大きくズレるのを防ぐ。この場合 pos は上のループで
     // 設定済みの最後の position_snapshot のままになる）
     let pos = entry.pos;
+    let velocity: UnitSnapshot["velocity"];
     if (entry.lastVelocity && entry.lastVelocityTs !== undefined && entry.lastVelocityPos !== undefined) {
         const dt = currentTimestamp - entry.lastVelocityTs;
+        if (dt <= MAX_VELOCITY_EXTRAPOLATION_SECONDS) velocity = entry.lastVelocity;
         if (dt > 0 && dt <= MAX_VELOCITY_EXTRAPOLATION_SECONDS) {
             pos = {
                 x: entry.lastVelocityPos.x + entry.lastVelocity.x * dt,
@@ -276,6 +293,9 @@ export function getBattleSnapshot(
         heading,
         targetId: entry.unitTargetId,
         isSuppressed: entry.isSuppressed,
+        isBoosting: entry.isBoosting,
+        velocity,
+        travelledM: entry.travelledM + horizontalDistance(entry.pos, pos),
     };
 }
 

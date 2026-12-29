@@ -4,6 +4,7 @@ import * as THREE from "three";
 import type { MobileSuit, PartName, Weapon } from "@/types/battle";
 import { GEAR, resolveWeaponGear, type GearId } from "./gear";
 import { getJoints } from "./joints";
+import { applyArmPose, type Pose } from "./pose";
 import type { GearModel, MobileSuitModel, Vec3 } from "./types";
 
 /** 機体に取り付けた武器または盾 1 個。 */
@@ -22,7 +23,7 @@ export interface MountedGear {
 type LoadoutSource = Pick<MobileSuit, "missing_parts"> & { weapons?: readonly Weapon[] };
 
 const RIGHT_HAND_SLOT = 0;
-const LEFT_HAND_SLOT = 1;
+export const LEFT_HAND_SLOT = 1;
 // 背中の武器は X 字に交差させる。3 本目からは隠れて見えないので出さない。
 const BACK_TILTS_DEG = [35, -35];
 
@@ -99,6 +100,12 @@ export function buildLoadout(model: MobileSuitModel, unit: LoadoutSource): Mount
     return mounted.filter((gear) => gear !== null).filter((gear) => !unit.missing_parts?.includes(gear.part));
 }
 
+/** 武器を ID、武器名の順に探し、スロットの番号を返す。無ければ -1。 */
+export function findWeaponSlot(weapons: readonly Weapon[], weapon: { id?: string; name?: string }): number {
+    const slotById = weapons.findIndex(({ id }) => id === weapon.id);
+    return slotById >= 0 ? slotById : weapons.findIndex(({ name }) => name === weapon.name);
+}
+
 /**
  * 射線の始点を、機体の足元からのずれで返す。単位は機体の高さで、向きはシーンの軸に合わせる。
  *
@@ -109,16 +116,15 @@ export function getMuzzleOffset(
     unit: LoadoutSource,
     weapon: { id?: string; name?: string },
     headingDeg = 0,
+    pose?: Pose,
 ): { x: number; y: number; z: number } | undefined {
-    const weapons = unit.weapons ?? [];
-    const slotById = weapons.findIndex(({ id }) => id === weapon.id);
-    const slot = slotById >= 0 ? slotById : weapons.findIndex(({ name }) => name === weapon.name);
+    const slot = findWeaponSlot(unit.weapons ?? [], weapon);
     const mounted = buildLoadout(model, unit).find((gear) => gear.slot === slot && gear.part !== "TORSO");
     const muzzle = mounted && (GEAR[mounted.gearId] as GearModel).muzzle;
     if (!mounted || !muzzle) return undefined;
 
-    const { x, y, z } = new THREE.Vector3(...muzzle)
-        .applyMatrix4(mounted.matrix)
-        .applyAxisAngle(new THREE.Vector3(0, 1, 0), -THREE.MathUtils.degToRad(headingDeg));
+    const point = new THREE.Vector3(...muzzle).applyMatrix4(mounted.matrix);
+    if (pose) applyArmPose(model, pose, mounted.part === "LEFT_ARM" ? "LEFT_ARM" : "RIGHT_ARM", point);
+    const { x, y, z } = point.applyAxisAngle(new THREE.Vector3(0, 1, 0), -THREE.MathUtils.degToRad(headingDeg));
     return { x, y, z };
 }

@@ -6,12 +6,15 @@ import type { PartName } from "@/types/battle";
 import { GEAR } from "./gear";
 import { getPartPivot } from "./joints";
 import type { MountedGear } from "./loadout";
+import { PART_ROTATION_ORDER } from "./pose";
 import type { MobileSuitModel, ShapePart } from "./types";
 
 const CYLINDER_SEGMENTS = 8;
 
 // 骨の並び順。頂点の skinIndex はこの順番を指す。
 const PART_NAMES: readonly PartName[] = ["HEAD", "TORSO", "RIGHT_ARM", "LEFT_ARM", "RIGHT_LEG", "LEFT_LEG"];
+
+const TORSO_CHILDREN: readonly PartName[] = ["HEAD", "RIGHT_ARM", "LEFT_ARM"];
 
 /** パーツ 1 個のジオメトリを、組み立て先の座標に置いて返す。 */
 export function buildPartGeometry(part: ShapePart): THREE.BufferGeometry {
@@ -91,15 +94,28 @@ export function getModelGeometry(model: MobileSuitModel, gear: readonly MountedG
 /**
  * 部位の骨を持つ骨格を作る。骨は部位の名前を `name` に持ち、付け根に置く。
  *
+ * 頭と腕は胴の子で、胴を傾けると付いてくる。脚は胴と別に回る。
  * 姿勢は機体ごとに違うため、共有せず 1 機に 1 つ作る。
  */
 export function createModelSkeleton(model: MobileSuitModel): THREE.Skeleton {
     const bones = PART_NAMES.map((part) => {
         const bone = new THREE.Bone();
         bone.name = part;
+        bone.rotation.order = PART_ROTATION_ORDER;
         bone.position.set(...getPartPivot(model, part));
         return bone;
     });
     const inverses = bones.map(({ position }) => new THREE.Matrix4().makeTranslation(position.clone().negate()));
+    const torso = bones[PART_NAMES.indexOf("TORSO")];
+    for (const part of TORSO_CHILDREN) {
+        const bone = bones[PART_NAMES.indexOf(part)];
+        bone.position.sub(torso.position);
+        torso.add(bone);
+    }
     return new THREE.Skeleton(bones, inverses);
+}
+
+/** mesh の直下に置く骨を返す。胴の子の骨まで直下に置くと、胴に付いてこなくなる。 */
+export function getRootBones(skeleton: THREE.Skeleton): THREE.Bone[] {
+    return skeleton.bones.filter(({ name }) => !TORSO_CHILDREN.includes(name as PartName));
 }

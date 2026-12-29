@@ -26,6 +26,9 @@ import { useAttackEffectQueue } from "../hooks/useAttackEffectQueue";
 import { Obstacle, RetreatPointView, Vector3 } from "@/types/battle";
 import { resolveMobileSuitModel } from "../models";
 import { getMuzzleOffset } from "../models/loadout";
+import { computePose } from "../models/pose";
+import { getUnitMotion, type UnitAction } from "../utils/unitMotion";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { getEnvironmentColor } from "../utils";
 import { BODY_HEIGHT_RATIO } from "../utils/modelScale";
 
@@ -132,6 +135,11 @@ interface UnitState {
     targetId?: string;
     /** 射撃の制圧を受けているとき true */
     isSuppressed?: boolean;
+    isBoosting: boolean;
+    /** 今の速度（m/s）。止まっているときは undefined */
+    velocity?: Vector3;
+    /** 戦闘開始から移動した距離（m） */
+    travelledM: number;
 }
 
 /** LOS 計算結果（1本の視線ライン分） */
@@ -159,6 +167,8 @@ interface BattleSceneProps {
     losResults?: LosResult[];
     /** 現在タイムスタンプで攻撃アクション中のユニット ID セット（射撃反動アニメーション用）*/
     attackingUnitIds?: Set<string>;
+    /** ユニット ID → 攻撃と被弾の時刻（機体の姿勢用） */
+    unitActions: ReadonlyMap<string, readonly UnitAction[]>;
     /** 現在の再生タイムスタンプ（攻撃演出のスポーン検出用） */
     currentTimestamp: number;
     /** 自機が仕切り直した時刻。現在時刻に自機の DISENGAGE が無いときは null。 */
@@ -269,6 +279,7 @@ export function BattleScene({
     mapBounds,
     losResults,
     attackingUnitIds,
+    unitActions,
     currentTimestamp,
     playerDisengagedAt,
     recenterToken,
@@ -309,17 +320,32 @@ export function BattleScene({
         return map;
     }, [player.id, playerState.pos, enemyStates]);
 
+    const isReducedMotion = usePrefersReducedMotion();
+    const poseOf = (unit: MobileSuit, state: UnitState) =>
+        computePose(
+            getUnitMotion({
+                state,
+                model: resolveMobileSuitModel(unit),
+                missingParts: unit.missing_parts,
+                environment,
+                actions: unitActions.get(String(unit.id)),
+                currentTimestamp,
+            }),
+            isReducedMotion,
+        );
+
     const muzzleOffsetOf = (attack: AttackEvent) => {
         const isPlayer = attack.attackerId === String(player.id);
         const attacker = enemyStates.find(({ enemy }) => String(enemy.id) === attack.attackerId);
         const unit = isPlayer ? player : attacker?.enemy;
-        const heading = isPlayer ? playerState.heading : attacker?.state.heading;
-        if (!unit) return undefined;
+        const state = isPlayer ? playerState : attacker?.state;
+        if (!unit || !state) return undefined;
         return getMuzzleOffset(
             resolveMobileSuitModel(unit),
             unit,
             { id: attack.weaponId, name: attack.weaponName },
-            heading,
+            state.heading,
+            poseOf(unit, state),
         );
     };
 
@@ -426,6 +452,9 @@ export function BattleScene({
                     showSensorRange={true}
                     warnings={playerState.warnings}
                     heading={playerState.heading}
+                    pose={poseOf(player, playerState)}
+                    isBoosting={playerState.isBoosting}
+                    isReducedMotion={isReducedMotion}
                     isAttacking={attackingUnitIds?.has(String(player.id))}
                     isFlashing={criticalTargetIds.has(String(player.id))}
                     isSuppressed={playerState.isSuppressed}
@@ -449,6 +478,9 @@ export function BattleScene({
                     weapons={enemy.weapons}
                     missingParts={enemy.missing_parts}
                     heading={state.heading}
+                    pose={poseOf(enemy, state)}
+                    isBoosting={state.isBoosting}
+                    isReducedMotion={isReducedMotion}
                     sensorRange={enemy.sensor_range}
                     showSensorRange={false}
                     warnings={state.warnings}

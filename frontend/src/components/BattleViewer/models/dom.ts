@@ -52,6 +52,7 @@ const DOM_PARTS: readonly ModelPart[] = [
 /** ドム。裾の広い脚、太い胴と腰で見分ける。 */
 export const DOM_MODEL: MobileSuitModel = {
     parts: DOM_PARTS,
+    isHover: true,
     joints: { neck: [0, 0.79, 0], shoulder: [0, 0.74, 0.25], hip: [0, 0.44, 0.13] },
     mounts: { leftHand: [0.04, 0.37, -0.25], back: [-0.26, 0.72, 0] },
 };
