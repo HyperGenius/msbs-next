@@ -423,7 +423,7 @@ class ActionHandlerMixin:
         resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
         attacked = self._process_attack(actor, target, distance, pos_actor, weapon)  # type: ignore[attr-defined]
         if not attacked:
-            # ENGAGE_MELEE にはターゲットへの力が無いため、ATTACK として間合いを取る。
+            # ENGAGE_MELEE は間合いを取らず突入するため、ATTACK として間合いを取る。
             resources["current_action"] = "ATTACK"
             self._process_movement(  # type: ignore[attr-defined]
                 actor, pos_actor, pos_target, diff_vector, distance, dt, target=target

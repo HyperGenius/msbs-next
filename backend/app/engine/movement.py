@@ -15,6 +15,7 @@ from app.engine.constants import (
     ATTACK_TARGET_ATTRACTION_COEFF,
     BOUNDARY_MARGIN,
     CLOSEST_ENEMY_ATTRACTION_COEFF,
+    DASH_TARGET_ATTRACTION_COEFF,
     DEFAULT_BOOST_COOLDOWN,
     DEFAULT_BOOST_EN_COST,
     DEFAULT_BOOST_MAX_DURATION,
@@ -326,6 +327,22 @@ class MovementMixin:
         if dist <= 0:
             return np.zeros(3)
         return ATTACK_TARGET_ATTRACTION_COEFF * vec / dist
+
+    @staticmethod
+    def _dash_target_attraction(
+        pos_unit: np.ndarray, target: MobileSuit | None
+    ) -> np.ndarray:
+        """突入するターゲットへの引力を返す（BOOST_DASH・ENGAGE_MELEE 行動時）.
+
+        間合いのばねは使わない。射撃の間合いで押し戻されると、突入できないため。
+        """
+        if target is None:
+            return np.zeros(3)
+        vec = target.position.to_numpy() - pos_unit
+        dist = float(np.linalg.norm(vec))
+        if dist <= 0:
+            return np.zeros(3)
+        return DASH_TARGET_ATTRACTION_COEFF * vec / dist
 
     def _closest_enemy_attraction(
         self,
@@ -704,6 +721,10 @@ class MovementMixin:
                 unit, pos_unit, target, engagement
             )
 
+        # 1b. BOOST_DASH・ENGAGE_MELEE: ターゲットへの突入
+        if current_action in ("BOOST_DASH", "ENGAGE_MELEE"):
+            total_force += self._dash_target_attraction(pos_unit, target)
+
         # 2. MOVE 行動時の最近敵への引力（RETREAT 時は撤退ポイントへ向かうため除外）
         # ATTACK でもターゲットを見失った（索敵が外れた）ときは同じ引力で探しに行く。
         if current_action == "MOVE" or (current_action == "ATTACK" and target is None):
@@ -834,7 +855,7 @@ class MovementMixin:
         )
 
         # 1. 旋回制限
-        max_rotation = actor.max_turn_rate * dt
+        max_rotation = actor.max_turn_rate * actor.turning_bonus * dt
         if resources.get("current_action") == "DISENGAGE":
             pilot = self.unit_pilot_stats.get(unit_id, PilotStats())  # type: ignore[attr-defined]
             max_rotation *= disengage_turn_multiplier(pilot)
@@ -865,7 +886,8 @@ class MovementMixin:
         # 上限を超えた分は減速度で落とす。向きを変えた瞬間に止まらないようにするため。
         if current_speed < effective_max_speed:
             new_speed = min(
-                current_speed + actor.acceleration * dt, effective_max_speed
+                current_speed + actor.acceleration * actor.acceleration_bonus * dt,
+                effective_max_speed,
             )
         else:
             new_speed = max(current_speed - actor.deceleration * dt, 0.0)

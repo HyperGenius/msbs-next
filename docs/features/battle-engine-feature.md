@@ -182,6 +182,7 @@ MSの機動戦をリアルに再現するため、各ユニットは以下の物
   - 通常MS（`max_turn_rate = 360 deg/s`、`dt = 0.1s`）→ 1ステップ最大 36° 旋回（180° 旋回は約0.5s）
   - MA・大型MS（`max_turn_rate = 30 deg/s`）→ 1ステップ最大 3° 旋回（180° 旋回に約6s必要）
 - **加速制限:** 現在速度は `acceleration × dt` ずつしか増加できない。
+- **機体の補正:** 機体強化でも上がる `acceleration_bonus` を `acceleration` に、`turning_bonus` を `max_turn_rate` に掛ける（基準値 1.0）。減速度・最高速度・胴体の旋回速度（`body_turn_rate`）には掛けない。
 
 **向きによる最高速度の割引（後退の減速、`backend/app/engine/facing.py`）**
 
@@ -239,6 +240,7 @@ MSの機動戦をリアルに再現するため、各ユニットは以下の物
 | ソース | 種別 | 係数（絶対値）| 条件 |
 |--------|------|------|------|
 | 攻撃対象の敵 | 間合いのばね（2.3.4 参照） | `2.0`（`ATTACK_TARGET_ATTRACTION_COEFF`） | `current_action == "ATTACK"` かつターゲット選択済み |
+| 突入するターゲット | 強引力（間合いのばねは使わない） | `3.0`（`DASH_TARGET_ATTRACTION_COEFF`） | `current_action` が `BOOST_DASH` / `ENGAGE_MELEE` かつターゲット選択済み |
 | MOVE 行動時の最近敵 | 引力。索敵済みかつ射程内なら間合いのばね | `1.5`（`CLOSEST_ENEMY_ATTRACTION_COEFF`） | `current_action == "MOVE"` |
 | 攻撃範囲外の高脅威敵 | 斥力（away_vec 方向に加算） | `1.5` | 脅威スコア（攻撃力/自機最大HP）> `HIGH_THREAT_THRESHOLD(0.5)` かつ射程外 |
 | 敵ユニット（最小間隔） | 強い斥力（2.3.4 参照） | 最大 `10.0`（`ENEMY_SEPARATION_COEFF`） | 距離 < `ENEMY_MIN_SEPARATION(10m)` |
@@ -1482,6 +1484,7 @@ if current_action == "ATTACK" and target is not None:
 | ソース | 種別 | 係数 | 条件 |
 |--------|------|------|------|
 | 攻撃対象の敵 | 間合いのばね | `2.0` | `ATTACK` かつターゲット選択済み（2.3.4 参照） |
+| 突入するターゲット | 強引力 | `3.0` | `BOOST_DASH` / `ENGAGE_MELEE` かつターゲット選択済み |
 | MOVE 行動時の最近敵 | 引力（索敵済み・射程内なら間合いのばね） | `1.5` | `MOVE` |
 | 攻撃範囲外の高脅威敵 | 斥力 | `1.5` | 脅威スコア > `0.5` かつ射程外 |
 | 敵ユニット（最小間隔） | 強い斥力 | 最大 `10.0` | 距離 < `ENEMY_MIN_SEPARATION(10m)` |

@@ -539,7 +539,7 @@ LOS チェック成功 → 従来の命中判定へ
 1. 中階層で ENGAGE_MELEE が出力
 2. ターゲットまでの距離 > MELEE_BOOST_ARRIVAL_RANGE（MELEE_RANGE × 2）→ BOOST_DASH を実行
 3. is_boosting = True、boost_elapsed = 0.0 にセット
-4. ポテンシャルフィールドでターゲット方向への強引力（+3.0）を適用
+4. ポテンシャルフィールドでターゲット方向への強引力（+3.0、`DASH_TARGET_ATTRACTION_COEFF`）を適用
 5. 毎ステップ「3.6 ブーストキャンセル判定」を実行
    → 停止予想位置から遠距離射撃可能 → ブーストキャンセル、ATTACK（遠距離）へ遷移
 6. ターゲットが MELEE_BOOST_ARRIVAL_RANGE 内に入った → BOOST_DASH 終了

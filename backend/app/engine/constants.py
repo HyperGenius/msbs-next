@@ -238,6 +238,7 @@ STRAFE_MIN_RANGE_RATIO: float = (
 # 交戦距離（間合い）制御定数。値はすべて暫定で、調整は総合バランス調整で行う。
 ATTACK_TARGET_ATTRACTION_COEFF: float = 2.0  # ATTACK 中のターゲット引力係数
 CLOSEST_ENEMY_ATTRACTION_COEFF: float = 1.5  # MOVE 中の最寄りの敵への引力係数
+DASH_TARGET_ATTRACTION_COEFF: float = 3.0  # 突入中のターゲット引力係数
 # 目標交戦距離に対する許容幅の割合（0.2 = ±20%）。
 ENGAGEMENT_RANGE_TOLERANCE_RATIO: float = 0.2
 # 許容幅の端での力の大きさ（引力係数に対する割合）。

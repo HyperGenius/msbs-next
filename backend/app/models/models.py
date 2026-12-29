@@ -223,10 +223,10 @@ class MobileSuit(SQLModel, table=True):
     accuracy_bonus: float = Field(default=0.0, description="命中補正 (基準値: 0.0)")
     evasion_bonus: float = Field(default=0.0, description="回避補正 (基準値: 0.0)")
     acceleration_bonus: float = Field(
-        default=1.0, description="加速補正 (基準値: 1.0, 将来の慣性移動用)"
+        default=1.0, description="加速補正 (基準値: 1.0, 加速度に掛ける)"
     )
     turning_bonus: float = Field(
-        default=1.0, description="旋回補正 (基準値: 1.0, 将来の向き・旋回速度用)"
+        default=1.0, description="旋回補正 (基準値: 1.0, 移動の旋回速度に掛ける)"
     )
     weapon_power_bonus: int = Field(
         default=0,
