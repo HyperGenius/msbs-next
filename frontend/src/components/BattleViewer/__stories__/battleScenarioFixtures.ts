@@ -43,14 +43,17 @@ function velocityAt(keyframes: Keyframe[], t: number): Vector3 {
     return { x: (p1.x - p0.x) / dt, y: (p1.y - p0.y) / dt, z: (p1.z - p0.z) / dt };
 }
 
-/** 生存中の各時刻について、キーフレーム上の位置と速度を持つ MOVE ログを作る。 */
-function moveLogs(unit: MobileSuit, keyframes: Keyframe[], until: number): BattleLog[] {
+/**
+ * 生存中の各時刻について、キーフレーム上の位置と速度を持つ MOVE ログを作る。
+ * `facingDeg` を省くと、移動方向を向く。
+ */
+function moveLogs(unit: MobileSuit, keyframes: Keyframe[], until: number, facingDeg?: number): BattleLog[] {
     const logs: BattleLog[] = [];
     for (let i = 0; i * MOVE_LOG_INTERVAL_S <= until + 1e-9; i++) {
         const t = Math.round(i * MOVE_LOG_INTERVAL_S * 10) / 10;
         const velocity = velocityAt(keyframes, t);
         const isMoving = velocity.x !== 0 || velocity.z !== 0;
-        const heading = isMoving ? (Math.atan2(velocity.z, velocity.x) * 180) / Math.PI : undefined;
+        const heading = facingDeg ?? (isMoving ? (Math.atan2(velocity.z, velocity.x) * 180) / Math.PI : undefined);
         logs.push(moveLog(t, unit, positionAt(keyframes, t), velocity, heading));
     }
     return logs;
@@ -364,6 +367,41 @@ export function buildSkirmishObstacles(): Obstacle[] {
         obstacle("story-grove-5", 2100, 2800, 120),
         obstacle("story-grove-6", 2950, 2350, 140),
     ];
+}
+
+/**
+ * 機体の動きを並べて見比べるバトル。全機が +X を向き、手前から順に
+ * 射撃・歩行・後退・ブースト・ホバー・格闘と被弾を続ける。
+ */
+export function buildMotionScenario(): BattleScenario {
+    const durationS = 8;
+    const { BEAM_RIFLE, BEAM_SABER, MACHINE_GUN, HEAT_HAWK, SPRAY_GUN, GIANT_BAZOOKA } = WEAPONS;
+    const unit = (id: string, name: string, x: number, z: number, speed: number, weapons: Weapon[]) => {
+        const start: Vector3 = { x, y: 0, z };
+        const path: Keyframe[] = [[0, start], [durationS, { ...start, x: x + speed * durationS }]];
+        const isPlayer = id === PLAYER_ID;
+        const ms = makeMobileSuit({ id, name, side: isPlayer ? "PLAYER" : "ENEMY", position: start, weapons, is_npc: !isPlayer });
+        return { ms, path, at: (t: number) => positionAt(path, t) };
+    };
+    const shooter = unit(PLAYER_ID, "ガンダム", 2500, 2500, 0, [BEAM_RIFLE, BEAM_SABER]);
+    const walker = unit("story-walk", "RGM-79 GM", 2550, 2200, 40, [SPRAY_GUN]);
+    const backpedaler = unit("story-back", "ザクII (NPC)", 2875, 2350, -30, [MACHINE_GUN]);
+    const booster = unit("story-boost", "ゲルググ (NPC)", 2000, 2700, 120, [BEAM_RIFLE]);
+    const hoverer = unit("story-hover", "ドム (NPC)", 2150, 2400, 60, [GIANT_BAZOOKA]);
+    const slasher = unit("story-melee", "グフ (NPC)", 2700, 2600, 0, [HEAT_HAWK, MACHINE_GUN]);
+    const victim = unit("story-hit", "ザクII (NPC)", 2780, 2600, 0, [MACHINE_GUN]);
+    const others = [walker, backpedaler, booster, hoverer, slasher, victim];
+
+    const logs = [shooter, ...others].flatMap(({ ms, path }) => moveLogs(ms, path, durationS, 0));
+    others.forEach(({ ms }) => logs.push(detectionLog(0, shooter.ms, ms, shooter.at(0))));
+    logs.push(boostStartLog(1, booster.ms, booster.at(1), 900), boostEndLog(6, booster.ms, booster.at(6), 300));
+    for (let t = 1; t < durationS; t += 1.5) {
+        logs.push(
+            missLog({ timestamp: t, actor: shooter.ms, target: victim.ms, actorPos: shooter.at(t), weapon: BEAM_RIFLE }),
+            attackHitLog({ timestamp: t, actor: slasher.ms, target: victim.ms, actorPos: slasher.at(t), weapon: HEAT_HAWK, damage: 50 }),
+        );
+    }
+    return { logs: logs.sort((a, b) => a.timestamp - b.timestamp), player: shooter.ms, enemies: others.map(({ ms }) => ms) };
 }
 
 /** 50 機のバトルに出す機体。名前は backend の機体マスターと、自動生成の NPC の名前に合わせる。 */

@@ -1309,7 +1309,8 @@ BattleDetailModal
 
 - 骨の名前は `PartName`。`MobileSuitModelMesh` の子から `getObjectByName("RIGHT_ARM")` のように取り出せる
 - 付け根の位置は、機体の `joints`（首・肩・股）で決める。省略すると既定の位置になる。肩と股は右側の値を書き、左側は左右反転して使う
-- 骨どうしに親子関係はない。胴を回しても、頭と腕は付いてこない
+- 頭と腕の骨は、胴の骨の子である。胴を傾けると付いてくる。脚は胴と別に回る
+- 骨を mesh に足すときは `getRootBones()` を使う。全部の骨を直下に足すと、親子関係が壊れる
 - 手に持つ武器・盾・肩のトゲは腕、背中の武器・腰まわりは胴と一緒に動く
 
 50 機の再生の速さ（本番ビルドの Storybook、M1 Mac の Chromium、フレーム上限なし、各 4 回）:
@@ -1383,15 +1384,50 @@ BattleDetailModal
 | 武器 ID・`master_weapon_id` で形を選ぶ | 自動生成の NPC の武器では分からない。武器名なら、過去のバトルでも選べる |
 | 盾を `Weapon` として登録する | 盾には威力や射程が無い。耐久や専用の枠を決めてから、装備データを作る |
 
-### 姿勢と動きを付けるとき（Issue #765）
+### 姿勢と動き（Issue #765）
 
-今の作りには、姿勢が 1 つに固定されている前提がある。動かすときは次を見直す。
+ログから、その時刻の姿勢を毎回計算する。経過を部品の中に持たないので、シークや巻き戻しをしても同じ姿勢になる。
+古いログに無い項目は、待機または前進として扱う。バックエンドは変更していない。
 
-- **銃口の位置。** `getMuzzleOffset()` は、骨を動かさない姿勢で計算する。腕を動かすと、射線の始点が銃口からずれる
-- **進む向き。** `heading` は胴体の向きなので、歩行・後退・横移動は `velocity_snapshot` と比べて決める
-- **部位の追従。** 骨に親子関係が無いため、胴を傾けると頭・腕・手の武器が離れる。親子にするか、まとめて動かす
-- **肘と膝。** 骨は 6 本だけで、肘と膝は曲がらない。曲げるなら、パーツの割り当てを分ける
-- **持ち替え。** エンジンは `WEAPON_SWITCH_START` のログを出す。ビューアはまだ使っておらず、両手の武器を常に見せている
+1. `getBattleSnapshot()` が、速度・ブースト中か・移動した距離を返す
+2. `collectUnitActions()`（`utils/unitMotion.ts`）が、機体ごとの攻撃と被弾の時刻をログから集める
+3. `getUnitMotion()` が、移動のしかたと、今の姿勢に影響する攻撃・被弾を決める
+4. `computePose()`（`models/pose.ts`）が、部位の角度と高さを決める
+5. `MobileSuitMesh` が、毎フレーム骨を目標の角度へ近づける。再生時刻は 0.1 秒ごとに進むため、間をつなぐ
+
+**移動。** `heading`（胴体の向き）と `velocity_snapshot` の差から、前進・横移動・後退を分ける。
+
+| 動き | 使うとき | 姿勢 |
+|---|---|---|
+| 待機 | 速さが 5 m/s 未満 | 直立 |
+| 歩行 | 地上・コロニー・森林 | 脚を交互に振る。80m 進むごとに 1 周する。後退では上体を起こす |
+| 浮遊 | 宇宙・水中 | 前へ傾き、脚を後ろへ流す |
+| ホバー | 地上で `isHover` の機体（ドム）と、脚を失った機体 | 浮遊より浅い傾き |
+| ブースト | `BOOST_START`〜`BOOST_END` | 深く傾き、背中から噴射を出す（`scene/BoostFlame.tsx`） |
+
+**攻撃と被弾。** 移動の姿勢に重ねる。武器の形が剣・斧・鞭なら格闘、それ以外は射撃にする。
+
+| 動き | 姿勢 | 範囲（攻撃の時刻から） |
+|---|---|---|
+| 射撃 | 武器を持つ側を前へ出して構え、撃った後に跳ね上がる | -0.3〜0.9 秒 |
+| 格闘・鍔迫り合い | 振りかぶって振り下ろす | -0.4〜0.7 秒 |
+| 被弾 | 上体がのけぞる | 0〜0.9 秒 |
+
+- `prefers-reduced-motion` では、足踏み・振りかぶり・のけぞり・揺れ・反動を止める。傾きと構えは残す
+- 小さい表示でも動きは省かない
+- 射線は、構えた姿勢の銃口から出す。`getMuzzleOffset()` に姿勢を渡す。骨の親子関係を変えたら `applyArmPose()` も直す
+- 肘と膝は曲がらない。28〜44px ではほとんど見えないため、骨は 6 本のままにした
+- 武器の持ち替え（`WEAPON_SWITCH_START`）には、まだ動きが無い。両手の武器を常に見せている
+
+動きは Storybook の `BattleViewer/Scenario/Motions` で確かめる。`environment` を変えると、歩行と浮遊が切り替わる。
+
+50 機の再生の速さ（本番ビルドの `Crowd`、フレーム上限なし、各 4 回）は、動きを付ける前と差がほぼ無い。
+上の表とは測った環境が違うため、値を比べない。`Crowd` にはブーストと攻撃が無いので、噴射の描画（1 機につき 1 回増える）は含まない。
+
+| | PC 幅 | スマートフォン幅・CPU を 1/4 に制限 |
+|---|---|---|
+| 付ける前 | 2971〜3669 fps | 1007〜1160 fps |
+| 付けた後 | 3040〜3209 fps | 1073〜1087 fps |
 
 Storybook のシナリオは `heading` を移動方向から作るため、横の相手を撃つ場面で銃と射線がずれて見える。
 エンジンが出すログでは、攻撃時の `heading` は相手の方向とほぼ一致する
@@ -1418,6 +1454,7 @@ npm run storybook   # http://localhost:6006 → BattleViewer/Effects, BattleView
 | `BattleViewer/Scenario/Skirmish` | 自機 1 機・敵 2 機の約 8 秒のバトル。`BattleDetailModal` と同じく `ChapterTrack` / `TurnController` 付きで通し再生・チャプタージャンプできる |
 | `BattleViewer/Effects/MeleeClash` | 鍔迫り合いの演出 1 件（Issue #600）。相手は別の格闘武器を持ち、両機の武器名が出ることを確認できる |
 | `BattleViewer/Scenario/MeleeClash` | 正面からの斬り合いで鍔迫り合いになり、押し離された後に射撃へ切り替えて撃破する約 6 秒のバトル（Issue #600）。押し離しは backend と同じく 0.8 秒で減速しながら離れる |
+| `BattleViewer/Scenario/Motions` | 射撃・歩行・後退・ブースト・ホバー・格闘・被弾を並べる（Issue #765） |
 | `BattleViewer/Scenario/Crowd` | 50 機が動き続けるバトル。見分けやすさと描画の速さを確かめる（Issue #761） |
 | `BattleViewer/MobileSuitModel/*` | 機体の 3D モデル（Issue #761）。`Turntable` は回して見る、`FourViews` は 4 方向を並べる、`Joints` は手足を付け根から振る（Issue #767）、`BattleSizes` は戦闘中の大きさ（15〜72px）で 8 方向を並べる、`Loadouts` は武器の組み合わせを変えて並べる（Issue #764）、`Comparison` は全機種を 44px と 28px で並べる、`ComparisonUnarmed` は同じ並びで武器を外す |
 
@@ -1440,6 +1477,9 @@ npm run storybook   # http://localhost:6006 → BattleViewer/Effects, BattleView
 | `frontend/src/components/BattleViewer/models/joints.ts` | 部位の付け根の位置 |
 | `frontend/src/components/BattleViewer/models/buildGeometry.ts` | 機体と装備を 1 つのジオメトリに結合し、部位の骨格を作る |
 | `frontend/src/components/BattleViewer/scene/MobileSuitModelMesh.tsx` | 機体モデルを 1 色で描く |
+| `frontend/src/components/BattleViewer/utils/unitMotion.ts` | ログの状態から、移動のしかたと攻撃・被弾の動きを決める |
+| `frontend/src/components/BattleViewer/models/pose.ts` | 動きから、部位の角度を決める |
+| `frontend/src/components/BattleViewer/scene/BoostFlame.tsx` | ブースト中の噴射 |
 
 ### 設計上の注意
 

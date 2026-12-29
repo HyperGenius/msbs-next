@@ -14,6 +14,7 @@ import { MinovskyHaze } from "./ui/MinovskyHaze";
 import { PlayerDestroyedBanner, PlayerDestroyedRewards } from "./ui/PlayerDestroyedBanner";
 import { getEnvironmentColor, SIMULATION_STEP_S, toSupportedEnvironment } from "./utils";
 import { hasLos } from "./utils/losUtils";
+import { collectUnitActions } from "./utils/unitMotion";
 import { getRecentRetreatNotices, getRetreatedUnitIds } from "./utils/retreat";
 import { findPlayerDestroyedAt, getPlaybackLimit } from "./utils/playerDestruction";
 
@@ -148,6 +149,8 @@ export default function BattleViewer({
 
     const { attacks, attackingUnitIds, criticalTargetIds } = useBattleEvents(timestampLogs, beamWeaponIds);
 
+    const unitActions = useMemo(() => collectUnitActions(logs, [player, ...enemies]), [logs, player, enemies]);
+
     // 仕切り直しのアイコンは自機だけに出す
     const playerDisengagedAt = hasDisengageLog(timestampLogs, player.id) ? currentTimestamp : null;
 
@@ -205,6 +208,7 @@ export default function BattleViewer({
                 mapBounds={mapBounds}
                 losResults={losResults}
                 attackingUnitIds={attackingUnitIds}
+                unitActions={unitActions}
                 currentTimestamp={currentTimestamp}
                 playerDisengagedAt={playerDisengagedAt}
                 recenterToken={recenterToken}

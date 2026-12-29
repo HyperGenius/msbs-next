@@ -10,15 +10,31 @@ import { getHpColor, HIT_EFFECT_COLORS } from "../utils";
 import { WarningType } from "../types";
 import { resolveMobileSuitModel } from "../models";
 import { buildLoadout } from "../models/loadout";
+import type { Pose } from "../models/pose";
 import type { PartName, Weapon } from "@/types/battle";
 import { BODY_HEIGHT_RATIO, getModelHeightAt, MODEL_BASE_HEIGHT } from "../utils/modelScale";
 import { AnimatedSensorRing } from "./AnimatedSensorRing";
 import { MobileSuitModelMesh } from "./MobileSuitModelMesh";
 import { ModelHeightOffset } from "./ModelHeightOffset";
 
+// 姿勢が目標へ近づく速さ。再生時刻は 0.1 秒ごとに進むため、間をなめらかにつなぐ。
+const POSE_DAMPING = 18;
+
 // 足元のリングの高さ。0 にすると、同じ高さのグリッドと重なってちらつく。
 const RING_Y = 0.15;
 const EMISSIVE_INTENSITY = { normal: 0.3, targeted: 0.7 };
+
+/** 骨と高さを `pose` へ近づける。`deltaS` が Infinity なら、すぐに合わせる。 */
+function approachPose(mesh: THREE.SkinnedMesh, pose: Pose, deltaS: number) {
+    const { damp, degToRad } = THREE.MathUtils;
+    for (const { name, rotation } of mesh.skeleton.bones) {
+        const [x, y, z] = pose.rotations[name as PartName];
+        rotation.x = damp(rotation.x, degToRad(x), POSE_DAMPING, deltaS);
+        rotation.y = damp(rotation.y, degToRad(y), POSE_DAMPING, deltaS);
+        rotation.z = damp(rotation.z, degToRad(z), POSE_DAMPING, deltaS);
+    }
+    mesh.position.y = damp(mesh.position.y, pose.lift, POSE_DAMPING, deltaS);
+}
 
 /** 機体を、機種ごとの 3D モデルで表示する。`position` は足元の位置になる。 */
 export function MobileSuitMesh({
@@ -34,6 +50,9 @@ export function MobileSuitMesh({
     showSensorRange,
     warnings,
     heading,
+    pose,
+    isBoosting,
+    isReducedMotion = false,
     isTargeted,
     isAttacking,
     isFlashing,
@@ -56,6 +75,12 @@ export function MobileSuitMesh({
     warnings?: WarningType[];
     /** 胴体の向き（度数法）。自機には向き矢印も出す */
     heading?: number;
+    /** 今の時刻の姿勢 */
+    pose: Pose;
+    /** ブーストダッシュ中のとき true — 背中の噴射を出す */
+    isBoosting?: boolean;
+    /** 動きを減らす設定のとき true — 揺れと反動を止める */
+    isReducedMotion?: boolean;
     /** ターゲットされている場合 true — ハイライトリング表示に使用 */
     isTargeted?: boolean;
     /** 現在攻撃中の場合 true — 射撃反動アニメーション用 (Issue #365) */
@@ -103,11 +128,20 @@ export function MobileSuitMesh({
         () => buildLoadout(model, { weapons, missing_parts: missingParts }),
         [model, weapons, missingParts],
     );
+    const meshRef = useRef<THREE.SkinnedMesh>(null);
+    // 姿勢を合わせ終えた mesh。出てきた直後の機体は、直立から動かさずに今の姿勢で見せる
+    const posedMeshRef = useRef<THREE.SkinnedMesh>(null);
     // 機体と足元のリングを、カメラが離れても見える大きさに保つためのグループ
     const unitScaleRef = useRef<THREE.Group>(null);
 
     useFrame((state, delta) => {
         unitScaleRef.current?.scale.setScalar(getModelHeightAt(vec, state.camera, state.size) / MODEL_BASE_HEIGHT);
+
+        if (meshRef.current) {
+            const isFirst = posedMeshRef.current !== meshRef.current;
+            approachPose(meshRef.current, pose, isFirst || isReducedMotion ? Infinity : delta);
+            posedMeshRef.current = meshRef.current;
+        }
 
         // B-4: ホバリングアニメーション（宇宙浮遊感）
         if (hoverGroupRef.current) {
@@ -115,14 +149,15 @@ export function MobileSuitMesh({
             // HP 20% 以下: 振幅・周波数を大きくして被弾感を演出
             const amplitude = hpRatio <= 0.2 ? 0.08 : 0.05;
             const frequency = hpRatio <= 0.2 ? 1.2 : 0.8;
-            hoverGroupRef.current.position.y =
-                Math.sin(state.clock.elapsedTime * frequency + seedOffset) * amplitude;
+            hoverGroupRef.current.position.y = isReducedMotion
+                ? 0
+                : Math.sin(state.clock.elapsedTime * frequency + seedOffset) * amplitude;
         }
 
         if (!innerGroupRef.current) return;
 
         // 射撃反動アニメーション (Issue #365)
-        if (isAttacking) {
+        if (isAttacking && !isReducedMotion) {
             recoilTimeRef.current = RECOIL_DURATION;
         }
         if (recoilTimeRef.current > 0) {
@@ -204,7 +239,15 @@ export function MobileSuitMesh({
                         {/* 射撃反動アニメーション用内側グループ (Issue #365)。機体の前後に揺らす */}
                         <group ref={innerGroupRef}>
                             <group scale={MODEL_BASE_HEIGHT}>
-                                <MobileSuitModelMesh materialRef={materialRef} model={model} gear={gear} color={color} />
+                                <MobileSuitModelMesh
+                                    materialRef={materialRef}
+                                    meshRef={meshRef}
+                                    model={model}
+                                    gear={gear}
+                                    color={color}
+                                    isBoosting={isBoosting}
+                                    isReducedMotion={isReducedMotion}
+                                />
                             </group>
                         </group>
                     </group>

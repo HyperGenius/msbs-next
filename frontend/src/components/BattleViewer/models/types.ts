@@ -52,6 +52,8 @@ export interface ModelJoints {
  */
 export interface MobileSuitModel {
     parts: readonly ModelPart[];
+    /** 地上でも歩かず、滑って移動する機体か。 */
+    isHover?: boolean;
     /** 省略した付け根は、既定の位置（`DEFAULT_JOINTS`）になる。 */
     joints?: Partial<ModelJoints>;
     /** 武器の取り付け位置。手は握る位置、背中は武器の中心。省略すると肩の位置から決まる。 */

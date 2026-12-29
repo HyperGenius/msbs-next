@@ -4,6 +4,7 @@ import {
     buildPartGeometry,
     createModelSkeleton,
     getModelGeometry,
+    getRootBones,
 } from "@/components/BattleViewer/models/buildGeometry";
 import { getPartPivot } from "@/components/BattleViewer/models/joints";
 import { DEFAULT_MODEL } from "@/components/BattleViewer/models/default";
@@ -38,7 +39,7 @@ function boundsOf(model: MobileSuitModel, partName?: (typeof PART_NAMES)[number]
 function skinnedMeshOf(model: MobileSuitModel): THREE.SkinnedMesh {
     const mesh = new THREE.SkinnedMesh(getModelGeometry(model));
     const skeleton = createModelSkeleton(model);
-    mesh.add(...skeleton.bones);
+    mesh.add(...getRootBones(skeleton));
     mesh.bind(skeleton, new THREE.Matrix4());
     mesh.updateMatrixWorld(true);
     return mesh;
@@ -113,6 +114,17 @@ describe("createModelSkeleton", () => {
                 : original;
             expect(mesh.getVertexPosition(i, new THREE.Vector3()).distanceTo(expected)).toBeLessThan(1e-6);
         }
+    });
+
+    it("胴を傾けると、頭と腕は付いてきて、脚は残る", () => {
+        const mesh = skinnedMeshOf(GM_MODEL);
+        const before = PART_NAMES.map((part) => mesh.getObjectByName(part)!.getWorldPosition(new THREE.Vector3()));
+        mesh.getObjectByName("TORSO")!.rotation.z = -0.5;
+        mesh.updateMatrixWorld(true);
+        const moved = PART_NAMES.filter(
+            (part, i) => mesh.getObjectByName(part)!.getWorldPosition(new THREE.Vector3()).distanceTo(before[i]) > 0.01,
+        );
+        expect(moved).toEqual(["HEAD", "RIGHT_ARM", "LEFT_ARM"]);
     });
 
     it("姿勢を分けられるよう、呼ぶたびに別の骨を作る", () => {

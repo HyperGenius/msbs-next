@@ -1,6 +1,7 @@
 import type { BattleResult } from "@/types/battle";
 import {
   buildCrowdScenario,
+  buildMotionScenario,
   buildSkirmishObstacles,
   buildSkirmishScenario,
 } from "@/components/BattleViewer/__stories__/battleScenarioFixtures";
@@ -47,6 +48,20 @@ const LONG_LOGS = logs.map((log) => (log.chatter ? { ...log, chatter: LONG_TEXT 
 const crowd = buildCrowdScenario();
 const CROWD_BATTLE: BattleResult = { ...BATTLE, player_info: crowd.player, enemies_info: crowd.enemies, ms_snapshot: crowd.player };
 
+/** 歩行・後退・ブースト・射撃・格闘などを並べたバトル。機体の姿勢を確かめる。 */
+const motion = buildMotionScenario();
+const MOTION_BATTLE: BattleResult = {
+  ...BATTLE,
+  environment: "GROUND",
+  viewer_preset: "GROUND",
+  theater_name: "オデッサ",
+  environment_name: "地上",
+  player_info: motion.player,
+  enemies_info: motion.enemies,
+  ms_snapshot: motion.player,
+};
+const MOTION_LOGS = ndjson(motion.logs);
+
 /** 森林のバトル。地面と木立があるときの見え方を確かめる。 */
 const FOREST_BATTLE: BattleResult = {
   ...BATTLE,
@@ -75,6 +90,23 @@ defineShots({
     { ...DETAIL, id: "enemy-hit", title: "自機の攻撃が命中", prepare: (page) => seekReplay(page, 2.5) },
     { ...DETAIL, id: "enemy-attack", title: "敵の攻撃で被弾", prepare: (page) => seekReplay(page, 3) },
     { ...DETAIL, id: "enemy-destroyed", title: "敵を撃破", prepare: (page) => seekReplay(page, 4.5) },
+    {
+      ...DETAIL,
+      id: "motion",
+      title: "機体の姿勢（地上）",
+      api: { "/api/battles": [MOTION_BATTLE], [`/api/battles/${BATTLE.id}/logs`]: MOTION_LOGS },
+      prepare: (page) => seekReplay(page, 2.5),
+    },
+    {
+      ...DETAIL,
+      id: "motion-space",
+      title: "機体の姿勢（宇宙）",
+      api: {
+        "/api/battles": [{ ...MOTION_BATTLE, environment: "SPACE", viewer_preset: "SPACE" }],
+        [`/api/battles/${BATTLE.id}/logs`]: MOTION_LOGS,
+      },
+      prepare: (page) => seekReplay(page, 2.5),
+    },
     {
       ...DETAIL,
       id: "crowd",

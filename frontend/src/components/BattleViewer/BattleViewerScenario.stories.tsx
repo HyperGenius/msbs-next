@@ -11,6 +11,7 @@ import {
     buildCrowdScenario,
     buildEnShortageScenario,
     buildMeleeClashScenario,
+    buildMotionScenario,
     buildPlayerDestroyedScenario,
     buildSkirmishObstacles,
     buildSkirmishScenario,
@@ -90,6 +91,11 @@ export const Skirmish: Story = {};
 /** 50 機が動き続ける。機体の見分けやすさと、描画の速さを確かめる。 */
 export const Crowd: Story = {
     args: { buildScenario: buildCrowdScenario },
+};
+
+/** 射撃・歩行・後退・ブースト・ホバー・格闘・被弾を並べる。environment を SPACE にすると、歩行が浮遊に変わる。 */
+export const Motions: Story = {
+    args: { environment: "GROUND", buildScenario: buildMotionScenario },
 };
 
 /** ENゲージの追従・20%未満での赤色表示・EN不足イベントでの2回点滅（Issue #534） */

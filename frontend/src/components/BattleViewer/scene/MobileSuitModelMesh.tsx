@@ -4,9 +4,10 @@
 
 import { memo, useEffect, useMemo, type Ref } from "react";
 import type * as THREE from "three";
-import { createModelSkeleton, getModelGeometry } from "../models/buildGeometry";
+import { createModelSkeleton, getModelGeometry, getRootBones } from "../models/buildGeometry";
 import type { MountedGear } from "../models/loadout";
 import type { MobileSuitModel } from "../models/types";
+import { BoostFlame } from "./BoostFlame";
 
 /**
  * 機体モデルを 1 色で描く。大きさと向きは親の group で決める。
@@ -20,6 +21,9 @@ export const MobileSuitModelMesh = memo(function MobileSuitModelMesh({
     color,
     emissiveIntensity = 0.3,
     materialRef,
+    meshRef,
+    isBoosting = false,
+    isReducedMotion = false,
 }: {
     model: MobileSuitModel;
     /** 取り付ける武器と盾。描き直しを避けるため、同じ装備なら同じ配列を渡す */
@@ -28,14 +32,20 @@ export const MobileSuitModelMesh = memo(function MobileSuitModelMesh({
     emissiveIntensity?: number;
     /** 機体の材質。発光を変えるのに使う */
     materialRef?: Ref<THREE.MeshStandardMaterial>;
+    /** 機体の mesh。姿勢を変えるのに使う */
+    meshRef?: Ref<THREE.SkinnedMesh>;
+    isBoosting?: boolean;
+    isReducedMotion?: boolean;
 }) {
     const skeleton = useMemo(() => createModelSkeleton(model), [model]);
     useEffect(() => () => skeleton.dispose(), [skeleton]);
 
     return (
-        <skinnedMesh geometry={getModelGeometry(model, gear)} skeleton={skeleton}>
-            {skeleton.bones.map((bone) => (
-                <primitive key={bone.uuid} object={bone} />
+        <skinnedMesh ref={meshRef} geometry={getModelGeometry(model, gear)} skeleton={skeleton}>
+            {getRootBones(skeleton).map((bone) => (
+                <primitive key={bone.uuid} object={bone}>
+                    {isBoosting && bone.name === "TORSO" && <BoostFlame isReduced={isReducedMotion} />}
+                </primitive>
             ))}
             <meshStandardMaterial
                 ref={materialRef}
