@@ -3,8 +3,10 @@
 
 import Link from "next/link";
 import { SciFiPanel, SciFiHeading } from "@/components/ui";
+import { MobileSuitSilhouette } from "@/components/silhouette/Silhouette";
 import HoldSciFiButton from "@/components/ui/HoldSciFiButton";
 import BlueprintBadge from "./BlueprintBadge";
+import PriceSummary from "./PriceSummary";
 import UnlockRequirements from "./UnlockRequirements";
 import MobileSuitStatRadar from "./MobileSuitStatRadar";
 import { ShopListing } from "@/types/battle";
@@ -31,13 +33,12 @@ export default function MobileSuitDetailPanel({
 }: MobileSuitDetailPanelProps) {
   const affordable = credits >= listing.price;
   const shortage = listing.price - credits;
-  const remaining = credits - listing.price;
   const label = getMobileSuitShopLabel(listing);
 
   const content = (
     <div className="flex flex-col h-full">
       {/* ヘッダー */}
-      <div className="flex items-start justify-between mb-4">
+      <div className="flex items-center justify-between mb-1 sm:mb-2">
         <div className="flex items-center gap-2 min-w-0">
           <SciFiHeading level={3} variant="secondary" className="text-lg">
             {label}
@@ -47,7 +48,7 @@ export default function MobileSuitDetailPanel({
         {isModal && onClose && (
           <button
             onClick={onClose}
-            className="text-[#00ff41]/60 hover:text-[#00ff41] text-xl font-bold ml-4 shrink-0"
+            className="text-[#00ff41]/60 hover:text-[#00ff41] text-xl font-bold -mr-3 shrink-0"
             aria-label="閉じる"
           >
             ×
@@ -57,18 +58,24 @@ export default function MobileSuitDetailPanel({
 
       {/* フレーバーテキスト */}
       {listing.flavor_text && (
-        <p className="text-sm text-[#00ff41]/60 italic mb-4 border-b border-[#00ff41]/20 pb-3">
+        <p className="text-sm text-[#00ff41]/60 italic mb-3 border-b border-[#00ff41]/20 pb-2">
           {listing.flavor_text}
         </p>
       )}
 
-      {/* スペックレーダーチャート */}
-      <div className="mb-4">
+      {/* シルエットとスペックレーダーチャート */}
+      <div className="mb-3 grid h-44 shrink-0 grid-cols-2 grid-rows-1 gap-2 sm:h-60">
+        <MobileSuitSilhouette
+          name={listing.name}
+          masterMobileSuitId={listing.id}
+          weapons={listing.specs.weapons}
+          className="h-full"
+        />
         <MobileSuitStatRadar specs={listing.specs} name={label} />
       </div>
 
       {/* ビームジェネレータLv・武器スロット数 */}
-      <div className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono">
+      <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono">
         <div>
           <span className="text-[#00ff41]/50">ビームジェネレータLv: </span>
           <span className="font-bold text-[#00f0ff]">{listing.beam_generator_lv}</span>
@@ -79,23 +86,7 @@ export default function MobileSuitDetailPanel({
         </div>
       </div>
 
-      {/* 価格サマリー */}
-      <div className="mb-4 p-3 bg-[#0a0a0a] border border-[#00ff41]/20 text-sm font-mono space-y-1">
-        <div className="flex justify-between">
-          <span className="text-[#00ff41]/50">所持金</span>
-          <span className="text-[#00ff41]">{credits.toLocaleString()} C</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-[#00ff41]/50">価格</span>
-          <span className="text-[#ffb000]">{listing.price.toLocaleString()} C</span>
-        </div>
-        <div className="flex justify-between border-t border-[#00ff41]/20 pt-1">
-          <span className="text-[#00ff41]/50">残高</span>
-          <span className={`font-bold ${affordable ? "text-[#00ff41]" : "text-red-400"}`}>
-            {affordable ? `${remaining.toLocaleString()} C ✓` : `-${shortage.toLocaleString()} C`}
-          </span>
-        </div>
-      </div>
+      <PriceSummary credits={credits} price={listing.price} />
 
       {/* 購入ボタン（スペーサーで下部に押し出す） */}
       <div className="mt-auto">
@@ -151,7 +142,7 @@ export default function MobileSuitDetailPanel({
         <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
 
         {/* モーダル本体 */}
-        <div className="relative z-10 w-full max-w-lg max-h-[85vh] overflow-y-auto">
+        <div className="relative z-10 w-full max-w-lg max-h-full overflow-y-auto">
           <SciFiPanel variant="secondary" scanline>
             <div className="p-4 sm:p-6">
               {content}

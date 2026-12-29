@@ -3,8 +3,10 @@
 
 import Link from "next/link";
 import { SciFiPanel, SciFiHeading } from "@/components/ui";
+import { WeaponSilhouette } from "@/components/silhouette/Silhouette";
 import HoldSciFiButton from "@/components/ui/HoldSciFiButton";
 import BlueprintBadge from "./BlueprintBadge";
+import PriceSummary from "./PriceSummary";
 import UnlockRequirements from "./UnlockRequirements";
 import WeaponStatRadar from "./WeaponStatRadar";
 import { WeaponListing } from "@/types/battle";
@@ -31,7 +33,6 @@ export default function WeaponDetailPanel({
 }: WeaponDetailPanelProps) {
   const affordable = credits >= listing.price;
   const shortage = listing.price - credits;
-  const remaining = credits - listing.price;
 
   const w = listing.weapon;
   const requiredBeamGeneratorLv = w.required_beam_generator_lv ?? 0;
@@ -39,7 +40,7 @@ export default function WeaponDetailPanel({
   const content = (
     <div className="flex flex-col h-full">
       {/* ヘッダー */}
-      <div className="flex items-start justify-between mb-4">
+      <div className="flex items-center justify-between mb-1 sm:mb-2">
         <div className="flex items-center gap-2 min-w-0">
           <SciFiHeading level={3} variant="secondary" className="text-lg">
             {listing.name}
@@ -49,7 +50,7 @@ export default function WeaponDetailPanel({
         {isModal && onClose && (
           <button
             onClick={onClose}
-            className="text-[#00ff41]/60 hover:text-[#00ff41] text-xl font-bold ml-4 shrink-0"
+            className="text-[#00ff41]/60 hover:text-[#00ff41] text-xl font-bold -mr-3 shrink-0"
             aria-label="閉じる"
           >
             ×
@@ -59,18 +60,19 @@ export default function WeaponDetailPanel({
 
       {/* フレーバーテキスト */}
       {listing.flavor_text && (
-        <p className="text-sm text-[#00ff41]/60 italic mb-4 border-b border-[#00ff41]/20 pb-3">
+        <p className="text-sm text-[#00ff41]/60 italic mb-3 border-b border-[#00ff41]/20 pb-2">
           {listing.flavor_text}
         </p>
       )}
 
-      {/* スペックレーダーチャート */}
-      <div className="mb-4">
+      {/* シルエットとスペックレーダーチャート */}
+      <div className="mb-3 grid h-44 shrink-0 grid-cols-2 grid-rows-1 gap-2 sm:h-60">
+        <WeaponSilhouette weapon={{ ...w, name: listing.name }} className="h-full" />
         <WeaponStatRadar weapon={w} />
       </div>
 
       {/* 武器種別・属性・要求ビームジェネレータLv */}
-      <div className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono">
+      <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono">
         <div>
           <span className="text-[#00ff41]/50">{WEAPON_LABELS.weapon_type}: </span>
           <span className="font-bold text-[#00ff41]">{w.weapon_type ?? "RANGED"}</span>
@@ -89,23 +91,7 @@ export default function WeaponDetailPanel({
         )}
       </div>
 
-      {/* 価格サマリー */}
-      <div className="mb-4 p-3 bg-[#0a0a0a] border border-[#00ff41]/20 text-sm font-mono space-y-1">
-        <div className="flex justify-between">
-          <span className="text-[#00ff41]/50">所持金</span>
-          <span className="text-[#00ff41]">{credits.toLocaleString()} C</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-[#00ff41]/50">価格</span>
-          <span className="text-[#ffb000]">{listing.price.toLocaleString()} C</span>
-        </div>
-        <div className="flex justify-between border-t border-[#00ff41]/20 pt-1">
-          <span className="text-[#00ff41]/50">残高</span>
-          <span className={`font-bold ${affordable ? "text-[#00ff41]" : "text-red-400"}`}>
-            {affordable ? `${remaining.toLocaleString()} C ✓` : `-${shortage.toLocaleString()} C`}
-          </span>
-        </div>
-      </div>
+      <PriceSummary credits={credits} price={listing.price} />
 
       {/* 購入ボタン */}
       <div className="mt-auto">
@@ -158,7 +144,7 @@ export default function WeaponDetailPanel({
         }}
       >
         <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-        <div className="relative z-10 w-full max-w-lg max-h-[85vh] overflow-y-auto">
+        <div className="relative z-10 w-full max-w-lg max-h-full overflow-y-auto">
           <SciFiPanel variant="secondary" scanline>
             <div className="p-4 sm:p-6">
               {content}

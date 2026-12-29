@@ -4,6 +4,7 @@
 import { MobileSuit } from "@/types/battle";
 import { getWeaponSlots } from "../constants";
 import { SciFiButton } from "@/components/ui";
+import { WeaponSilhouette } from "@/components/silhouette/Silhouette";
 import { getRankColor, getWeaponRank } from "@/utils/rankUtils";
 
 interface LoadoutManagerProps {
@@ -26,7 +27,7 @@ export default function LoadoutManager({
           const equippedWeapon = selectedMs.weapons?.[slot.index];
           return (
             <div key={slot.index} className="p-2 bg-gray-800 rounded">
-              <div className="flex justify-between items-center mb-2">
+              <div className="flex items-center gap-2 mb-2">
                 <div>
                   <span className="text-xs font-bold text-green-400 uppercase">
                     [{slot.label}]
@@ -35,9 +36,13 @@ export default function LoadoutManager({
                     {slot.labelJa}
                   </span>
                 </div>
+                {equippedWeapon && (
+                  <WeaponSilhouette weapon={equippedWeapon} className="ml-auto h-11 w-24 sm:w-32" />
+                )}
                 <SciFiButton
                   variant="primary"
                   size="sm"
+                  className={`shrink-0 ${equippedWeapon ? "" : "ml-auto"}`}
                   onClick={() => onOpenWeaponModal(slot.index)}
                 >
                   変更

@@ -9,6 +9,7 @@ import {
   PolarRadiusAxis,
   ResponsiveContainer,
 } from "recharts";
+import RadarAxisLabel from "./RadarAxisLabel";
 import { ShopItemSpecs } from "@/types/shop";
 import { MS_CHART_CAPS, APTITUDE_CHART_RANGE } from "@/utils/msChartCaps";
 
@@ -62,12 +63,12 @@ export default function MobileSuitStatRadar({ specs, name }: MobileSuitStatRadar
   const data = buildChartData(specs);
 
   return (
-    <ResponsiveContainer width="100%" height={240}>
+    <ResponsiveContainer width="100%" height="100%">
       <RadarChart data={data} cx="50%" cy="50%" outerRadius="70%">
         <PolarGrid stroke="#00ff41" strokeOpacity={0.2} />
         <PolarAngleAxis
           dataKey="subject"
-          tick={{ fill: "#00ff41", fontSize: 11, fontFamily: "monospace" }}
+          tick={(props) => <RadarAxisLabel {...props} />}
         />
         <PolarRadiusAxis angle={90} domain={[0, 100]} tick={false} tickCount={4} />
         <Radar

@@ -1433,6 +1433,16 @@ Storybook のシナリオは `heading` を移動方向から作るため、横�
 エンジンが出すログでは、攻撃時の `heading` は相手の方向とほぼ一致する
 （テスト用に記録した 1 戦の攻撃 121 件で、差は 99% が 6 度未満）。
 
+### ガレージとショップでの表示（Issue #773）
+
+機体と武器の形を、ガレージの機体詳細とショップの詳細にも静止画で出す。部品は `components/silhouette/Silhouette.tsx` の
+`MobileSuitSilhouette` と `WeaponSilhouette`。形と取り付け方は、ビューアと同じ `models/` を使う。
+
+- 1 つの描画領域で描いて画像にし、使い回す（`renderSilhouette.ts`）。場所ごとに `Canvas` を置くと、WebGL コンテキストの上限（Chrome で約 16）を超えるおそれがある
+- 色は機体がシアン、武器がオレンジ。ビューアと違い、HP を表さない
+- three.js は、シルエットを出すときに読み込む。WebGL が使えないときは、絵だけを省く
+- `models/` に機体や武器の形を足すと、ここにも出る。Storybook の `Silhouette/Catalog` にも足す
+
 ## Storybook による演出確認（Issue #528）
 
 ### 概要

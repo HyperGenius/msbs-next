@@ -149,6 +149,34 @@ def test_get_mobile_suits_excludes_npc_suits(client, session):
         app.dependency_overrides.pop(get_current_user, None)
 
 
+def test_get_mobile_suits_returns_master_mobile_suit_id(client, session):
+    """元になった機体マスターの ID を返し、無い機体では null を返すことをテスト."""
+    user_id = "test_user_master_id"
+    for name, master_id in (("Gundam", "gundam"), ("Old Suit", None)):
+        session.add(
+            MobileSuit(
+                user_id=user_id,
+                name=name,
+                master_mobile_suit_id=master_id,
+                max_hp=100,
+                current_hp=100,
+                armor=10,
+                mobility=1.0,
+            )
+        )
+    session.commit()
+
+    app.dependency_overrides[get_current_user] = lambda: user_id
+    try:
+        response = client.get("/api/mobile_suits")
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+    assert response.status_code == status.HTTP_200_OK
+    master_ids = {ms["name"]: ms["master_mobile_suit_id"] for ms in response.json()}
+    assert master_ids == {"Gundam": "gundam", "Old Suit": None}
+
+
 def test_get_mobile_suits_requires_authentication(client, session):
     """認証なしでアクセスすると401エラーが返ることをテスト."""
     response = client.get("/api/mobile_suits")

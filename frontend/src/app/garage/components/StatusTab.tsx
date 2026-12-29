@@ -4,10 +4,12 @@ import { useState, useMemo, useCallback } from "react";
 import { MobileSuit, Pilot } from "@/types/battle";
 import { bulkUpgradeMobileSuit } from "@/services/api";
 import { SciFiBlockIndicator } from "@/components/ui";
+import { MobileSuitSilhouette } from "@/components/silhouette/Silhouette";
 import HoldSciFiButton from "@/components/ui/HoldSciFiButton";
 import { getRankColor, getRank } from "@/utils/rankUtils";
 import { STATUS_LABELS } from "@/utils/displayUtils";
 import { STAT_CAPS } from "@/utils/statCaps";
+import { getWeaponSlotLabel } from "../constants";
 
 type StatType =
   | "hp"
@@ -262,155 +264,177 @@ export default function StatusTab({ mobileSuit, pilot, onUpgraded }: StatusTabPr
   };
 
   return (
-    <div className="space-y-4">
-      {/* 所持金（現在 ➔ 変更後） */}
-      {pilot && (
-        <div className="p-3 bg-[#0a0a0a] rounded border border-[#ffb000]/30 text-sm">
-          <span className="text-[#ffb000]">Credits: </span>
-          <span className="text-[#ffb000] font-bold">
-            {pilot.credits.toLocaleString()}
-          </span>
-          {hasPendingUpgrades && (
-            <>
-              <span className="text-[#ffb000]/60"> ➔ </span>
-              <span
-                className={`font-bold ${
-                  canAffordAll ? "text-[#00f0ff]" : "text-red-400"
-                }`}
-              >
-                {(pilot.credits - totalPendingCost).toLocaleString()}
+    <div className="md:grid md:grid-cols-[16rem_minmax(0,1fr)] md:gap-6">
+      {/* 機体の姿・所持金・装備。PC では左に固定し、強化の一覧だけをスクロールさせる */}
+      <div className="mb-4 flex gap-3 md:sticky md:top-0 md:mb-0 md:flex-col md:self-start">
+        <MobileSuitSilhouette
+          name={mobileSuit.name}
+          masterMobileSuitId={mobileSuit.master_mobile_suit_id}
+          weapons={mobileSuit.weapons}
+          missingParts={mobileSuit.missing_parts}
+          className="h-36 w-36 shrink-0 md:h-64 md:w-full"
+        />
+        <div className="min-w-0 flex-1 space-y-2">
+          {/* 所持金（現在 ➔ 変更後） */}
+          {pilot && (
+            <div className="px-3 py-2 bg-[#0a0a0a] rounded border border-[#ffb000]/30 text-sm">
+              <span className="text-[#ffb000]">Credits: </span>
+              <span className="text-[#ffb000] font-bold">
+                {pilot.credits.toLocaleString()}
               </span>
-            </>
-          )}
-        </div>
-      )}
-
-      {/* メッセージ */}
-      {message && (
-        <div
-          className={`p-3 rounded border text-sm ${
-            message.startsWith("✓")
-              ? "bg-[#00ff41]/10 border-[#00ff41]/50 text-[#00ff41]"
-              : "bg-red-900/30 border-red-600/50 text-red-300"
-          }`}
-        >
-          {message}
-        </div>
-      )}
-
-      {/* 強化パネル */}
-      <div className="divide-y divide-[#00ff41]/10">
-        {STAT_TYPES.map((stat) => {
-          const steps = getSteps(stat.key);
-          const currentValue = stat.getValue(mobileSuit);
-          const isMaxed = currentValue >= stat.cap;
-          const maxAffordable = pilot
-            ? calcMaxAffordableSteps(stat, currentValue, pilot.credits)
-            : 0;
-
-          const { totalCost: stepsCost, finalValue } = simulateSteps(stat, currentValue, steps);
-
-          const currentRank = getRankString(stat, currentValue);
-          const previewRank = steps > 0 ? getRankString(stat, finalValue) : null;
-          const isRankUp = !!previewRank && previewRank !== currentRank;
-
-          // 現在の1回分のコスト（[-]/[+]横に表示）
-          const nextStepCost = isMaxed ? 0 : calcStepCost(stat, currentValue + steps * stat.increment);
-
-          return (
-            <div key={stat.key} className="py-4 first:pt-0">
-              {/* ラベル行 */}
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-[#00ff41] uppercase tracking-wider">
-                  {stat.label}
-                </span>
-                <span className={`text-xs text-[#ffb000] ${steps > 0 ? "visible" : "invisible"}`}>
-                  {/* {stepsCost > 0 ? `${stepsCost.toLocaleString()} CR` : "0 CR"} */}
-                  Credits: {stepsCost.toLocaleString()} CR
-                </span>
-              </div>
-
-              {/* ランク + ブロックインジケーター + ボタン行 */}
-              <div className="flex items-center gap-2 flex-wrap">
-                {/* ランクバッジ */}
-                <div className="flex items-center gap-1.5 w-[6.5rem] shrink-0">
+              {hasPendingUpgrades && (
+                <>
+                  <span className="text-[#ffb000]/60"> ➔ </span>
                   <span
-                    className={`text-base font-bold font-mono border px-1.5 py-0.5 ${
-                      isRankUp
-                        ? `${getRankColor(previewRank!)} border-current`
-                        : `${getRankColor(currentRank)} border-current/40`
+                    className={`font-bold ${
+                      canAffordAll ? "text-[#00f0ff]" : "text-red-400"
                     }`}
                   >
-                    {isRankUp ? previewRank : currentRank}
+                    {(pilot.credits - totalPendingCost).toLocaleString()}
                   </span>
-                  <span
-                    className={`text-[#00f0ff] text-xs font-bold animate-pulse whitespace-nowrap ${
-                      isRankUp ? "visible" : "invisible"
-                    }`}
-                  >
-                    ✨RANK UP!
+                </>
+              )}
+            </div>
+          )}
+          <ul className="space-y-0.5 text-xs md:text-sm">
+            {mobileSuit.weapons?.map((weapon, slot) => (
+              <li key={slot} className="truncate">
+                <span className="text-[#00ff41]/50">{getWeaponSlotLabel(slot)} </span>
+                {weapon.name}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        {/* メッセージ */}
+        {message && (
+          <div
+            className={`p-3 rounded border text-sm ${
+              message.startsWith("✓")
+                ? "bg-[#00ff41]/10 border-[#00ff41]/50 text-[#00ff41]"
+                : "bg-red-900/30 border-red-600/50 text-red-300"
+            }`}
+          >
+            {message}
+          </div>
+        )}
+
+        {/* 強化パネル */}
+        <div className="divide-y divide-[#00ff41]/10">
+          {STAT_TYPES.map((stat) => {
+            const steps = getSteps(stat.key);
+            const currentValue = stat.getValue(mobileSuit);
+            const isMaxed = currentValue >= stat.cap;
+            const maxAffordable = pilot
+              ? calcMaxAffordableSteps(stat, currentValue, pilot.credits)
+              : 0;
+
+            const { totalCost: stepsCost, finalValue } = simulateSteps(stat, currentValue, steps);
+
+            const currentRank = getRankString(stat, currentValue);
+            const previewRank = steps > 0 ? getRankString(stat, finalValue) : null;
+            const isRankUp = !!previewRank && previewRank !== currentRank;
+
+            // 現在の1回分のコスト（[-]/[+]横に表示）
+            const nextStepCost = isMaxed ? 0 : calcStepCost(stat, currentValue + steps * stat.increment);
+
+            return (
+              <div key={stat.key} className="py-4 first:pt-0">
+                {/* ラベル行 */}
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold text-[#00ff41] uppercase tracking-wider">
+                    {stat.label}
+                  </span>
+                  <span className={`text-xs text-[#ffb000] ${steps > 0 ? "visible" : "invisible"}`}>
+                    {/* {stepsCost > 0 ? `${stepsCost.toLocaleString()} CR` : "0 CR"} */}
+                    Credits: {stepsCost.toLocaleString()} CR
                   </span>
                 </div>
 
-                {/* ブロックインジケーター */}
-                <SciFiBlockIndicator
-                  currentValue={currentValue}
-                  cap={stat.cap}
-                  pendingSteps={steps}
-                  increment={stat.increment}
-                  className="flex-1"
-                />
-
-                {/* [-] [+] ボタンと1ステップコスト */}
-                {isMaxed ? (
-                  <span className="text-xs text-[#00ff41]/40 font-mono">MAX</span>
-                ) : (
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => setSteps(stat.key, Math.max(0, steps - 1))}
-                      disabled={steps === 0}
-                      className="touch-manipulation w-8 h-8 font-mono font-bold text-sm border border-[#00ff41]/40 text-[#00ff41] bg-[#050505] hover:bg-[#00ff41]/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                      aria-label={`${stat.label} ステップを1減らす`}
+                {/* ランク + ブロックインジケーター + ボタン行 */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  {/* ランクバッジ */}
+                  <div className="flex items-center gap-1.5 w-[6.5rem] shrink-0">
+                    <span
+                      className={`text-base font-bold font-mono border px-1.5 py-0.5 ${
+                        isRankUp
+                          ? `${getRankColor(previewRank!)} border-current`
+                          : `${getRankColor(currentRank)} border-current/40`
+                      }`}
                     >
-                      −
-                    </button>
-                    <span className="w-5 text-center text-xs font-mono text-[#00ff41]/70">
-                      {steps}
+                      {isRankUp ? previewRank : currentRank}
                     </span>
-                    <button
-                      onClick={() =>
-                        setSteps(stat.key, Math.min(maxAffordable, steps + 1))
-                      }
-                      disabled={steps >= maxAffordable}
-                      className="touch-manipulation w-8 h-8 font-mono font-bold text-sm border border-[#00ff41]/40 text-[#00ff41] bg-[#050505] hover:bg-[#00ff41]/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                      aria-label={`${stat.label} ステップを1増やす`}
+                    <span
+                      className={`text-[#00f0ff] text-xs font-bold animate-pulse whitespace-nowrap ${
+                        isRankUp ? "visible" : "invisible"
+                      }`}
                     >
-                      ＋
-                    </button>
-                    <span className={`text-xs text-[#00ff41]/40 font-mono ml-1 w-16 text-right`}>
-                      {nextStepCost > 0 ? `${nextStepCost} CR` : ""}
+                      ✨RANK UP!
                     </span>
                   </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
 
-      {/* 一括適用ボタン */}
-      <div className="pt-2 border-t border-[#00ff41]/20">
-        <HoldSciFiButton
-          onHoldComplete={handleApplyAll}
-          disabled={!hasPendingUpgrades || !canAffordAll}
-          loading={isApplying}
-          label={
-            hasPendingUpgrades
-              ? `長押しで確定 (合計: ${totalPendingCost.toLocaleString()} Credits)`
-              : "長押しで確定"
-          }
-          loadingLabel="強化中..."
-        />
+                  {/* ブロックインジケーター */}
+                  <SciFiBlockIndicator
+                    currentValue={currentValue}
+                    cap={stat.cap}
+                    pendingSteps={steps}
+                    increment={stat.increment}
+                    className="flex-1"
+                  />
+
+                  {/* [-] [+] ボタンと1ステップコスト */}
+                  {isMaxed ? (
+                    <span className="text-xs text-[#00ff41]/40 font-mono">MAX</span>
+                  ) : (
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => setSteps(stat.key, Math.max(0, steps - 1))}
+                        disabled={steps === 0}
+                        className="touch-manipulation w-8 h-8 font-mono font-bold text-sm border border-[#00ff41]/40 text-[#00ff41] bg-[#050505] hover:bg-[#00ff41]/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                        aria-label={`${stat.label} ステップを1減らす`}
+                      >
+                        −
+                      </button>
+                      <span className="w-5 text-center text-xs font-mono text-[#00ff41]/70">
+                        {steps}
+                      </span>
+                      <button
+                        onClick={() =>
+                          setSteps(stat.key, Math.min(maxAffordable, steps + 1))
+                        }
+                        disabled={steps >= maxAffordable}
+                        className="touch-manipulation w-8 h-8 font-mono font-bold text-sm border border-[#00ff41]/40 text-[#00ff41] bg-[#050505] hover:bg-[#00ff41]/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                        aria-label={`${stat.label} ステップを1増やす`}
+                      >
+                        ＋
+                      </button>
+                      <span className={`text-xs text-[#00ff41]/40 font-mono ml-1 w-16 text-right`}>
+                        {nextStepCost > 0 ? `${nextStepCost} CR` : ""}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* 一括適用ボタン */}
+        <div className="pt-2 border-t border-[#00ff41]/20">
+          <HoldSciFiButton
+            onHoldComplete={handleApplyAll}
+            disabled={!hasPendingUpgrades || !canAffordAll}
+            loading={isApplying}
+            label={
+              hasPendingUpgrades
+                ? `長押しで確定 (合計: ${totalPendingCost.toLocaleString()} Credits)`
+                : "長押しで確定"
+            }
+            loadingLabel="強化中..."
+          />
+        </div>
       </div>
     </div>
   );
