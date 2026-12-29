@@ -198,7 +198,7 @@ Epic #573「戦域ローテーションと環境効果」の土台で、本ド�
 フロントエンド:
 
 * `formatTheaterLabel()`（`frontend/src/utils/theater.ts`）で「ソロモン宙域（宇宙）／ミノフスキー濃度 42%」の形式にする。戦域が無ければ null で、表示しない
-* 表示する場所: バトル結果モーダル（`BattleResultModal` の「戦域」欄）、バトル履歴の一覧（`BattleList`）、リプレイのヘッダー（`ModalHeader`）
+* 表示する場所: バトル結果モーダル（`BattleResultModal` の「戦域」欄）、バトル履歴の一覧（`BattleList`）。リプレイではビューア右上のラベルに出す
 * リプレイの BattleViewer には `getViewerEnvironment()` で `viewer_preset`（無ければ `environment`）を渡す
 * BattleViewer は描画を用意していない環境を `SPACE` として描画する（`toSupportedEnvironment()`）
 * `FOREST` は森林として描画し、障害物を木立として描く。BattleViewer には戦域名とミノフスキー濃度も渡し、右上のラベルと画面全体のもやで示す（Issue #581、[battle-viewer-feature.md](battle-viewer-feature.md#森林の描画とミノフスキー濃度の演出issue-581)）

@@ -2,7 +2,6 @@
 "use client";
 
 import { BattleResult } from "@/types/battle";
-import { formatTheaterLabel } from "@/utils/theater";
 import { IconX } from "@/components/icons/TablerIcons";
 
 interface ModalHeaderProps {
@@ -11,35 +10,24 @@ interface ModalHeaderProps {
   onClose: () => void;
 }
 
+const WIN_LOSS_CLASS: Record<BattleResult["win_loss"], string> = {
+  WIN: "bg-green-900 text-green-300",
+  LOSE: "bg-red-900 text-red-300",
+  DRAW: "bg-yellow-900 text-yellow-300",
+};
+
 export default function ModalHeader({ battle, missionName, onClose }: ModalHeaderProps) {
-  const theaterLabel = formatTheaterLabel(battle);
   return (
-    <div className="flex items-start justify-between p-4 border-b border-gray-700">
-      <div>
-        <h3 className="font-bold text-lg">{missionName}</h3>
-        <div className="flex items-center gap-3 mt-1">
-          <span className="text-gray-400 text-sm">
-            {new Date(battle.created_at).toLocaleString("ja-JP")}
-          </span>
-          <span
-            className={`px-3 py-1 rounded font-bold text-sm ${
-              battle.win_loss === "WIN"
-                ? "bg-green-900 text-green-300"
-                : battle.win_loss === "LOSE"
-                ? "bg-red-900 text-red-300"
-                : "bg-yellow-900 text-yellow-300"
-            }`}
-          >
-            {battle.win_loss}
-          </span>
-        </div>
-        {theaterLabel && (
-          <p className="text-gray-400 text-xs mt-1">{theaterLabel}</p>
-        )}
-      </div>
+    <div className="flex flex-none items-center gap-2.5 pl-4 pr-1">
+      <span className={`flex-none px-2 py-0.5 rounded font-bold text-xs ${WIN_LOSS_CLASS[battle.win_loss]}`}>
+        {battle.win_loss}
+      </span>
+      <h3 className="flex-1 min-w-0 truncate font-bold text-base sm:text-lg" title={missionName}>
+        {missionName}
+      </h3>
       <button
         onClick={onClose}
-        className="inline-flex items-center justify-center text-gray-400 hover:text-white ml-4 transition-colors"
+        className="flex-none inline-flex items-center justify-center w-11 h-11 text-gray-400 hover:text-white transition-colors"
         aria-label="閉じる"
       >
         <IconX className="w-6 h-6" />

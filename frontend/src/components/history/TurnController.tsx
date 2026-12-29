@@ -10,12 +10,15 @@ interface TurnControllerProps {
   /** ログがまだ裏で読み込み中かどうか（Issue #494）。trueの間はmaxTimestampに
    * 追いついても「再生終了」扱いにせず、続きのログが届くのを待って再生を続ける */
   isStreaming?: boolean;
+  /** 再生画面が隠れているか。true になると一時停止し、false に戻っても自動では再開しない */
+  isHidden?: boolean;
   onTimestampChange: (timestamp: number) => void;
 }
 
-export default function TurnController({ currentTimestamp, maxTimestamp, isStreaming = false, onTimestampChange }: TurnControllerProps) {
+export default function TurnController({ currentTimestamp, maxTimestamp, isStreaming = false, isHidden = false, onTimestampChange }: TurnControllerProps) {
   const step = 0.1;
   const [isPlaying, setIsPlaying] = useState(false);
+  if (isHidden && isPlaying) setIsPlaying(false);
   const currentTimestampRef = useRef(currentTimestamp);
   const onTimestampChangeRef = useRef(onTimestampChange);
   const isStreamingRef = useRef(isStreaming);
