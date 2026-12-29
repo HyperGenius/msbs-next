@@ -5,9 +5,12 @@ import { resolveWeaponGear, type GearId } from "../models/gear";
 import { findWeaponSlot, LEFT_HAND_SLOT } from "../models/loadout";
 import { ACTION_WINDOW_S, type AttackArm, type Gait, type MotionState, type PoseAction } from "../models/pose";
 import type { MobileSuitModel } from "../models/types";
+import { MODEL_BASE_HEIGHT } from "./modelScale";
 
-// 右足と左足を 1 回ずつ運ぶ間に進む距離（m）。標準の大きさの機体の歩幅に合わせる。
-const WALK_CYCLE_M = 80;
+const POSITION_SCALE = 0.05;
+// 右足と左足を 1 回ずつ運ぶ間に進む距離。機体の高さに対する比率で、脚の振り幅に合わせる。
+const WALK_CYCLE_RATIO = 0.8;
+const WALK_CYCLE_M = (MODEL_BASE_HEIGHT * WALK_CYCLE_RATIO) / POSITION_SCALE;
 const MIN_MOVING_SPEED_MPS = 5;
 
 const MELEE_GEAR: ReadonlySet<GearId> = new Set<GearId>(["saber", "axe", "rod"]);

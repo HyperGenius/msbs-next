@@ -3,13 +3,13 @@
 import * as THREE from "three";
 
 /** 近くで見たときの機体の高さ（シーン座標）。 */
-export const MODEL_BASE_HEIGHT = 5;
+export const MODEL_BASE_HEIGHT = 4;
 
 /** 胴の高さ。機体の高さに対する比率。射線や着弾の演出をこの高さに出す。 */
 export const BODY_HEIGHT_RATIO = 0.55;
 
 const NARROW_VIEWER_MAX_WIDTH_PX = 640;
-const MIN_HEIGHT_PX = { narrow: 28, wide: 44 };
+const MIN_HEIGHT_PX = { narrow: 22, wide: 35 };
 
 /**
  * 画面上で小さくなりすぎないように決めた、機体の高さ（シーン座標）を返す。

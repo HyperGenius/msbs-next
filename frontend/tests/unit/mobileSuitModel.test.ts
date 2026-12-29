@@ -189,7 +189,7 @@ describe("getModelHeight", () => {
     });
 
     it("離れても、画面上で最小の高さを保つ", () => {
-        expect(toPx(getModelHeight(87, FOV_DEG, { width: 730, height: 500 }), 87, 500)).toBeCloseTo(44);
-        expect(toPx(getModelHeight(87, FOV_DEG, { width: 330, height: 300 }), 87, 300)).toBeCloseTo(28);
+        expect(toPx(getModelHeight(87, FOV_DEG, { width: 730, height: 500 }), 87, 500)).toBeCloseTo(35);
+        expect(toPx(getModelHeight(87, FOV_DEG, { width: 330, height: 300 }), 87, 300)).toBeCloseTo(22);
     });
 });
