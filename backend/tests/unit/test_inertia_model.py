@@ -320,3 +320,50 @@ def test_search_movement_uses_inertia() -> None:
 
     # 慣性モデルにより位置が変化すること
     assert player.position.x > initial_x
+
+
+# ---------------------------------------------------------------------------
+# 加速・旋回の補正
+# ---------------------------------------------------------------------------
+
+
+def _apply_one_step(
+    desired_direction: np.ndarray,
+    *,
+    acceleration_bonus: float = 1.0,
+    turning_bonus: float = 1.0,
+) -> tuple[float, float]:
+    """静止状態から 1 ステップ動かし、速さと移動の向き (度) を返す."""
+    unit = _make_unit(
+        "Player", "PLAYER", "PT", Vector3(x=1000, y=0, z=1000), max_turn_rate=90.0
+    )
+    unit.acceleration_bonus = acceleration_bonus
+    unit.turning_bonus = turning_bonus
+    enemy = _make_unit("Enemy", "ENEMY", "ET", Vector3(x=1500, y=0, z=1000))
+    sim = BattleSimulator(unit, [enemy])
+    sim._apply_inertia(unit, desired_direction, dt=0.1)
+    resources = sim.unit_resources[str(unit.id)]
+    return (
+        float(np.linalg.norm(resources["velocity_vec"])),
+        resources["movement_heading_deg"],
+    )
+
+
+def test_acceleration_bonus_scales_acceleration() -> None:
+    """加速補正を上げると、1 ステップで増える速さがその倍率になること."""
+    forward = np.array([1.0, 0.0, 0.0])
+    base_speed, _ = _apply_one_step(forward)
+    boosted_speed, _ = _apply_one_step(forward, acceleration_bonus=1.5)
+
+    assert base_speed > 0.0
+    np.testing.assert_allclose(boosted_speed, base_speed * 1.5)
+
+
+def test_turning_bonus_scales_turn_rate() -> None:
+    """旋回補正を上げると、1 ステップで変えられる向きがその倍率になること."""
+    sideways = np.array([0.0, 0.0, 1.0])
+    _, base_heading = _apply_one_step(sideways)
+    _, boosted_heading = _apply_one_step(sideways, turning_bonus=1.5)
+
+    np.testing.assert_allclose(base_heading, 9.0)
+    np.testing.assert_allclose(boosted_heading, 13.5)

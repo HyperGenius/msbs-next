@@ -5,6 +5,7 @@
 """
 
 import numpy as np
+import pytest
 
 from app.engine.constants import (
     ALLY_REPULSION_RADIUS,
@@ -858,3 +859,37 @@ def test_strafe_attraction_consistent_direction() -> None:
 
     # 同じ呼び出しで同じ方向ベクトルが返ること
     assert np.allclose(result1, result2), "同一ユニットの旋回方向は一定"
+
+
+# ---------------------------------------------------------------------------
+# BOOST_DASH・ENGAGE_MELEE の引力
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("action", ["BOOST_DASH", "ENGAGE_MELEE"])
+@pytest.mark.parametrize("distance", [150.0, 700.0])
+def test_dash_actions_head_for_target(action: str, distance: float) -> None:
+    """射撃の間合いの内側でも外側でも、突入中はターゲットへ向かうこと."""
+    unit = _make_unit("Player", "PLAYER", "PT", Vector3(x=1000, y=0, z=1000))
+    target = _make_unit(
+        "Target", "ENEMY", "ET", Vector3(x=1000, y=0, z=1000 + distance)
+    )
+    sim = BattleSimulator(unit, [target])
+    sim.unit_resources[str(unit.id)]["current_action"] = action
+
+    direction = sim._calculate_potential_field(unit, target=target)
+
+    np.testing.assert_allclose(direction, [0.0, 0.0, 1.0], atol=1e-6)
+
+
+def test_dash_heads_for_target_not_nearest_enemy() -> None:
+    """より近い敵がいても、選んだターゲットへ向かうこと."""
+    unit = _make_unit("Player", "PLAYER", "PT", Vector3(x=1000, y=0, z=1000))
+    target = _make_unit("Target", "ENEMY", "ET", Vector3(x=1000, y=0, z=1450))
+    nearer = _make_unit("Nearer", "ENEMY", "ET", Vector3(x=700, y=0, z=1000))
+    sim = BattleSimulator(unit, [target, nearer])
+    sim.unit_resources[str(unit.id)]["current_action"] = "BOOST_DASH"
+
+    direction = sim._calculate_potential_field(unit, target=target)
+
+    np.testing.assert_allclose(direction, [0.0, 0.0, 1.0], atol=1e-6)
