@@ -1,4 +1,5 @@
 import type { Faction } from "../_types";
+import { INLINE_ICON, IconPlayerPlayFilled } from "@/components/icons/TablerIcons";
 
 const FACTION_STYLES: Record<
   Faction,
@@ -45,7 +46,7 @@ export function FactionCard({
       }`}
     >
       {isSelected && (
-        <span className={`absolute top-2 right-2 text-xs ${styles.badge}`}>▶ SELECTED</span>
+        <span className={`absolute top-2 right-2 text-xs ${styles.badge}`}><IconPlayerPlayFilled className={INLINE_ICON} /> SELECTED</span>
       )}
       <div className="text-lg font-bold mb-1">{label}</div>
       <div className="text-xs opacity-80">{subLabel}</div>

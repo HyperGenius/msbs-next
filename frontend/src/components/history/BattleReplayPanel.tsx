@@ -11,6 +11,7 @@ import TurnController from "./TurnController";
 import BattleSummaryPanel from "./BattleSummaryPanel";
 import { getViewerEnvironment } from "@/utils/theater";
 import { UnsupportedReplayVersionError } from "@/utils/replayLog";
+import { INLINE_ICON, IconAlertTriangle } from "@/components/icons/TablerIcons";
 
 interface BattleReplayPanelProps {
   battle: BattleResult;
@@ -93,9 +94,10 @@ export default function BattleReplayPanel({
           logsError && logs.length === 0 ? (
             <div className="p-3 bg-yellow-900/20 border border-yellow-700 rounded" role="alert">
               <p className="text-yellow-400 text-sm">
+                <IconAlertTriangle className={INLINE_ICON} />{" "}
                 {logsError instanceof UnsupportedReplayVersionError
-                  ? "⚠ このリプレイは新しい形式のため再生できません。ページを再読み込みしてください"
-                  : "⚠ リプレイのログを読み込めませんでした"}
+                  ? "このリプレイは新しい形式のため再生できません。ページを再読み込みしてください"
+                  : "リプレイのログを読み込めませんでした"}
               </p>
             </div>
           ) : logsLoading ? (
@@ -150,7 +152,7 @@ export default function BattleReplayPanel({
         ) : (
           <div className="p-3 bg-yellow-900/20 border border-yellow-700 rounded" role="alert">
             <p className="text-yellow-400 text-sm">
-              ⚠ このバトルログにはリプレイに必要な機体データが含まれていません
+              <IconAlertTriangle className={INLINE_ICON} /> このバトルログにはリプレイに必要な機体データが含まれていません
             </p>
           </div>
         )}

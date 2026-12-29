@@ -9,6 +9,7 @@ import {
   getTerrainGradeFor,
   isUnsuitableTerrainGrade,
 } from "@/utils/theater";
+import { INLINE_ICON, IconAlertTriangle, IconPlayerPlayFilled } from "@/components/icons/TablerIcons";
 
 interface TheaterForecastCardProps {
   /** 予報。取得前は undefined */
@@ -75,7 +76,7 @@ export default function TheaterForecastCard({
                 <span className="text-[#00ff41]/40 shrink-0">
                   {i === 0 ? `次回 ${date}` : date}
                 </span>
-                <span aria-hidden="true">{visual.icon}</span>
+                <visual.icon className={`w-[1.25em] h-[1.25em] shrink-0 self-start ${visual.textClass}`} />
                 <span className="text-[#00ff41]/80 min-w-0">
                   <span className={visual.textClass}>{f.theater_name}</span>{" "}
                   <span className="whitespace-nowrap">
@@ -109,9 +110,7 @@ function CurrentTheater({
   return (
     <>
       <div className="flex items-center gap-3">
-        <span className="text-2xl" aria-hidden="true">
-          {visual.icon}
-        </span>
+        <visual.icon className={`w-6 h-6 shrink-0 ${visual.textClass}`} />
         <div className="min-w-0">
           <div className={`font-bold text-lg ${visual.textClass}`}>{forecast.theater_name}</div>
           <div className="text-xs text-[#00ff41]/60">環境: {forecast.environment_name}</div>
@@ -131,7 +130,7 @@ function CurrentTheater({
       </div>
 
       {forecast.hint && (
-        <p className="mt-2 text-xs text-[#ffb000]/80">▶ {forecast.hint}</p>
+        <p className="mt-2 text-xs text-[#ffb000]/80"><IconPlayerPlayFilled className={INLINE_ICON} /> {forecast.hint}</p>
       )}
 
       {mobileSuit && grade && (
@@ -144,7 +143,7 @@ function CurrentTheater({
             </span>
           </div>
           {isUnsuitableTerrainGrade(grade) && (
-            <p className="mt-1 text-red-400">⚠ この戦域には不向き。機体の組み替えを検討してください</p>
+            <p className="mt-1 text-red-400"><IconAlertTriangle className={INLINE_ICON} /> この戦域には不向き。機体の組み替えを検討してください</p>
           )}
         </div>
       )}

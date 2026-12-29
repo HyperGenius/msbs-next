@@ -58,11 +58,6 @@ export default function EntrySelectionModal({
                         <h3 className="text-xl font-bold text-[#00ff41]">
                           {ms.name}
                         </h3>
-                        {/* 機体アイコン 将来実装予定
-                        <div className="w-12 h-12 bg-[#00ff41]/20 rounded border-2 border-[#00ff41]/50 flex items-center justify-center">
-                          <span className="text-2xl">🤖</span>
-                        </div>
-                         */}
                       </div>
 
                       {/* ステータス表示 */}

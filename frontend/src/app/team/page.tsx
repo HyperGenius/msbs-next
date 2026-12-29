@@ -14,6 +14,7 @@ import {
   teamEntry,
 } from "@/services/api";
 import { SciFiPanel, SciFiHeading, SciFiButton, SciFiInput } from "@/components/ui";
+import { INLINE_ICON, IconCrown, IconInfoCircle } from "@/components/icons/TablerIcons";
 
 /** チームの使い方ステップ定義 */
 const HOW_TO_STEPS = [
@@ -27,7 +28,7 @@ const HOW_TO_STEPS = [
 function Hint({ children }: { children: React.ReactNode }) {
   return (
     <p className="mt-2 text-xs text-[#00f0ff]/60 flex items-start gap-1">
-      <span className="text-[#00f0ff] shrink-0">ℹ</span>
+      <IconInfoCircle className="w-[1em] h-[1em] mt-[0.2em] text-[#00f0ff] shrink-0" />
       {children}
     </p>
   );
@@ -316,7 +317,9 @@ export default function TeamPage() {
                               />
                               <span className="text-sm text-[#00ff41]/80">
                                 {member.user_id === team.owner_user_id && (
-                                  <span className="text-[#ffb000] mr-1">▶</span>
+                                  <span role="img" aria-label="リーダー" className="text-[#ffb000] mr-1">
+                                    <IconCrown className={INLINE_ICON} />
+                                  </span>
                                 )}
                                 {member.user_id}
                               </span>

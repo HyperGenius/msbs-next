@@ -124,7 +124,7 @@ export default function SpecsDisplay({ selectedMs }: SpecsDisplayProps) {
             const info = selectedMs.display.terrain[env];
             return (
               <div key={env} className="p-2 bg-gray-800 rounded text-center">
-                <div className="text-base mb-1">{info.icon}</div>
+                <info.icon className="w-5 h-5 mx-auto mb-1" />
                 <div className="text-xs text-gray-400 mb-1">{info.label}</div>
                 <div className={`text-lg font-bold ${info.colorClass}`}>
                   {info.rank}

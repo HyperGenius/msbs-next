@@ -165,7 +165,7 @@ export default function WeaponUpgradePanel({
                         isRankUp ? "visible" : "invisible"
                       }`}
                     >
-                      ✨RANK UP!
+                      RANK UP!
                     </span>
                   </span>
                   <span

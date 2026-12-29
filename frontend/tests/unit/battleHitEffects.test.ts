@@ -254,9 +254,9 @@ describe("HUD ログ", () => {
     [ENEMY_ID, "ザクII"],
   ]);
 
-  it("発射側 ▶ 被弾側 武器名 結果 の形に整形する", () => {
+  it("発射側 → 被弾側 武器名 結果 の形に整形する", () => {
     expect(formatHudLogLine(makeLog(), names, PLAYER_ID)).toEqual({
-      text: "ガンダム ▶ ザクII  ビームライフル  -150",
+      text: "ガンダム → ザクII  ビームライフル  -150",
       tone: "dealt",
     });
   });
@@ -276,7 +276,7 @@ describe("HUD ログ", () => {
   it("鍔迫り合いを両機の名前と結果で出す", () => {
     expect(extractHudAttackLogs([CLASH_LOG])).toHaveLength(1);
     expect(formatHudLogLine(CLASH_LOG, names, PLAYER_ID)).toEqual({
-      text: "ガンダム ⚔ ザクII  鍔迫り合い",
+      text: "ガンダム × ザクII  鍔迫り合い",
       tone: "clash",
     });
   });
@@ -331,7 +331,7 @@ describe("HUD ログ", () => {
       const attackLogs = extractHudAttackLogs([makeLog({ timestamp: 17.8, action_type: "MISS" }), ...hidden]);
       const lines = select(attackLogs, 18.0);
       expect(lines).toHaveLength(1);
-      expect(lines[0].text).toBe("ガンダム ▶ ザクII  ビームライフル  MISS");
+      expect(lines[0].text).toBe("ガンダム → ザクII  ビームライフル  MISS");
     });
 
     it("現在時刻より後のログは出さない", () => {

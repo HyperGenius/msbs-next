@@ -12,10 +12,12 @@ import { resolveMobileSuitModel } from "../models";
 import { buildLoadout } from "../models/loadout";
 import type { Pose } from "../models/pose";
 import type { PartName, Weapon } from "@/types/battle";
+import type { IconComponent } from "@/utils/environmentIcons";
 import { BODY_HEIGHT_RATIO, getModelHeightAt, MODEL_BASE_HEIGHT } from "../utils/modelScale";
 import { AnimatedSensorRing } from "./AnimatedSensorRing";
 import { MobileSuitModelMesh } from "./MobileSuitModelMesh";
 import { ModelHeightOffset } from "./ModelHeightOffset";
+import { IconAlertTriangle, IconHourglass, IconStarburst } from "@/components/icons/TablerIcons";
 
 // 姿勢が目標へ近づく速さ。再生時刻は 0.1 秒ごとに進むため、間をなめらかにつなぐ。
 const POSE_DAMPING = 18;
@@ -201,7 +203,7 @@ export function MobileSuitMesh({
         return new THREE.ArrowHelper(dir, new THREE.Vector3(0, 0, 0), 4, 0x4488ff, 1.5, 1.0);
     }, [heading, isSelf]);
 
-    // 撃破されたターンのみ💥を表示（前のターンでHPが残っていた場合のみ）
+    // 撃破されたターンのみ爆発のアイコンを表示（前のターンでHPが残っていた場合のみ）
     if (currentHp <= 0) {
         const wasJustDestroyed = prevHp === undefined || prevHp > 0;
         if (!wasJustDestroyed) return null;
@@ -210,10 +212,10 @@ export function MobileSuitMesh({
                 <group position={vec}>
                     <Html center>
                         <div
-                            className="animate-pulse pointer-events-none select-none text-4xl"
-                            style={{ filter: "drop-shadow(0 0 8px #ff4400) drop-shadow(0 0 16px #ff8800)" }}
+                            className="animate-pulse pointer-events-none select-none"
+                            style={{ color: HIT_EFFECT_COLORS.flashRing, filter: "drop-shadow(0 0 8px #ff4400) drop-shadow(0 0 16px #ff8800)" }}
                         >
-                            💥
+                            <IconStarburst className="w-9 h-9" />
                         </div>
                     </Html>
                 </group>
@@ -222,9 +224,9 @@ export function MobileSuitMesh({
     }
 
     // 警告アイコンのマッピング
-    const warningIcons: Record<WarningType, { icon: string; color: string; label: string }> = {
-        ammo: { icon: '⚠️', color: '#ff9800', label: '弾切れ' },
-        cooldown: { icon: '⏳', color: '#2196f3', label: 'クールダウン' },
+    const warningIcons: Record<WarningType, { icon: IconComponent; color: string; label: string }> = {
+        ammo: { icon: IconAlertTriangle, color: '#ff9800', label: '弾切れ' },
+        cooldown: { icon: IconHourglass, color: '#2196f3', label: 'クールダウン' },
     };
 
     return (
@@ -279,7 +281,7 @@ export function MobileSuitMesh({
                                             color: info.color
                                         }}
                                     >
-                                        <span className="text-lg">{info.icon}</span>
+                                        <info.icon className="w-5 h-5" />
                                         <span className="text-[10px] whitespace-nowrap">{info.label}</span>
                                     </div>
                                 );

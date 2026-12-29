@@ -5,6 +5,7 @@ import { ReactNode } from "react";
 import { LOCAL_SIM_REPORT_SCHEMA_VERSION, LocalSimManifest, LocalSimReport } from "@/types/battle";
 import { useLocalSimReport } from "@/services/api";
 import { compareConditions, compareReports, compareUnits } from "@/utils/localSimAnalysis";
+import { INLINE_ICON, IconAlertTriangle } from "@/components/icons/TablerIcons";
 
 interface GenerationCompareProps {
   generations: LocalSimManifest[];
@@ -80,7 +81,7 @@ function GenerationSelect({
       >
         {generations.map((g) => (
           <option key={g.generation_id} value={g.generation_id}>
-            {g.pinned ? "📌 " : ""}
+            {g.pinned ? "[ピン留め] " : ""}
             {g.label} · {new Date(g.created_at).toLocaleString("ja-JP")} · {g.summary.battles}戦
           </option>
         ))}
@@ -233,7 +234,7 @@ function Warnings({ a, b }: { a: LocalSimReport; b: LocalSimReport }) {
   return (
     <ul className="flex flex-col gap-1 text-xs text-yellow-300">
       {warnings.map((w) => (
-        <li key={w}>⚠ {w}</li>
+        <li key={w}><IconAlertTriangle className={INLINE_ICON} /> {w}</li>
       ))}
     </ul>
   );

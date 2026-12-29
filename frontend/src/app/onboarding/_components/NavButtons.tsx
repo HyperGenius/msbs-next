@@ -1,4 +1,5 @@
 import { SciFiButton } from "@/components/ui";
+import { IconPlayerPlayFilled } from "@/components/icons/TablerIcons";
 
 interface NavButtonsProps {
   onBack?: () => void;
@@ -15,23 +16,25 @@ export function NavButtons({
   onSubmit,
   nextDisabled = false,
   submitDisabled = false,
-  submitLabel = "▶ LET'S GO",
+  submitLabel = "LET'S GO",
 }: NavButtonsProps) {
   return (
     <div className="flex gap-3">
       {onBack && (
         <SciFiButton
+          icon={<IconPlayerPlayFilled className="w-[1em] h-[1em] -scale-x-100" />}
           type="button"
           variant="secondary"
           size="lg"
           onClick={onBack}
           className="flex-1"
         >
-          ◀ BACK
+          BACK
         </SciFiButton>
       )}
       {onNext && (
         <SciFiButton
+          icon={<IconPlayerPlayFilled className="w-[1em] h-[1em]" />}
           type="button"
           variant="primary"
           size="lg"
@@ -39,7 +42,7 @@ export function NavButtons({
           disabled={nextDisabled}
           className="flex-1"
         >
-          ▶ NEXT
+          NEXT
         </SciFiButton>
       )}
       {onSubmit && (

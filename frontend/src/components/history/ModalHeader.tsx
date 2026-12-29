@@ -3,6 +3,7 @@
 
 import { BattleResult } from "@/types/battle";
 import { formatTheaterLabel } from "@/utils/theater";
+import { IconX } from "@/components/icons/TablerIcons";
 
 interface ModalHeaderProps {
   battle: BattleResult;
@@ -38,10 +39,10 @@ export default function ModalHeader({ battle, missionName, onClose }: ModalHeade
       </div>
       <button
         onClick={onClose}
-        className="text-gray-400 hover:text-white text-2xl leading-none ml-4 transition-colors"
+        className="inline-flex items-center justify-center text-gray-400 hover:text-white ml-4 transition-colors"
         aria-label="閉じる"
       >
-        ✕
+        <IconX className="w-6 h-6" />
       </button>
     </div>
   );
