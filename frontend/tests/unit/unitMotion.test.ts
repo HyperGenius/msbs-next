@@ -4,9 +4,11 @@ import { createModelSkeleton, getModelGeometry, getRootBones } from "@/component
 import { DOM_MODEL } from "@/components/BattleViewer/models/dom";
 import { GM_MODEL } from "@/components/BattleViewer/models/gm";
 import { buildLoadout, getMuzzleOffset } from "@/components/BattleViewer/models/loadout";
+import { getJoints } from "@/components/BattleViewer/models/joints";
 import { computePose, type MotionState, type PoseAction } from "@/components/BattleViewer/models/pose";
 import { getBattleSnapshot, type SnapshotCache } from "@/components/BattleViewer/hooks/useBattleSnapshot";
 import { collectUnitActions, getUnitMotion, type UnitAction } from "@/components/BattleViewer/utils/unitMotion";
+import { MODEL_BASE_HEIGHT } from "@/components/BattleViewer/utils/modelScale";
 import {
     buildMeleeClashScenario,
     buildMotionScenario,
@@ -55,6 +57,20 @@ describe("getUnitMotion の移動", () => {
         expect(motionOf({ state: { ...MOVING, velocity: { x: 1, y: 0, z: 0 } } }).gait).toBe("idle");
         expect(motionOf({ state: { ...MOVING, isBoosting: true } }).gait).toBe("boost");
         expect(motionOf({ state: { ...MOVING, isBoosting: true, velocity: undefined } }).forward).toBe(1);
+    });
+});
+
+describe("歩幅", () => {
+    it("1 歩で進む距離が、足の開きとほぼ同じになる", () => {
+        const sceneScale = 0.05;
+        const cyclesPerM = motionOf({ state: { ...MOVING, travelledM: 1 } }).phase / (Math.PI * 2);
+        const stepRatio = (0.5 / cyclesPerM) * (sceneScale / MODEL_BASE_HEIGHT);
+
+        const { RIGHT_LEG } = computePose({ ...IDLE, gait: "walk", forward: 1, phase: Math.PI / 2 }).rotations;
+        const swingRad = (Math.abs(RIGHT_LEG[2]) * Math.PI) / 180;
+        const footSpreadRatio = 2 * getJoints(GM_MODEL).hip[1] * Math.sin(swingRad);
+
+        expect(Math.abs(stepRatio / footSpreadRatio - 1)).toBeLessThan(0.15);
     });
 });
 

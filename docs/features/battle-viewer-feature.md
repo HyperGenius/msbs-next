@@ -220,7 +220,7 @@ const headingRad = (heading * Math.PI) / 180;
 const dir = new THREE.Vector3(
     Math.sin(headingRad), 0, Math.cos(headingRad)
 ).normalize();
-const arrow = new THREE.ArrowHelper(dir, origin, 4, 0x4488ff, 1.5, 1.0);
+const arrow = new THREE.ArrowHelper(dir, origin, 0.8, 0x4488ff, 0.3, 0.2); // 長さは機体の高さに対する比率
 ```
 
 ### 2. ターゲット照準線
@@ -1291,12 +1291,12 @@ BattleDetailModal
 
 1. `models/<機体マスターの ID>.ts` にパーツを並べ、`models/index.ts` に登録する
 2. `mobileSuitModel.test.ts` と `MobileSuitModel.stories.tsx` の一覧に足す
-3. Storybook の `Comparison` と、武器を外した `ComparisonUnarmed` で、28px と 44px でも他の機体と見分けられるか確かめる
+3. Storybook の `Comparison` と、武器を外した `ComparisonUnarmed` で、22px と 35px でも他の機体と見分けられるか確かめる
 4. Storybook の `Joints` で手足を振り、付け根がずれていれば `joints` を直す
 
 形を作るコツ:
 
-- 細部ではなく輪郭で見分けさせる。28px で残るのは、頭の飾り・肩・脚の太さ・盾の形である
+- 細部ではなく輪郭で見分けさせる。22px で残るのは、頭の飾り・肩・脚の太さ・盾の形である
 - 色では見分けられない。機体の色は HP を表すため、明暗（`tones.ts`）だけを付ける
 - 手に持つ武器を特徴にしない。装備で変わるため、武器なしでも見分けられるようにする
 - 数字だけで形を決めない。LLM に作らせるときも、`FourViews` の画像を見て直す。めり込みや隙間は数字では気づきにくい
@@ -1309,7 +1309,8 @@ BattleDetailModal
 
 | 項目 | 仕様 |
 |---|---|
-| 大きさ | 高さ 5（シーン座標）を基準に、画面上で 44px（ビューアの幅が 640px 未満なら 28px）より小さくならないよう拡大する（`utils/modelScale.ts`）。足元のリングも一緒に拡大する |
+| 大きさ | 高さ 4（シーン座標、80m に当たる）を基準に、画面上で 35px（ビューアの幅が 640px 未満なら 22px）より小さくならないよう拡大する（`utils/modelScale.ts`）。最初のカメラの距離では、最小の大きさの方が効く。基準の高さを変えるときは、最小の大きさも同じ割合で変える（Issue #777） |
+| 機体に付くもの | 足元のリング・向き矢印・揺れ・反動の寸法は、機体の高さに対する比率で書く。機体の大きさを変えても釣り合いが保たれる |
 | 位置 | ログの位置が足元になる。着弾・通信の印は、胴の高さに出す（`ModelHeightOffset.tsx`）。射線は銃口から相手の胴へ引く |
 | 向き | `heading` に合わせて回す。`heading` は胴体の向きで、攻撃中は相手の方を向く。記録が無い古いログでは移動方向を使う |
 | 色 | 機体全体を HP の色にする。余裕があるときは `#4caf50`。関節やバイザーは同じ色を暗くする |
@@ -1414,7 +1415,7 @@ BattleDetailModal
 | 動き | 使うとき | 姿勢 |
 |---|---|---|
 | 待機 | 速さが 5 m/s 未満 | 直立 |
-| 歩行 | 地上・コロニー・森林 | 脚を交互に振る。80m 進むごとに 1 周する。後退では上体を起こす |
+| 歩行 | 地上・コロニー・森林 | 脚を交互に振る。機体の高さの 0.8 倍（64m）進むごとに 1 周する（最小の大きさまで拡大した機体では、足の開きより進む距離が短く見える）。後退では上体を起こす |
 | 浮遊 | 宇宙・水中 | 前へ傾き、脚を後ろへ流す |
 | ホバー | 地上で `isHover` の機体（ドム）と、脚を失った機体 | 浮遊より浅い傾き |
 | ブースト | `BOOST_START`〜`BOOST_END` | 深く傾き、背中から噴射を出す（`scene/BoostFlame.tsx`） |
@@ -1430,7 +1431,7 @@ BattleDetailModal
 - `prefers-reduced-motion` では、足踏み・振りかぶり・のけぞり・揺れ・反動を止める。傾きと構えは残す
 - 小さい表示でも動きは省かない
 - 射線は、構えた姿勢の銃口から出す。`getMuzzleOffset()` に姿勢を渡す。骨の親子関係を変えたら `applyArmPose()` も直す
-- 肘と膝は曲がらない。28〜44px ではほとんど見えないため、骨は 6 本のままにした
+- 肘と膝は曲がらない。22〜35px ではほとんど見えないため、骨は 6 本のままにした
 - 武器の持ち替え（`WEAPON_SWITCH_START`）には、まだ動きが無い。両手の武器を常に見せている
 
 動きは Storybook の `BattleViewer/Scenario/Motions` で確かめる。`environment` を変えると、歩行と浮遊が切り替わる。
@@ -1480,7 +1481,7 @@ npm run storybook   # http://localhost:6006 → BattleViewer/Effects, BattleView
 | `BattleViewer/Scenario/MeleeClash` | 正面からの斬り合いで鍔迫り合いになり、押し離された後に射撃へ切り替えて撃破する約 6 秒のバトル（Issue #600）。押し離しは backend と同じく 0.8 秒で減速しながら離れる |
 | `BattleViewer/Scenario/Motions` | 射撃・歩行・後退・ブースト・ホバー・格闘・被弾を並べる（Issue #765） |
 | `BattleViewer/Scenario/Crowd` | 50 機が動き続けるバトル。見分けやすさと描画の速さを確かめる（Issue #761） |
-| `BattleViewer/MobileSuitModel/*` | 機体の 3D モデル（Issue #761）。`Turntable` は回して見る、`FourViews` は 4 方向を並べる、`Joints` は手足を付け根から振る（Issue #767）、`BattleSizes` は戦闘中の大きさ（15〜72px）で 8 方向を並べる、`Loadouts` は武器の組み合わせを変えて並べる（Issue #764）、`Comparison` は全機種を 44px と 28px で並べる、`ComparisonUnarmed` は同じ並びで武器を外す |
+| `BattleViewer/MobileSuitModel/*` | 機体の 3D モデル（Issue #761）。`Turntable` は回して見る、`FourViews` は 4 方向を並べる、`Joints` は手足を付け根から振る（Issue #767）、`BattleSizes` は戦闘中の大きさ（12〜58px）で 8 方向を並べる、`Loadouts` は武器の組み合わせを変えて並べる（Issue #764）、`Comparison` は全機種を 35px と 22px で並べる、`ComparisonUnarmed` は同じ並びで武器を外す |
 
 ### ファイル
 

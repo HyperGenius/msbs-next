@@ -13,7 +13,7 @@ import { buildLoadout } from "../models/loadout";
 import type { Pose } from "../models/pose";
 import type { PartName, Weapon } from "@/types/battle";
 import type { IconComponent } from "@/utils/environmentIcons";
-import { BODY_HEIGHT_RATIO, getModelHeightAt, MODEL_BASE_HEIGHT } from "../utils/modelScale";
+import { BODY_HEIGHT_RATIO, getModelHeightAt } from "../utils/modelScale";
 import { AnimatedSensorRing } from "./AnimatedSensorRing";
 import { MobileSuitModelMesh } from "./MobileSuitModelMesh";
 import { ModelHeightOffset } from "./ModelHeightOffset";
@@ -22,8 +22,12 @@ import { IconAlertTriangle, IconHourglass, IconStarburst } from "@/components/ic
 // 姿勢が目標へ近づく速さ。再生時刻は 0.1 秒ごとに進むため、間をなめらかにつなぐ。
 const POSE_DAMPING = 18;
 
+// 機体に付くものの寸法は、すべて機体の高さに対する比率で書く。
 // 足元のリングの高さ。0 にすると、同じ高さのグリッドと重なってちらつく。
-const RING_Y = 0.15;
+const RING_Y = 0.03;
+const HEADING_ARROW = { length: 0.8, headLength: 0.3, headWidth: 0.2 };
+const HOVER_AMPLITUDE = { normal: 0.01, critical: 0.016 };
+const RECOIL_AMPLITUDE = 0.06;
 const EMISSIVE_INTENSITY = { normal: 0.3, targeted: 0.7 };
 
 /** 骨と高さを `pose` へ近づける。`deltaS` が Infinity なら、すぐに合わせる。 */
@@ -133,11 +137,11 @@ export function MobileSuitMesh({
     const meshRef = useRef<THREE.SkinnedMesh>(null);
     // 姿勢を合わせ終えた mesh。出てきた直後の機体は、直立から動かさずに今の姿勢で見せる
     const posedMeshRef = useRef<THREE.SkinnedMesh>(null);
-    // 機体と足元のリングを、カメラが離れても見える大きさに保つためのグループ
+    // 中の長さ 1 を機体の高さに合わせるグループ。カメラが離れても見える大きさに保つ
     const unitScaleRef = useRef<THREE.Group>(null);
 
     useFrame((state, delta) => {
-        unitScaleRef.current?.scale.setScalar(getModelHeightAt(vec, state.camera, state.size) / MODEL_BASE_HEIGHT);
+        unitScaleRef.current?.scale.setScalar(getModelHeightAt(vec, state.camera, state.size));
 
         if (meshRef.current) {
             const isFirst = posedMeshRef.current !== meshRef.current;
@@ -149,7 +153,7 @@ export function MobileSuitMesh({
         if (hoverGroupRef.current) {
             const hpRatio = maxHp > 0 ? currentHp / maxHp : 1;
             // HP 20% 以下: 振幅・周波数を大きくして被弾感を演出
-            const amplitude = hpRatio <= 0.2 ? 0.08 : 0.05;
+            const amplitude = hpRatio <= 0.2 ? HOVER_AMPLITUDE.critical : HOVER_AMPLITUDE.normal;
             const frequency = hpRatio <= 0.2 ? 1.2 : 0.8;
             hoverGroupRef.current.position.y = isReducedMotion
                 ? 0
@@ -166,7 +170,7 @@ export function MobileSuitMesh({
             recoilTimeRef.current = Math.max(0, recoilTimeRef.current - delta);
             const t = 1 - recoilTimeRef.current / RECOIL_DURATION; // 0 → 1
             // 減衰振動: sin波 × 線形減衰
-            const recoil = Math.sin(t * Math.PI * 5) * 0.3 * (1 - t);
+            const recoil = Math.sin(t * Math.PI * 5) * RECOIL_AMPLITUDE * (1 - t);
             innerGroupRef.current.position.x = recoil;
         } else {
             innerGroupRef.current.position.x = 0;
@@ -200,7 +204,8 @@ export function MobileSuitMesh({
         const dir = new THREE.Vector3(
             Math.cos(headingRad), 0, Math.sin(headingRad)
         ).normalize();
-        return new THREE.ArrowHelper(dir, new THREE.Vector3(0, 0, 0), 4, 0x4488ff, 1.5, 1.0);
+        const { length, headLength, headWidth } = HEADING_ARROW;
+        return new THREE.ArrowHelper(dir, new THREE.Vector3(0, 0, 0), length, 0x4488ff, headLength, headWidth);
     }, [heading, isSelf]);
 
     // 撃破されたターンのみ爆発のアイコンを表示（前のターンでHPが残っていた場合のみ）
@@ -240,17 +245,15 @@ export function MobileSuitMesh({
                     <group rotation={[0, -THREE.MathUtils.degToRad(heading ?? 0), 0]}>
                         {/* 射撃反動アニメーション用内側グループ (Issue #365)。機体の前後に揺らす */}
                         <group ref={innerGroupRef}>
-                            <group scale={MODEL_BASE_HEIGHT}>
-                                <MobileSuitModelMesh
-                                    materialRef={materialRef}
-                                    meshRef={meshRef}
-                                    model={model}
-                                    gear={gear}
-                                    color={color}
-                                    isBoosting={isBoosting}
-                                    isReducedMotion={isReducedMotion}
-                                />
-                            </group>
+                            <MobileSuitModelMesh
+                                materialRef={materialRef}
+                                meshRef={meshRef}
+                                model={model}
+                                gear={gear}
+                                color={color}
+                                isBoosting={isBoosting}
+                                isReducedMotion={isReducedMotion}
+                            />
                         </group>
                     </group>
                 </group>
@@ -258,7 +261,7 @@ export function MobileSuitMesh({
                 {/* ターゲットハイライトリング */}
                 {isTargeted && (
                     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, RING_Y, 0]}>
-                        <ringGeometry args={[1.4, 1.8, 32]} />
+                        <ringGeometry args={[0.28, 0.36, 32]} />
                         <meshBasicMaterial color={0xff4444} side={THREE.DoubleSide} transparent opacity={0.85} />
                     </mesh>
                 )}
@@ -267,7 +270,7 @@ export function MobileSuitMesh({
 
                 {/* 機体の上に出す警告アイコン */}
                 {warnings && warnings.length > 0 && (
-                    <Html position={[0, MODEL_BASE_HEIGHT * 1.15, 0]} center>
+                    <Html position={[0, 1.15, 0]} center>
                         <div className="flex gap-1 items-center pointer-events-none">
                             {warnings.map((warning, idx) => {
                                 const info = warningIcons[warning];
@@ -295,7 +298,7 @@ export function MobileSuitMesh({
                     太さ（幅広）とパルス点滅で区別する。新規の色を導入しない */}
                 {isSelf && (
                     <mesh ref={selfRingRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, RING_Y, 0]}>
-                        <ringGeometry args={[1.9, 2.4, 32]} />
+                        <ringGeometry args={[0.38, 0.48, 32]} />
                         <meshBasicMaterial color="#4488ff" side={THREE.DoubleSide} transparent opacity={0.8} />
                     </mesh>
                 )}
@@ -304,10 +307,10 @@ export function MobileSuitMesh({
                 {isSuppressed && (
                     <>
                         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, RING_Y, 0]}>
-                            <ringGeometry args={[1.1, 1.3, 12, 1, 0, Math.PI * 2]} />
+                            <ringGeometry args={[0.22, 0.26, 12, 1, 0, Math.PI * 2]} />
                             <meshBasicMaterial color={HIT_EFFECT_COLORS.tracerBullet} side={THREE.DoubleSide} transparent opacity={0.85} wireframe />
                         </mesh>
-                        <Html position={[0, -1.3, 0]} center>
+                        <Html position={[0, -0.26, 0]} center>
                             <div
                                 className="pointer-events-none select-none whitespace-nowrap text-[10px] font-bold px-1 bg-black/70"
                                 style={{ color: HIT_EFFECT_COLORS.tracerBullet, border: `1px solid ${HIT_EFFECT_COLORS.tracerBullet}` }}
@@ -323,10 +326,10 @@ export function MobileSuitMesh({
                 {allyLabel && (
                     <>
                         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, RING_Y, 0]}>
-                            <ringGeometry args={[1.6, 1.75, 32]} />
+                            <ringGeometry args={[0.32, 0.35, 32]} />
                             <meshBasicMaterial color="#4488ff" side={THREE.DoubleSide} transparent opacity={0.9} />
                         </mesh>
-                        <Html position={[0, MODEL_BASE_HEIGHT * 1.1, 0]} center>
+                        <Html position={[0, 1.1, 0]} center>
                             <div
                                 className="pointer-events-none select-none whitespace-nowrap text-[10px] font-bold px-1 bg-black/70"
                                 style={{ color: "#6fe6ff", border: "1px solid #4488ff" }}

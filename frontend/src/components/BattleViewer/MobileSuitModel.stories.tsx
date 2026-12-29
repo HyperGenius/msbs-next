@@ -138,7 +138,7 @@ export const BattleSizes: Story = { args: { view: "sizes" } };
 /** 武器の組み合わせを変えて、持ち方と形を確かめる */
 export const Loadouts: Story = { args: { view: "loadouts" } };
 
-/** 全機種を 44px と 28px で並べ、見分けられるかを確かめる */
+/** 全機種を 35px と 22px で並べ、見分けられるかを確かめる */
 export const Comparison: Story = { args: { view: "comparison" }, argTypes: { modelId: { table: { disable: true } } } };
 
 /** 武器を外しても、機体だけで見分けられるかを確かめる */

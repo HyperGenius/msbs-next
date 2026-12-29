@@ -88,6 +88,12 @@ defineShots({
   states: [
     { ...DETAIL, id: "start", title: "開始", prepare: (page) => seekReplay(page, 0) },
     { ...DETAIL, id: "enemy-hit", title: "自機の攻撃が命中", prepare: (page) => seekReplay(page, 2.5) },
+    {
+      ...DETAIL,
+      id: "enemy-hit-near",
+      title: "自機の攻撃が命中（寄り）",
+      prepare: (page) => seekReplay(page, 2.5, { zoomIn: true }),
+    },
     { ...DETAIL, id: "enemy-attack", title: "敵の攻撃で被弾", prepare: (page) => seekReplay(page, 3) },
     { ...DETAIL, id: "enemy-destroyed", title: "敵を撃破", prepare: (page) => seekReplay(page, 4.5) },
     {
@@ -96,6 +102,13 @@ defineShots({
       title: "機体の姿勢（地上）",
       api: { "/api/battles": [MOTION_BATTLE], [`/api/battles/${BATTLE.id}/logs`]: MOTION_LOGS },
       prepare: (page) => seekReplay(page, 2.5),
+    },
+    {
+      ...DETAIL,
+      id: "motion-near",
+      title: "機体の姿勢（地上・寄り）",
+      api: { "/api/battles": [MOTION_BATTLE], [`/api/battles/${BATTLE.id}/logs`]: MOTION_LOGS },
+      prepare: (page) => seekReplay(page, 2.5, { zoomIn: true }),
     },
     {
       ...DETAIL,
