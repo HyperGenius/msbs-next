@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { IconMountain, IconPlanet, IconSatellite, IconTrees } from "@/components/icons/TablerIcons";
 import {
   formatForecastDate,
   formatMinovskyDensity,
@@ -80,13 +81,14 @@ describe("getViewerEnvironment", () => {
 });
 
 describe("getEnvironmentVisual", () => {
-  it("宇宙と森林はそれぞれのアイコンにする", () => {
-    expect(getEnvironmentVisual("SPACE").icon).toBe("🌌");
-    expect(getEnvironmentVisual("FOREST").icon).toBe("🌲");
+  it("宇宙・森林・地上はそれぞれのアイコンにする", () => {
+    expect(getEnvironmentVisual("SPACE").icon).toBe(IconPlanet);
+    expect(getEnvironmentVisual("FOREST").icon).toBe(IconTrees);
+    expect(getEnvironmentVisual("GROUND").icon).toBe(IconMountain);
   });
 
   it("未知の環境タイプは既定のアイコンにする", () => {
-    expect(getEnvironmentVisual("DESERT").icon).toBe("🛰️");
+    expect(getEnvironmentVisual("DESERT").icon).toBe(IconSatellite);
   });
 });
 

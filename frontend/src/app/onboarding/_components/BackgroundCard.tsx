@@ -1,4 +1,5 @@
 import type { Background } from "../_types";
+import { IconPlayerPlayFilled } from "@/components/icons/TablerIcons";
 
 interface BackgroundCardProps {
   background: Background;
@@ -20,7 +21,7 @@ export function BackgroundCard({ background, isSelected, onSelect }: BackgroundC
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-1">
-            {isSelected && <span className="text-[#00ff41] text-xs">▶</span>}
+            {isSelected && <IconPlayerPlayFilled className="w-3 h-3 shrink-0" />}
             <span className="font-bold underline">{background.name}</span>
           </div>
           <p className="text-sm opacity-70 leading-relaxed">{background.description}</p>

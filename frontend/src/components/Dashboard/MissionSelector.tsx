@@ -7,6 +7,7 @@ import {
   formatMinovskyDensity,
   getEnvironmentVisual,
 } from "@/utils/theater";
+import { INLINE_ICON } from "@/components/icons/TablerIcons";
 
 interface MissionSelectorProps {
   missions: AvailableMission[];
@@ -64,7 +65,7 @@ function OptionCard({
       <p className="mt-1 text-xs text-[#00ff41]/60">{description}</p>
       {theater && visual && (
         <p className="mt-2 pt-2 border-t border-[#00ff41]/10 text-xs text-[#00ff41]/70">
-          <span aria-hidden="true">{visual.icon}</span>{" "}
+          <visual.icon className={`${INLINE_ICON} ${visual.textClass}`} />{" "}
           <span className={visual.textClass}>{theater.theater_name}</span>
           （{theater.environment_name}・ミノフスキー{" "}
           {formatMinovskyDensity(theater.minovsky_density)}）

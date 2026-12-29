@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { IconPlayerPlayFilled } from "@/components/icons/TablerIcons";
 
 export interface SciFiSelectOption {
   value: string | number;
@@ -225,7 +226,7 @@ export default function SciFiSelect({
                 >
                   <div className="flex items-center gap-2">
                     <span className="w-3 shrink-0 text-xs" aria-hidden="true">
-                      {isSelected ? "▶" : ""}
+                      {isSelected && <IconPlayerPlayFilled className="w-3 h-3" />}
                     </span>
                     <span>{option.label}</span>
                   </div>

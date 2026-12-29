@@ -29,7 +29,7 @@ Epic #682 の Sub-Issue 5（Issue #687）。プレイヤーが次回バトルの
 |---|---|
 | 撤退ポイント | 地面の破線の円と薄い塗り、「撤退ポイント」のラベル（`scene/RetreatPointMarker.tsx`）。色は既存パレットの `#6fe6ff`。ゆっくり点滅する |
 | 友軍 | 自機と同じチームの機体。索敵に関わらず常に出す。自機の幅広・点滅のリング（`#4488ff`）に対して、細い実線のリングと「友軍」（撤退ロールは「友軍 撤退中」）のラベルで区別する。HP バー（HUD）と LOS の対象は敵だけ |
-| 離脱 | `RETREAT_COMPLETE` のログで、その場に「↩ 離脱」を3秒かけて薄くしながら出し、友軍の機体を消す（`scene/RetreatCompleteNotice.tsx`、`utils/retreat.ts`）。ログ一覧にも出る（シアン系のスタイル） |
+| 離脱 | `RETREAT_COMPLETE` のログで、その場に戻る矢印のアイコンと「離脱」を3秒かけて薄くしながら出し、友軍の機体を消す（`scene/RetreatCompleteNotice.tsx`、`utils/retreat.ts`）。ログ一覧にも出る（シアン系のスタイル） |
 
 新しい色は使っていない（`frontend/CLAUDE.md` の配色パレットに追記）。
 

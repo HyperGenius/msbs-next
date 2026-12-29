@@ -2,12 +2,15 @@ import { ReactNode, ButtonHTMLAttributes } from "react";
 
 interface SciFiButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
+  /** 文字の左に置くアイコン。大きさは文字に合わせる（例: `<IconPlayerPlayFilled className="w-[1em] h-[1em]" />`） */
+  icon?: ReactNode;
   variant?: "primary" | "secondary" | "accent" | "danger";
   size?: "sm" | "md" | "lg";
 }
 
 export default function SciFiButton({
   children,
+  icon,
   variant = "primary",
   size = "md",
   className = "",
@@ -53,7 +56,14 @@ export default function SciFiButton({
       disabled={disabled}
       {...props}
     >
-      {children}
+      {icon ? (
+        <span className="flex items-center justify-center gap-2">
+          {icon}
+          {children}
+        </span>
+      ) : (
+        children
+      )}
     </button>
   );
 }

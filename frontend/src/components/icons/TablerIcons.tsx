@@ -11,6 +11,9 @@ export type TablerIconProps = {
   className?: string;
 };
 
+/** 文章の行に置くアイコンの大きさと位置。文字の大きさに合わせて伸び縮みする */
+export const INLINE_ICON = "inline-block w-[1em] h-[1em] align-[-0.125em]";
+
 const baseProps = {
   xmlns: "http://www.w3.org/2000/svg",
   viewBox: "0 0 24 24",
@@ -224,6 +227,176 @@ export function IconBolt({ className }: TablerIconProps) {
     <svg {...baseProps} className={className}>
       <path stroke="none" d="M0 0h24v24H0z" fill="none" />
       <path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11" />
+    </svg>
+  );
+}
+
+export function IconPlanet({ className }: TablerIconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M18.816 13.58c2.292 2.138 3.546 4 3.092 4.9c-.745 1.46 -5.783 -.259 -11.255 -3.838c-5.47 -3.579 -9.304 -7.664 -8.56 -9.123c.464 -.91 2.926 -.444 5.803 .805" />
+      <path d="M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" />
+    </svg>
+  );
+}
+
+export function IconMountain({ className }: TablerIconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M3 20h18l-6.921 -14.612a2.3 2.3 0 0 0 -4.158 0l-6.921 14.612" />
+      <path d="M7.5 11l2 2.5l2.5 -2.5l2 3l2.5 -2" />
+    </svg>
+  );
+}
+
+export function IconBuildingSkyscraper({ className }: TablerIconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M3 21l18 0" />
+      <path d="M5 21v-14l8 -4v18" />
+      <path d="M19 21v-10l-6 -4" />
+      <path d="M9 9l0 .01" />
+      <path d="M9 12l0 .01" />
+      <path d="M9 15l0 .01" />
+      <path d="M9 18l0 .01" />
+    </svg>
+  );
+}
+
+export function IconRipple({ className }: TablerIconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M3 7c3 -2 6 -2 9 0s6 2 9 0" />
+      <path d="M3 17c3 -2 6 -2 9 0s6 2 9 0" />
+      <path d="M3 12c3 -2 6 -2 9 0s6 2 9 0" />
+    </svg>
+  );
+}
+
+export function IconTrees({ className }: TablerIconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M16 5l3 3l-2 1l4 4l-3 1l4 4h-9" />
+      <path d="M15 21l0 -3" />
+      <path d="M8 13l-2 -2" />
+      <path d="M8 12l2 -2" />
+      <path d="M8 21v-13" />
+      <path d="M5.824 16a3 3 0 0 1 -2.743 -3.69a3 3 0 0 1 .304 -4.833a3 3 0 0 1 4.615 -3.707a3 3 0 0 1 4.614 3.707a3 3 0 0 1 .305 4.833a3 3 0 0 1 -2.919 3.695h-4l-.176 -.005" />
+    </svg>
+  );
+}
+
+export function IconSatellite({ className }: TablerIconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M3.707 6.293l2.586 -2.586a1 1 0 0 1 1.414 0l5.586 5.586a1 1 0 0 1 0 1.414l-2.586 2.586a1 1 0 0 1 -1.414 0l-5.586 -5.586a1 1 0 0 1 0 -1.414" />
+      <path d="M6 10l-3 3l3 3l3 -3" />
+      <path d="M10 6l3 -3l3 3l-3 3" />
+      <path d="M12 12l1.5 1.5" />
+      <path d="M14.5 17a2.5 2.5 0 0 0 2.5 -2.5" />
+      <path d="M15 21a6 6 0 0 0 6 -6" />
+    </svg>
+  );
+}
+
+export function IconQuestionMark({ className }: TablerIconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M8 8a3.5 3 0 0 1 3.5 -3h1a3.5 3 0 0 1 3.5 3a3 3 0 0 1 -2 3a3 4 0 0 0 -2 4" />
+      <path d="M12 19l0 .01" />
+    </svg>
+  );
+}
+
+export function IconAlertTriangle({ className }: TablerIconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 9v4" />
+      <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0" />
+      <path d="M12 16h.01" />
+    </svg>
+  );
+}
+
+export function IconInfoCircle({ className }: TablerIconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" />
+      <path d="M12 9h.01" />
+      <path d="M11 12h1v4h1" />
+    </svg>
+  );
+}
+
+export function IconCrown({ className }: TablerIconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 6l4 6l5 -4l-2 10h-14l-2 -10l5 4l4 -6" />
+    </svg>
+  );
+}
+
+export function IconSettings({ className }: TablerIconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065" />
+      <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
+    </svg>
+  );
+}
+
+export function IconMedal2({ className }: TablerIconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M9 3h6l3 7l-6 2l-6 -2l3 -7" />
+      <path d="M12 12l-3 -9" />
+      <path d="M15 11l-3 -8" />
+      <path d="M12 19.5l-3 1.5l.5 -3.5l-2 -2l3 -.5l1.5 -3l1.5 3l3 .5l-2 2l.5 3.5l-3 -1.5" />
+    </svg>
+  );
+}
+
+export function IconHourglass({ className }: TablerIconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M6.5 7h11" />
+      <path d="M6.5 17h11" />
+      <path d="M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1" />
+      <path d="M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1" />
+    </svg>
+  );
+}
+
+export function IconPinned({ className }: TablerIconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M9 4v6l-2 4v2h10v-2l-2 -4v-6" />
+      <path d="M12 16l0 5" />
+      <path d="M8 4l8 0" />
+    </svg>
+  );
+}
+
+export function IconX({ className }: TablerIconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M18 6l-12 12" />
+      <path d="M6 6l12 12" />
     </svg>
   );
 }

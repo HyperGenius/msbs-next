@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import BattleViewer from "..";
 import { EffectScenario } from "./battleLogFixtures";
+import { INLINE_ICON, IconPlayerPlayFilled } from "@/components/icons/TablerIcons";
 
 interface EffectReplayStageProps {
     scenario: EffectScenario;
@@ -64,7 +65,7 @@ export function EffectReplayStage({ scenario, environment, replayIntervalMs }: E
                     onClick={replay}
                     className="px-3 py-1 border border-[#00ff41] text-[#00ff41] bg-transparent hover:bg-[#00ff41] hover:text-black"
                 >
-                    ▶ Replay
+                    <IconPlayerPlayFilled className={INLINE_ICON} /> Replay
                 </button>
                 <span>t = {currentTimestamp.toFixed(1)}s</span>
                 <span>再生回数: {replayCount}</span>

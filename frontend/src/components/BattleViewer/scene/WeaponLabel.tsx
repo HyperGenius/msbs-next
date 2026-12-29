@@ -4,12 +4,13 @@
 
 import { Html } from "@react-three/drei";
 import { EFFECT_TIMING, WeaponLabelState } from "../hooks/useAttackEffectQueue";
+import { INLINE_ICON, IconPlayerPlayFilled } from "@/components/icons/TablerIcons";
 
 const POSITION_SCALE = 0.05;
 /** 同じ発射側で複数の武器ラベルを出すときの 1 段の高さ（px）。 */
 const LABEL_SLOT_HEIGHT_PX = 24;
 
-/** `▶ 武器名` を出し、フェードで消す。 */
+/** 再生の三角と武器名 を出し、フェードで消す。 */
 export function WeaponLabel({ label, onComplete }: { label: WeaponLabelState; onComplete: () => void }) {
     const { position, slot, color, weaponName } = label;
 
@@ -29,7 +30,7 @@ export function WeaponLabel({ label, onComplete }: { label: WeaponLabelState; on
                 }}
                 onAnimationEnd={onComplete}
             >
-                ▶ {weaponName}
+                <IconPlayerPlayFilled className={INLINE_ICON} /> {weaponName}
             </div>
         </Html>
     );

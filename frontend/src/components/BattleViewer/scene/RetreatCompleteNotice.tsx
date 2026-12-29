@@ -5,6 +5,7 @@
 import { Html } from "@react-three/drei";
 import { HIT_EFFECT_COLORS } from "../utils";
 import { RETREAT_NOTICE_SECONDS, RetreatNotice } from "../utils/retreat";
+import { INLINE_ICON, IconArrowBackUp } from "@/components/icons/TablerIcons";
 
 const POSITION_SCALE = 0.05;
 
@@ -35,7 +36,10 @@ export function RetreatCompleteNotice({
                     textShadow: "-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 3px #000",
                 }}
             >
-                ↩ 離脱
+                <span style={{ filter: "drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)" }}>
+                    <IconArrowBackUp className={INLINE_ICON} />
+                </span>{" "}
+                離脱
             </div>
         </Html>
     );

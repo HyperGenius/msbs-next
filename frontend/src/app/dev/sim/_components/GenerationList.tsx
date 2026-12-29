@@ -2,6 +2,7 @@
 "use client";
 
 import { LocalSimManifest } from "@/types/battle";
+import { INLINE_ICON, IconPinned } from "@/components/icons/TablerIcons";
 
 interface GenerationListProps {
   generations: LocalSimManifest[];
@@ -32,7 +33,11 @@ export default function GenerationList({ generations, selectedId, onSelect }: Ge
                 }`}
               >
                 <div className="flex items-center gap-2">
-                  {g.pinned && <span title="ピン留め">📌</span>}
+                  {g.pinned && (
+                    <span role="img" aria-label="ピン留め" title="ピン留め">
+                      <IconPinned className={INLINE_ICON} />
+                    </span>
+                  )}
                   <span className="font-bold text-green-300 truncate">{g.label}</span>
                   {g.source === "production" && (
                     <span

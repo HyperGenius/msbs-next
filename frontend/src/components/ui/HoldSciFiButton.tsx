@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useCallback, useEffect } from "react";
+import { IconPlayerPauseFilled } from "@/components/icons/TablerIcons";
 
 const HOLD_DURATION_MS = 1000;
 const TICK_MS = 16; // ~60fps
@@ -158,7 +159,7 @@ export default function HoldSciFiButton({
           </>
         ) : (
           <>
-            <span className="opacity-70">⏸</span>
+            <IconPlayerPauseFilled className="w-[1em] h-[1em] opacity-70" />
             {label}
           </>
         )}

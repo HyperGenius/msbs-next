@@ -9,6 +9,7 @@ import ParameterTuningModal from "@/components/pilot/ParameterTuningModal";
 import SkillDevelopmentModal from "@/components/pilot/SkillDevelopmentModal";
 import { STATUS_LABELS, getStatRank, STAT_RANK_COLORS } from "@/components/pilot/StatusStatCard";
 import { StatKey } from "@/components/pilot/StatusRadarChart";
+import { IconPlayerPlayFilled } from "@/components/icons/TablerIcons";
 
 /** パラメータカードに表示するステータスの順序 */
 const STAT_ORDER: StatKey[] = ["sht", "mel", "intel", "ref", "tou", "luk"];
@@ -105,7 +106,8 @@ export default function PilotPage() {
 
             {/* タップ促進テキスト */}
             <div className="flex items-center justify-end gap-1 text-[#ffb000]/60 text-[10px] font-bold tracking-widest">
-              TUNE PARAMETERS ▶
+              TUNE PARAMETERS
+              <IconPlayerPlayFilled className="w-[1em] h-[1em]" />
             </div>
           </button>
 
@@ -143,7 +145,8 @@ export default function PilotPage() {
 
             {/* タップ促進テキスト */}
             <div className="flex items-center justify-end gap-1 text-[#00f0ff]/60 text-[10px] font-bold tracking-widest">
-              DEVELOP SKILLS ▶
+              DEVELOP SKILLS
+              <IconPlayerPlayFilled className="w-[1em] h-[1em]" />
             </div>
           </button>
         </div>
