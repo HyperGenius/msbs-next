@@ -38,8 +38,6 @@ from app.engine.constants import (
     MELEE_BOOST_ARRIVAL_RANGE,
     MELEE_ENGAGEMENT_RANGE_MIN,
     MOVE_LOG_MIN_DIST,
-    OBSTACLE_MARGIN,
-    OBSTACLE_REPULSION_COEFF,
     RETREAT_ATTRACTION_COEFF,
     SPECIAL_ENVIRONMENT_EFFECTS,
     STRAFE_ATTRACTION_COEFF,
@@ -56,6 +54,7 @@ from app.engine.facing import (
     is_unit_backpedaling,
 )
 from app.engine.melee_clash import advance_knockback
+from app.engine.obstacle_avoidance import ObstacleAvoidanceMixin
 from app.engine.spatial_grid import UnitSpatialGrid
 from app.models.models import BattleLog, MobileSuit, RetreatPoint, Vector3, Weapon
 
@@ -72,7 +71,7 @@ class EngagementRange(NamedTuple):
         return self.distance + self.tolerance
 
 
-class MovementMixin:
+class MovementMixin(ObstacleAvoidanceMixin):
     """移動・慣性・ポテンシャルフィールド処理のミックスイン."""
 
     # BattleSimulator が提供するインスタンス属性 (mypy 向け型宣言のみ; 実体は simulation.py)
@@ -586,17 +585,6 @@ class MovementMixin:
         uid_int = int(str(unit.id).replace("-", ""), 16)
         return 1 if uid_int % 2 == 0 else -1
 
-    def _obstacle_repulsion(self, pos_unit: np.ndarray) -> np.ndarray:
-        """障害物への斥力ベクトルを返す (Phase A — LOS システム)."""
-        force = np.zeros(3)
-        for obs in self.obstacles:  # type: ignore[attr-defined]
-            obs_pos = np.array([obs.position.x, obs.position.y, obs.position.z])
-            obs_dist = float(np.linalg.norm(pos_unit - obs_pos))
-            if obs_dist <= obs.radius + OBSTACLE_MARGIN:
-                away_vec = (pos_unit - obs_pos) / max(obs_dist, 1.0)
-                force += OBSTACLE_REPULSION_COEFF * away_vec
-        return force
-
     def _hit_and_away_target_repulsion(
         self, pos_unit: np.ndarray, target: MobileSuit | None
     ) -> np.ndarray:
@@ -767,10 +755,7 @@ class MovementMixin:
             ]
             total_force += self._retreat_points_attraction(pos_unit, applicable_rps)
 
-        # 7. 障害物への斥力 (Phase A — LOS システム)
-        total_force += self._obstacle_repulsion(pos_unit)
-
-        # 8. フランキング・ストレイフ・再突入の回り込み（ターゲット存在時のみ）
+        # 7. フランキング・ストレイフ・再突入の回り込み（ターゲット存在時のみ）
         if target is not None:
             total_force += self._maneuver_forces(
                 unit, pos_unit, target, current_action, reference_weapon, dt
@@ -781,8 +766,12 @@ class MovementMixin:
         magnitude = float(np.linalg.norm(total_force))
         if magnitude < 1e-6:
             angle = random.uniform(0.0, 2.0 * math.pi)
-            return np.array([math.cos(angle), 0.0, math.sin(angle)])
-        return total_force / magnitude
+            direction = np.array([math.cos(angle), 0.0, math.sin(angle)])
+        else:
+            direction = total_force / magnitude
+
+        # 合力に斥力として足すと、引力と釣り合って縁で止まる。そのため向きを決めた後に曲げる。
+        return self._steer_around_obstacles(unit, direction, target)
 
     def _process_movement(
         self,
@@ -904,6 +893,12 @@ class MovementMixin:
             + new_velocity * dt
             + self._advance_knockback(resources, pos_actor, dt)
         )
+
+        new_pos, edge_normal = self._keep_out_of_obstacles(pos_actor, new_pos)
+        if edge_normal is not None:
+            # 縁へ向かう速度の成分を消し、縁に沿って滑らせる。
+            inward_speed = min(0.0, float(np.dot(new_velocity, edge_normal)))
+            new_velocity = new_velocity - inward_speed * edge_normal
 
         # unit_resources を更新
         resources["velocity_vec"] = new_velocity

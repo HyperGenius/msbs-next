@@ -344,7 +344,7 @@ IF hp_ratio IS HIGH AND distance_to_nearest_enemy IS CLOSE THEN action IS ENGAGE
 ### 6.1 概要
 
 フィールド上に静的・破壊不可の障害物を配置する。  
-障害物は **LOS の遮断** と **ポテンシャルフィールドの斥力源** として機能する。
+障害物は **LOS を遮断** し、機体の **通り道をふさぐ**（機体は回り込む。6.5 節）。
 
 ### 6.2 データモデル（`Obstacle`）
 
@@ -387,22 +387,11 @@ class BattleField:
 
 > **配置生成について:** 初期実装は静的定義のみとする。ランダム生成アルゴリズムはバックログとして管理する（参照: [issue_drafts/random-obstacle-placement.md](../issue_drafts/random-obstacle-placement.md)）。
 
-### 6.5 ポテンシャルフィールドへの追加
+### 6.5 障害物の回り込み
 
-障害物は **強い斥力源** としてポテンシャルフィールドに組み込む。
-
-| ソース | 種別 | 係数 | 条件 |
-|---|---|---|---|
-| 障害物 | 斥力 | `4.0` | 距離 ≤ `obstacle.radius + OBSTACLE_MARGIN(50m)` |
-
-```python
-# 既存の _calculate_potential_field() に追加
-for obs in obstacles:
-    dist = np.linalg.norm(pos_unit - obs.position)
-    if dist <= obs.radius + OBSTACLE_MARGIN:
-        away_vec = (pos_unit - obs.position) / max(dist, 1.0)
-        force_vec += OBSTACLE_REPULSION_COEFF * away_vec
-```
+障害物はポテンシャルフィールドの斥力源にしない（Issue #776 で廃止）。引力と釣り合い、縁で止まるため。
+合力から進みたい向きを決めた後、その先に障害物があれば接線の方向へ曲げる。
+詳細は [battle-engine-feature.md 41 章](battle-engine-feature.md#41-障害物の回り込みissue-776) を参照。
 
 ---
 
@@ -568,13 +557,13 @@ LOS が遮断されている場合は **障害物を迂回する行動** へ切�
 
 | フェーズ | 実装内容 |
 |---|---|
-| 初期実装 | LOS 遮断時、`MOVE` にフォールバックし障害物の斥力で自然に迂回 |
+| 初期実装 | LOS 遮断時もターゲットへ向かい、障害物は 6.5 節の回り込みで避ける |
 | 拡張実装 | 障害物の端点を経由する迂回ウェイポイントを生成 |
 
 ```
 LOS 遮断 AND action == "ATTACK":
   → action = "BOOST_DASH" (障害物を迂回しながら近づく)
-  → ポテンシャルフィールドの障害物斥力が自然に迂回経路を形成
+  → 障害物の回り込み（6.5 節）が迂回する向きを決める
 ```
 
 ### 8.3 新ファジィ変数
@@ -694,8 +683,8 @@ DEFAULT_BOOST_MAX_DURATION: float = 3.0  # s
 DEFAULT_BOOST_COOLDOWN: float = 5.0      # s
 
 # 障害物
-OBSTACLE_MARGIN: float = 50.0           # 障害物斥力の有効マージン（m）
-OBSTACLE_REPULSION_COEFF: float = 4.0   # 障害物の斥力係数
+OBSTACLE_MARGIN: float = 50.0           # 陣形の位置を縁から離す距離（m）
+# 回り込みの定数は battle-engine-feature.md 41.4 節を参照
 
 # コンボ
 COMBO_BASE_CHANCE: float = 0.30
@@ -723,8 +712,8 @@ RANGED_MID_ACCURACY_PENALTY: float = 0.7  # d <= CLOSE_RANGE
 - [x] `_detection_phase()` に LOS チェックを追加（LOS 遮断時は発見不可）
 - [x] `_process_attack()` に LOS チェックを追加（射撃遮断、`ATTACK_BLOCKED_LOS` ログ）
 - [x] `last_known_enemy_position` の管理ロジック（LOS 喪失時に座標を記憶）
-- [x] ポテンシャルフィールドに障害物斥力を追加（`OBSTACLE_REPULSION_COEFF=4.0`）
-- [x] `OBSTACLE_MARGIN` / `OBSTACLE_REPULSION_COEFF` を `constants.py` に追加
+- [x] ポテンシャルフィールドに障害物斥力を追加（Issue #776 で回り込みに置き換え）
+- [x] `OBSTACLE_MARGIN` を `constants.py` に追加
 - [x] ユニットテスト追加（`backend/tests/unit/test_los_obstacle.py`、28 テスト）
 
 ### Phase B：ブーストダッシュ

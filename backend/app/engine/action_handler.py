@@ -441,6 +441,7 @@ class ActionHandlerMixin:
                 dir_away = np.array([1.0, 0.0, 0.0])
 
             new_pos = pos_target + dir_away * POST_MELEE_DISTANCE
+            new_pos, _ = self._keep_out_of_obstacles(pos_actor, new_pos)  # type: ignore[attr-defined]
             actor.position = Vector3.from_numpy(new_pos)
 
             resources["velocity_vec"] = np.zeros(3)

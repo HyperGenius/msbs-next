@@ -5,7 +5,7 @@ Validates:
 2. _has_los() 3D Ray-Sphere intersection logic
 3. LOS check integration in _detection_phase()
 4. LOS check integration in _process_attack() with ATTACK_BLOCKED_LOS log
-5. Obstacle repulsion in _calculate_potential_field()
+5. Obstacle avoidance in _calculate_potential_field()
 6. last_known_enemy_position tracking in _search_movement()
 7. Backward compatibility when obstacles = []
 8. _get_units_in_weapon_range() performance helper
@@ -398,38 +398,23 @@ def test_attack_no_obstacles_backward_compatible() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_potential_field_obstacle_repulsion() -> None:
-    """ポテンシャルフィールドに障害物斥力が機能すること."""
-    # プレイヤーを障害物の近くに配置し、障害物と反対方向への力が働くことを確認
-    # 障害物: (200,0,0), radius=100, OBSTACLE_MARGIN=50 → 有効距離 150m
-    # ユニット: (100,0,0) → 障害物まで距離 100m < 150m → 斥力発生
-    player = _make_unit("Player", "PLAYER", "PT", Vector3(x=100, y=0, z=0))
+def test_potential_field_turns_away_from_obstacle() -> None:
+    """障害物の縁で敵がその向こうにいるとき、障害物へ向かわないこと."""
+    player = _make_unit("Player", "PLAYER", "PT", Vector3(x=90, y=0, z=0))
     enemy = _make_unit("Enemy", "ENEMY", "ET", Vector3(x=4000, y=0, z=0))
     obs = _make_obstacle("obs1", 200.0, 0.0, 0.0, 100.0)
     sim = BattleSimulator(player, [enemy], obstacles=[obs])
-
-    # 敵を発見済みにして ATTACK 行動させる
-    sim.team_detected_units[player.team_id].add(enemy.id)
+    sim.map_bounds = (-5000.0, 5000.0)
     sim.unit_resources[str(player.id)]["current_action"] = "MOVE"
 
     direction = sim._calculate_potential_field(player)
-    # X 方向は障害物（右、+x）から離れる方向への力が加わるため x は負方向に傾くはず
-    # ただし敵への引力もあるため、少なくとも障害物斥力が働いていることを確認
-    # 斥力がなければ単純に +x 方向へ引力のみ
-    # 斥力ありの場合は x 成分が減少するはず（ただし完全に -x にはならないかもしれない）
-    # ここではポテンシャルフィールドが有効な単位ベクトルを返すことを確認
-    assert direction is not None
-    assert direction.shape == (3,)
-    magnitude = float(np.linalg.norm(direction))
-    assert abs(magnitude - 1.0) < 1e-5 or magnitude < 1e-6, (
-        "ポテンシャルフィールドは単位ベクトル（またはゼロベクトル）を返すこと"
-    )
+
+    assert direction[0] <= 0.0
+    assert abs(float(np.linalg.norm(direction)) - 1.0) < 1e-5
 
 
-def test_potential_field_no_repulsion_outside_margin() -> None:
-    """障害物から十分離れている場合、障害物斥力は働かないこと."""
-    # ユニット: (0,0,0), 障害物: (600,0,0), radius=100, margin=50 → 有効距離 150m
-    # 距離 600m > 150m → 斥力なし
+def test_potential_field_ignores_distant_obstacle() -> None:
+    """障害物から十分離れている場合、向きを変えないこと."""
     player = _make_unit("Player", "PLAYER", "PT", Vector3(x=0, y=0, z=0))
     enemy = _make_unit("Enemy", "ENEMY", "ET", Vector3(x=4000, y=0, z=0))
     obs = _make_obstacle("obs1", 600.0, 0.0, 0.0, 100.0)

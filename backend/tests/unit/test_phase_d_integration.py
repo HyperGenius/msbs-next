@@ -33,7 +33,6 @@ from app.engine.constants import (
     MELEE_BOOST_ARRIVAL_RANGE,
     MELEE_RANGE,
     OBSTACLE_MARGIN,
-    OBSTACLE_REPULSION_COEFF,
 )
 from app.engine.simulation import BattleSimulator
 from app.models.models import MobileSuit, Obstacle, Vector3, Weapon
@@ -375,12 +374,6 @@ class TestPhaseDConstants:
     def test_obstacle_margin_reasonable(self) -> None:
         """OBSTACLE_MARGIN が 10〜200m の範囲にあること."""
         assert 10.0 <= OBSTACLE_MARGIN <= 200.0, f"OBSTACLE_MARGIN={OBSTACLE_MARGIN}"
-
-    def test_obstacle_repulsion_coeff_reasonable(self) -> None:
-        """OBSTACLE_REPULSION_COEFF が正の値であること."""
-        assert OBSTACLE_REPULSION_COEFF > 0, (
-            f"OBSTACLE_REPULSION_COEFF={OBSTACLE_REPULSION_COEFF} が正の値であること"
-        )
 
     def test_melee_range_less_than_arrival_range(self) -> None:
         """MELEE_RANGE < MELEE_BOOST_ARRIVAL_RANGE であること."""
