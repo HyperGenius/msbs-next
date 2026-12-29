@@ -273,8 +273,16 @@ BALANCE_WARN_WIN_RATE: float = 0.80  # 勝率がこれを超えると警告（�
 BALANCE_WARN_AVG_DURATION: float = 200.0  # 平均戦闘時間（秒）がこれを超えると警告
 
 # 障害物システム定数 (Phase A — LOS システム)
-OBSTACLE_MARGIN: float = 50.0  # 障害物斥力が働く追加マージン (m)
-OBSTACLE_REPULSION_COEFF: float = 4.0  # 障害物への斥力係数
+OBSTACLE_MARGIN: float = 50.0  # 陣形の位置を障害物の縁から離す距離 (m)
+
+# 障害物の回り込み定数。値はすべて暫定で、調整は総合バランス調整で行う。
+OBSTACLE_CLEARANCE: float = 65.0  # 縁から空けて通る距離 (m)
+OBSTACLE_MIN_CLEARANCE: float = 15.0  # 狭い隙間を通るときに空ける距離 (m)
+# 曲がり始める距離 = 下限 + 速度 × 秒数 + 旋回半径。
+OBSTACLE_LOOKAHEAD_MIN: float = 40.0  # 止まっていても先を見る距離 (m)
+OBSTACLE_LOOKAHEAD_SEC: float = 1.0  # 速度に掛ける秒数 (s)
+OBSTACLE_OUTWARD_ANGLE_DEG: float = 30.0  # 縁に接しているとき外へ傾ける角度 (度)
+OBSTACLE_MAX_DETOUR_DEG: float = 270.0  # これより大きく曲がる側は通れないとみなす (度)
 
 # 障害物自動生成定数 (Phase 6-3)
 DEFAULT_OBSTACLE_DENSITY: str = "MEDIUM"
