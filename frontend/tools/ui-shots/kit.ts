@@ -9,6 +9,8 @@ const VIEWPORTS = {
   pc: { label: "PC", width: 1440, height: 900 },
   tablet: { label: "タブレット", width: 820, height: 1180 },
   phone: { label: "スマートフォン", width: 390, height: 844 },
+  // iPhone の Safari で、ツールバーが出ているときのおおよその大きさ
+  phoneShort: { label: "スマートフォン（ツールバーあり）", width: 390, height: 664 },
 } as const;
 type ViewportId = keyof typeof VIEWPORTS;
 const DEFAULT_VIEWPORTS: ViewportId[] = ["pc", "phone"];

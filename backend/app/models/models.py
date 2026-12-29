@@ -432,6 +432,7 @@ class MobileSuitResponse(SQLModel):
     id: uuid.UUID
     user_id: str | None = None
     name: str
+    master_mobile_suit_id: str | None = None
     max_hp: int
     current_hp: int
     armor: int
@@ -522,6 +523,7 @@ class MobileSuitResponse(SQLModel):
             id=ms.id,
             user_id=ms.user_id,
             name=ms.name,
+            master_mobile_suit_id=ms.master_mobile_suit_id,
             max_hp=ms.max_hp,
             current_hp=ms.current_hp,
             armor=ms.armor,
