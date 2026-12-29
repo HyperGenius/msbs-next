@@ -259,7 +259,7 @@ Epic #573「戦域ローテーションと環境効果」の土台で、本ド�
 * エントリー中の機体の、その環境の地形適正（例: 「あなたの機体: 森林適正 B」）。C 以下は「この戦域には不向き」と注意を出す
   * 機体の `terrain_adaptability` にその環境が無ければ `default_terrain_grade` を使う（戦闘時と同じ）
 * カードの下に次回以降を「次回 10/2(金) 🌌 ソロモン宙域（宇宙・ミノフスキー 低）」の形で並べる。日付は JST
-* 環境ごとのアイコンと色（`getEnvironmentVisual()`、`frontend/src/utils/theater.ts`）: 宇宙は 🌌 とシアン、森林は 🌲 と緑。未知の環境タイプは 🛰️ と既定の色
+* 環境ごとのアイコンと色（`getEnvironmentVisual()`、`frontend/src/utils/theater.ts`）: アイコンは `utils/environmentIcons.ts` にまとめ、地形適正の表示と共有する（Issue #782）。宇宙は惑星とシアン、森林は木と緑、地上は山と既定の色。未知の環境タイプは衛星と既定の色
 * 予報が空なら「現在、戦域の予報はありません」を出す
 
 Storybook: `Dashboard/TheaterForecastCard`（宇宙・森林・不向きな機体・予報なし・未知の環境タイプ）

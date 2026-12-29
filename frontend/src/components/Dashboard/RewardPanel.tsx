@@ -47,8 +47,7 @@ export default function RewardPanel({ rewards }: RewardPanelProps) {
         {rewards.level_after > rewards.level_before && (
           <div className="mt-4 p-3 sm:p-4 bg-[#ffb000]/20 border-2 border-[#ffb000] animate-pulse">
             <p className="text-center text-lg sm:text-xl font-bold text-[#ffb000]">
-              🎉 LEVEL UP! Lv.{rewards.level_before} → Lv.{rewards.level_after}{" "}
-              🎉
+              LEVEL UP! Lv.{rewards.level_before} → Lv.{rewards.level_after}
             </p>
           </div>
         )}

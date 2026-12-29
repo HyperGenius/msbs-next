@@ -56,7 +56,7 @@ export const BackAndSubmit: Story = {
     onBack: fn(),
     onSubmit: fn(),
     submitDisabled: false,
-    submitLabel: "▶ 出撃準備完了 / DEPLOY",
+    submitLabel: "出撃準備完了 / DEPLOY",
   },
 };
 
@@ -66,7 +66,7 @@ export const BackAndSubmitDisabled: Story = {
     onBack: fn(),
     onSubmit: fn(),
     submitDisabled: true,
-    submitLabel: "▶ 出撃準備完了 / DEPLOY",
+    submitLabel: "出撃準備完了 / DEPLOY",
   },
 };
 

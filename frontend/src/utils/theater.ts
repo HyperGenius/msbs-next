@@ -5,6 +5,8 @@ import {
   MobileSuit,
   TheaterForecast,
 } from "@/types/battle";
+import { IconSatellite } from "@/components/icons/TablerIcons";
+import { ENVIRONMENT_ICONS, type IconComponent } from "@/utils/environmentIcons";
 
 type TheaterFields = Pick<
   BattleResult,
@@ -41,33 +43,33 @@ export function getViewerEnvironment(
 
 /** 予報カードの環境ごとのアイコンと色 */
 export interface EnvironmentVisual {
-  icon: string;
+  icon: IconComponent;
   textClass: string;
   borderClass: string;
 }
 
-const ENVIRONMENT_VISUALS: Record<string, EnvironmentVisual> = {
+const ENVIRONMENT_COLORS: Record<string, Omit<EnvironmentVisual, "icon">> = {
   SPACE: {
-    icon: "🌌",
     textClass: "text-[#00f0ff]",
     borderClass: "border-[#00f0ff]/50",
   },
   FOREST: {
-    icon: "🌲",
     textClass: "text-emerald-400",
     borderClass: "border-emerald-400/50",
   },
 };
 
-const DEFAULT_ENVIRONMENT_VISUAL: EnvironmentVisual = {
-  icon: "🛰️",
+const DEFAULT_ENVIRONMENT_COLORS: Omit<EnvironmentVisual, "icon"> = {
   textClass: "text-[#00ff41]",
   borderClass: "border-[#00ff41]/30",
 };
 
 /** 環境タイプのアイコンと色を返す。未知の環境タイプは既定の見た目にする。 */
 export function getEnvironmentVisual(environmentId: string): EnvironmentVisual {
-  return ENVIRONMENT_VISUALS[environmentId] ?? DEFAULT_ENVIRONMENT_VISUAL;
+  return {
+    icon: ENVIRONMENT_ICONS[environmentId] ?? IconSatellite,
+    ...(ENVIRONMENT_COLORS[environmentId] ?? DEFAULT_ENVIRONMENT_COLORS),
+  };
 }
 
 const MINOVSKY_LEVEL_LABELS: Record<MinovskyLevel, string> = {

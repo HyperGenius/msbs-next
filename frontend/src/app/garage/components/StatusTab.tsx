@@ -371,7 +371,7 @@ export default function StatusTab({ mobileSuit, pilot, onUpgraded }: StatusTabPr
                         isRankUp ? "visible" : "invisible"
                       }`}
                     >
-                      ✨RANK UP!
+                      RANK UP!
                     </span>
                   </div>
 

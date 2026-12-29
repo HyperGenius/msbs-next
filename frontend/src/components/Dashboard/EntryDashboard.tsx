@@ -8,6 +8,7 @@ import { STATUS_LABELS } from "@/utils/displayUtils";
 import MobileSuitRankBadges from "./MobileSuitRankBadges";
 import TheaterForecastCard from "./TheaterForecastCard";
 import MissionSelector from "./MissionSelector";
+import { INLINE_ICON, IconPlayerPlayFilled, IconUsers } from "@/components/icons/TablerIcons";
 
 interface EntryDashboardProps {
   isEntered: boolean;
@@ -217,7 +218,14 @@ export default function EntryDashboard({
               : "bg-[#00ff41] text-black border-[#00ff41] hover:bg-[#00cc33] hover:border-[#00cc33] sf-glow-green"
           }`}
         >
-          {isLoading ? "処理中..." : "▶ 出撃確定"}
+          {isLoading ? (
+            "処理中..."
+          ) : (
+            <span className="flex items-center justify-center gap-2">
+              <IconPlayerPlayFilled className="w-[1em] h-[1em]" />
+              出撃確定
+            </span>
+          )}
         </button>
 
         {disabled && (
@@ -231,7 +239,7 @@ export default function EntryDashboard({
       {selectedMissionId == null && (
       <div className="bg-[#0a0a0a] border border-[#00ff41]/20 p-3 font-mono">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs text-[#00ff41]/50">👥 現在の参加者</span>
+          <span className="text-xs text-[#00ff41]/50"><IconUsers className={INLINE_ICON} /> 現在の参加者</span>
           <span className="text-[#00f0ff] font-bold text-xl">{entryCount}</span>
         </div>
         <div className="h-1.5 bg-[#050505] border border-[#00ff41]/10 overflow-hidden">

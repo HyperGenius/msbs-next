@@ -1,6 +1,8 @@
 /* frontend/src/utils/rankUtils.ts */
 import { MobileSuit, Weapon } from "@/types/battle";
 import { STAT_CAPS } from "@/utils/statCaps";
+import { IconQuestionMark } from "@/components/icons/TablerIcons";
+import { ENVIRONMENT_ICONS, type IconComponent } from "@/utils/environmentIcons";
 
 /**
  * ランク文字列（S〜E）に対応するTailwind CSSカラークラスを返す.
@@ -246,12 +248,12 @@ export function getDecayRateRank(value: number): string {
   return "E";
 }
 
-/** 地形環境ごとのアイコンとラベル */
-const TERRAIN_META: Record<string, { icon: string; label: string }> = {
-  SPACE:      { icon: "🌌", label: "宇宙" },
-  GROUND:     { icon: "🏔️", label: "地上" },
-  COLONY:     { icon: "🏢", label: "コロニー" },
-  UNDERWATER: { icon: "🌊", label: "水中" },
+/** 地形環境ごとのラベル */
+const TERRAIN_LABELS: Record<string, string> = {
+  SPACE: "宇宙",
+  GROUND: "地上",
+  COLONY: "コロニー",
+  UNDERWATER: "水中",
 };
 
 /** 地形適正1件分のUI表示情報 */
@@ -259,7 +261,7 @@ export interface TerrainDisplayInfo {
   rank: string;
   colorClass: string;
   modifier: string;
-  icon: string;
+  icon: IconComponent;
   label: string;
 }
 
@@ -280,13 +282,12 @@ export interface EnrichedMobileSuit extends MobileSuit {
  * 地形環境キーとランク文字列から UI 表示情報を生成する.
  */
 export function getTerrainDisplayInfo(env: string, rank: string): TerrainDisplayInfo {
-  const meta = TERRAIN_META[env] ?? { icon: "❓", label: env };
   return {
     rank,
     colorClass: getRankColor(rank),
     modifier: getRankModifier(rank),
-    icon: meta.icon,
-    label: meta.label,
+    icon: ENVIRONMENT_ICONS[env] ?? IconQuestionMark,
+    label: TERRAIN_LABELS[env] ?? env,
   };
 }
 

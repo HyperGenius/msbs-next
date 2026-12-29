@@ -534,7 +534,7 @@ BattleOverlay
 
 ### 3. 武器名（`WeaponLabel`）
 
-- 発射側の上に `▶ ビームライフル` を発射の瞬間から 900ms 表示し、フェードで消す（左端の帯は射線の色）。
+- 発射側の上に 再生の三角のアイコンと武器名（例: ビームライフル） を発射の瞬間から 900ms 表示し、フェードで消す（左端の帯は射線の色）。
 - 被弾側には武器名を出さない。
 - 同じ発射側・同じ武器の連射はラベルを積まずに出し直す。別の武器が同時に出る場合は 24px ずつ上に積む。
 
@@ -589,7 +589,7 @@ BattleOverlay
 
 ### 7. HUD ログ行（`BattleOverlay` / `useHudAttackLog`）
 
-- 左下に `ガンダム ▶ ザクII (NPC)  ビームライフル  -150` の形式で、直近 5 行（`HUD_LOG_LINES`）を出す。
+- 左下に `ガンダム → ザクII (NPC)  ビームライフル  -150` の形式で、直近 5 行（`HUD_LOG_LINES`）を出す。
   結果は `-150` / `-350 CRITICAL` / `-750 (2HIT COMBO)` / `MISS`。
 - 色は被ダメージ `#ff5a4e`、MISS `#9aa0a6`、それ以外は HUD 本文と同じグレー。最新行以外は半透明にする。
 - 自機と索敵済みの敵が絡むログだけを出す（未索敵の敵の名前を出さない）。
@@ -1131,7 +1131,7 @@ BattleDetailModal
 | 場所 | 表示 |
 |---|---|
 | ログ一覧（`formatBattleLog()`、`utils/logFormatter.ts`） | 太字の紫（`border-purple-500` / `text-purple-400 font-semibold`） |
-| 3D シーン（`DisengageIcon.tsx`） | 自機の DISENGAGE の時刻を通過したとき、自機の右上に `↩` だけを出す（Issue #646）。下表を参照 |
+| 3D シーン（`DisengageIcon.tsx`） | 自機の DISENGAGE の時刻を通過したとき、自機の右上に戻る矢印のアイコンだけを出す（Issue #646）。下表を参照 |
 | チャプタートラック | 自機の仕切り直しだけを出す（上表） |
 
 3D シーンのアイコンの仕様（Issue #646）。何が起きたかはチャプターの「仕切り直し」で読めるので、3D シーンは合図だけにする（相手の名前はどちらにも出ない）。
@@ -1142,7 +1142,7 @@ BattleDetailModal
 | レイヤー | スクリーン投影（drei の `Html`、`transform` なし）。カメラを回しても・ズームしても、アイコンの大きさとオフセットは画面上で一定 |
 | アンカー | 自機の位置から右上へ `ICON_OFFSET_X_PX` / `ICON_OFFSET_Y_PX` だけずらす。被弾時のダメージ数字（`ImpactMarker.tsx`）より機体寄りに置く |
 | 寿命 | 実時間で `EFFECT_TIMING.disengageIconMs`（150ms）。CSS アニメーション `bv-disengage-icon` の `animationend` で消す |
-| 表示内容 | `↩` のみ。色は既存パレットのビーム射線の色（`#6fe6ff`） |
+| 表示内容 | 戻る矢印のアイコン（`IconArrowBackUp`）のみ。色は既存パレットのビーム射線の色（`#6fe6ff`） |
 
 * 寿命を実時間で数えるのは、リプレイが 0.1 秒刻みで進むため。`getBattleSnapshot()` の時刻判定で 0.15 秒にすると、画面には 2 コマ（約 200ms）出てしまう。
 * `index.tsx` が現在時刻のログ（`timestampLogs`）に自機の DISENGAGE があるかを `hasDisengageLog()` で調べ、その時刻を `BattleScene` の `playerDisengagedAt` に渡す。次のコマで `null` に戻るが、アイコンは寿命が尽きるまで出し続ける。
@@ -1157,7 +1157,7 @@ BattleDetailModal
 |---|---|
 | 3D シーン（`useAttackEffectQueue.ts` / `ImpactMarker.tsx`） | 射線は出さない。両機の上に武器名ラベルを出し、両機の中間に火花（放射する線 10 本と輪）と「鍔迫り合い！」を出す。文字は武器名ラベルと重ならないよう火花の下に置き、ダメージ数字より長い `EFFECT_TIMING.clashTextMs` だけ残す。片方の位置が分からないときは中間の演出を出さない |
 | 機体の反動（`useBattleEvents.ts` の `computeAttackingUnitIds()`） | 両機とも攻撃中として扱う |
-| HUD ログ（`useHudAttackLog.ts`） | `ガンダム ⚔ ザクII  鍔迫り合い`（tone は `clash`） |
+| HUD ログ（`useHudAttackLog.ts`） | `ガンダム × ザクII  鍔迫り合い`（tone は `clash`） |
 | ログ一覧（`formatBattleLog()`） | 太字の橙（`border-orange-400` / `text-orange-300 font-bold`） |
 | チャプタートラック | 自機が絡む鍔迫り合い（上表） |
 

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Html } from "@react-three/drei";
 import { EFFECT_TIMING } from "../hooks/useAttackEffectQueue";
 import { HIT_EFFECT_COLORS } from "../utils";
+import { INLINE_ICON, IconArrowBackUp } from "@/components/icons/TablerIcons";
 
 const POSITION_SCALE = 0.05;
 
@@ -13,11 +14,11 @@ const POSITION_SCALE = 0.05;
 const ICON_OFFSET_X_PX = 12;
 const ICON_OFFSET_Y_PX = 8;
 
-const TEXT_OUTLINE =
-    "-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 3px #000";
+// SVG には text-shadow が効かないため、影で縁取る
+const ICON_OUTLINE = "drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)";
 
 /**
- * 自機の仕切り直しを、自機の右上に `↩` で一瞬だけ出す。
+ * 自機の仕切り直しを、自機の右上に 戻る矢印のアイコンで一瞬だけ出す。
  * `triggeredAt` が新しい時刻に変わるたびに出し直す。寿命は実時間で数える。
  */
 export function DisengageIcon({
@@ -50,13 +51,13 @@ export function DisengageIcon({
                         left: ICON_OFFSET_X_PX,
                         bottom: ICON_OFFSET_Y_PX,
                         color: HIT_EFFECT_COLORS.tracerBeam,
-                        textShadow: TEXT_OUTLINE,
+                        filter: ICON_OUTLINE,
                         fontSize: 18,
                         animation: `bv-disengage-icon ${EFFECT_TIMING.disengageIconMs}ms linear both`,
                     }}
                     onAnimationEnd={() => setShownAt(null)}
                 >
-                    ↩
+                    <IconArrowBackUp className={INLINE_ICON} />
                 </div>
             </div>
         </Html>

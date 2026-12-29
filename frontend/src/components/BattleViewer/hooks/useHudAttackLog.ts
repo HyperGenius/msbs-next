@@ -43,7 +43,7 @@ function resultText(log: BattleLog): string {
 }
 
 /**
- * 攻撃ログを `ガンダム ▶ ザクII  ビームライフル  -150` の形に整形する。
+ * 攻撃ログを `ガンダム → ザクII  ビームライフル  -150` の形に整形する。
  * 名前が分からないユニット（未索敵の敵など）が絡むログは null を返す。
  */
 export function formatHudLogLine(
@@ -56,9 +56,9 @@ export function formatHudLogLine(
     if (!actorName || !targetName) return null;
 
     if (log.action_type === "MELEE_CLASH") {
-        return { text: `${actorName} ⚔ ${targetName}  ${resultText(log)}`, tone: "clash" };
+        return { text: `${actorName} × ${targetName}  ${resultText(log)}`, tone: "clash" };
     }
-    const parts = [`${actorName} ▶ ${targetName}`, log.weapon_name, resultText(log)].filter(Boolean);
+    const parts = [`${actorName} → ${targetName}`, log.weapon_name, resultText(log)].filter(Boolean);
     const tone = log.action_type === "MISS" ? "miss" : log.target_id === playerId ? "taken" : "dealt";
     return { text: parts.join("  "), tone };
 }

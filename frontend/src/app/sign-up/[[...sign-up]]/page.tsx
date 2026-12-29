@@ -21,6 +21,7 @@ import {
   themeLabelClass,
   themeBorderBgClass,
 } from "./_constants";
+import { IconMedal2, IconPlayerPlayFilled, IconSettings } from "@/components/icons/TablerIcons";
 
 export default function SignUpPage() {
   const {
@@ -124,12 +125,13 @@ export default function SignUpPage() {
 
                 <div className="flex justify-end">
                   <SciFiButton
+                    icon={<IconPlayerPlayFilled className="w-[1em] h-[1em]" />}
                     variant="accent"
                     size="lg"
                     onClick={handlePhase1Next}
                     disabled={!faction}
                   >
-                    ▶ NEXT
+                    NEXT
                   </SciFiButton>
                 </div>
               </div>
@@ -179,21 +181,23 @@ export default function SignUpPage() {
 
                 <div className="flex gap-3">
                   <SciFiButton
+                    icon={<IconPlayerPlayFilled className="w-[1em] h-[1em] -scale-x-100" />}
                     variant="secondary"
                     size="lg"
                     onClick={() => { setPhase(1); setError(null); }}
                     className="flex-1"
                   >
-                    ◀ BACK
+                    BACK
                   </SciFiButton>
                   <SciFiButton
+                    icon={!isSubmitting && <IconPlayerPlayFilled className="w-[1em] h-[1em]" />}
                     variant={themeVariant}
                     size="lg"
                     onClick={handlePhase2Submit}
                     disabled={isSubmitting || !email.trim() || !username.trim() || !password}
                     className="flex-1"
                   >
-                    {isSubmitting ? "PROCESSING..." : "▶ SUBMIT"}
+                    {isSubmitting ? "PROCESSING..." : "SUBMIT"}
                   </SciFiButton>
                 </div>
               </div>
@@ -221,22 +225,24 @@ export default function SignUpPage() {
                 <div className="flex gap-3">
                   {!resumedAtPhase3.current && (
                     <SciFiButton
+                      icon={<IconPlayerPlayFilled className="w-[1em] h-[1em] -scale-x-100" />}
                       variant="secondary"
                       size="lg"
                       onClick={() => { setPhase(2); setError(null); }}
                       className="flex-1"
                     >
-                      ◀ BACK
+                      BACK
                     </SciFiButton>
                   )}
                   <SciFiButton
+                    icon={!isSubmitting && <IconPlayerPlayFilled className="w-[1em] h-[1em]" />}
                     variant={themeVariant}
                     size="lg"
                     onClick={handlePhase3Verify}
                     disabled={isSubmitting || !otpCode.trim()}
                     className="flex-1"
                   >
-                    {isSubmitting ? "VERIFYING..." : "▶ VERIFY"}
+                    {isSubmitting ? "VERIFYING..." : "VERIFY"}
                   </SciFiButton>
                 </div>
               </div>
@@ -304,21 +310,23 @@ export default function SignUpPage() {
 
                 <div className="flex gap-3">
                   <SciFiButton
+                    icon={<IconPlayerPlayFilled className="w-[1em] h-[1em] -scale-x-100" />}
                     variant="secondary"
                     size="lg"
                     onClick={() => { setPhase(3); setError(null); }}
                     className="flex-1"
                   >
-                    ◀ BACK
+                    BACK
                   </SciFiButton>
                   <SciFiButton
+                    icon={<IconPlayerPlayFilled className="w-[1em] h-[1em]" />}
                     variant={themeVariant}
                     size="lg"
                     onClick={handlePhase4Submit}
                     disabled={!pilotName.trim() || !selectedBackground || remainingPoints !== 0}
                     className="flex-1"
                   >
-                    ▶ 入隊手続きを完了する
+                    入隊手続きを完了する
                   </SciFiButton>
                 </div>
               </div>
@@ -329,7 +337,7 @@ export default function SignUpPage() {
               <div className="space-y-6 text-center">
                 {!enrollmentComplete ? (
                   <div className="space-y-4 py-8">
-                    <div className="text-4xl animate-pulse">⚙</div>
+                    <IconSettings className="w-10 h-10 mx-auto animate-pulse" />
                     <p className={`text-sm ${themeTextClass(themeVariant)}`}>
                       入隊手続き処理中...
                     </p>
@@ -348,7 +356,7 @@ export default function SignUpPage() {
                   </div>
                 ) : (
                   <div className="space-y-6 py-4">
-                    <div className="text-4xl mb-4 animate-bounce">🎖</div>
+                    <IconMedal2 className="w-10 h-10 mx-auto mb-4 animate-bounce" />
                     <SciFiHeading
                       level={2}
                       variant={themeVariant}
@@ -382,11 +390,12 @@ export default function SignUpPage() {
                     </div>
 
                     <SciFiButton
+                      icon={<IconPlayerPlayFilled className="w-[1em] h-[1em]" />}
                       variant={themeVariant}
                       size="lg"
                       onClick={() => router.push("/")}
                     >
-                      ▶ ダッシュボードへ / GO TO DASHBOARD
+                      ダッシュボードへ / GO TO DASHBOARD
                     </SciFiButton>
                   </div>
                 )}

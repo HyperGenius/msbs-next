@@ -41,7 +41,7 @@ export const Step1NameError: Story = {
     const canvas = within(canvasElement);
     const nameInput = canvas.getByPlaceholderText("例: Amuro Ray");
     await userEvent.type(nameInput, "A");
-    const nextButton = canvas.getByText("▶ 次へ / NEXT");
+    const nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
   },
 };
@@ -52,7 +52,7 @@ export const Step1FactionError: Story = {
     const canvas = within(canvasElement);
     const nameInput = canvas.getByPlaceholderText("例: Amuro Ray");
     await userEvent.type(nameInput, "Amuro Ray");
-    const nextButton = canvas.getByText("▶ 次へ / NEXT");
+    const nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
   },
 };
@@ -67,7 +67,7 @@ export const Step2Empty: Story = {
     await userEvent.type(nameInput, "Amuro Ray");
     const federationButton = canvas.getByText("地球連邦軍");
     await userEvent.click(federationButton);
-    const nextButton = canvas.getByText("▶ 次へ / NEXT");
+    const nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
   },
 };
@@ -80,7 +80,7 @@ export const Step2BackgroundSelected: Story = {
     await userEvent.type(nameInput, "Amuro Ray");
     const federationButton = canvas.getByText("地球連邦軍");
     await userEvent.click(federationButton);
-    const nextButton = canvas.getByText("▶ 次へ / NEXT");
+    const nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
     // 経歴選択
     const academyOption = canvas.getByText("士官学校卒 (Academy Elite)");
@@ -98,11 +98,11 @@ export const Step3BonusAllocation: Story = {
     await userEvent.type(nameInput, "Amuro Ray");
     const federationButton = canvas.getByText("地球連邦軍");
     await userEvent.click(federationButton);
-    let nextButton = canvas.getByText("▶ 次へ / NEXT");
+    let nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
     const academyOption = canvas.getByText("士官学校卒 (Academy Elite)");
     await userEvent.click(academyOption);
-    nextButton = canvas.getByText("▶ 次へ / NEXT");
+    nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
   },
 };
@@ -116,12 +116,12 @@ export const Step3AllPointsAllocated: Story = {
     await userEvent.type(nameInput, "Char Aznable");
     const zeonButton = canvas.getByText("ジオン公国軍");
     await userEvent.click(zeonButton);
-    let nextButton = canvas.getByText("▶ 次へ / NEXT");
+    let nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
     // Step 2
     const survivorOption = canvas.getByText("現場叩き上げ (Street Survivor)");
     await userEvent.click(survivorOption);
-    nextButton = canvas.getByText("▶ 次へ / NEXT");
+    nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
     // Step 3: ポイント割り振り（DEXに2、INTに2、LUKに1）
     const incrementButtons = canvas.getAllByText("＋");
@@ -178,12 +178,12 @@ export const SubmitSuccess: Story = {
     await userEvent.type(nameInput, "Amuro Ray");
     const federationButton = canvas.getByText("地球連邦軍");
     await userEvent.click(federationButton);
-    let nextButton = canvas.getByText("▶ 次へ / NEXT");
+    let nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
     // Step 2
     const academyOption = canvas.getByText("士官学校卒 (Academy Elite)");
     await userEvent.click(academyOption);
-    nextButton = canvas.getByText("▶ 次へ / NEXT");
+    nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
     // Step 3: DEX +2, INT +2, LUK +1
     const incrementButtons = canvas.getAllByText("＋");
@@ -193,7 +193,7 @@ export const SubmitSuccess: Story = {
     await userEvent.click(incrementButtons[1]);
     await userEvent.click(incrementButtons[4]);
     // 送信
-    const submitButton = canvas.getByText("▶ 出撃準備完了 / DEPLOY");
+    const submitButton = canvas.getByText("SUBMIT!");
     await userEvent.click(submitButton);
   },
 };
@@ -217,12 +217,12 @@ export const SubmitError: Story = {
     await userEvent.type(nameInput, "Amuro Ray");
     const federationButton = canvas.getByText("地球連邦軍");
     await userEvent.click(federationButton);
-    let nextButton = canvas.getByText("▶ 次へ / NEXT");
+    let nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
     // Step 2
     const academyOption = canvas.getByText("士官学校卒 (Academy Elite)");
     await userEvent.click(academyOption);
-    nextButton = canvas.getByText("▶ 次へ / NEXT");
+    nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
     // Step 3: DEX +2, INT +2, LUK +1
     const incrementButtons = canvas.getAllByText("＋");
@@ -232,7 +232,7 @@ export const SubmitError: Story = {
     await userEvent.click(incrementButtons[1]);
     await userEvent.click(incrementButtons[4]);
     // 送信
-    const submitButton = canvas.getByText("▶ 出撃準備完了 / DEPLOY");
+    const submitButton = canvas.getByText("SUBMIT!");
     await userEvent.click(submitButton);
   },
 };

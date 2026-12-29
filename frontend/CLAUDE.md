@@ -290,7 +290,7 @@ luk: number;
 
 ```
 [ラベル]                                    [ペンディング分のコスト]
-[ランクバッジ + ✨RANK UP!] [SciFiBlockIndicator] [[-] [ステップ数] [+] [1ステップ分のコスト]]
+[ランクバッジ + RANK UP!] [SciFiBlockIndicator] [[-] [ステップ数] [+] [1ステップ分のコスト]]
 ```
 
 - **ランクバッジ + `SciFiBlockIndicator`（`components/ui/SciFiBlockIndicator.tsx`）+ `[-]`/`[+]` ステッパー** の3点セットを1行に横並びする。ステップ数はコンポーネント内 state（`pendingSteps: Record<string, number>`）で保持し、実際のAPI呼び出しは行わずクライアント側でシミュレーションしてプレビューする
@@ -315,7 +315,16 @@ luk: number;
 
 ## アイコンの扱い
 
-プロジェクトにアイコンライブラリ（lucide-react, react-icons, heroicons等）は**導入されていない**。UIにアイコンが必要な場合は依存追加を避け、`stroke="currentColor"` ベースの最小限のインラインSVGをコンポーネント内にローカル関数として定義する。テキスト絵文字（`✕`など）で足りる場合はそちらでも可。
+プロジェクトにアイコンライブラリ（lucide-react, react-icons, heroicons等）は**導入されていない**。UIにアイコンが必要な場合は依存追加を避け、`stroke="currentColor"` ベースの最小限のインラインSVGをコンポーネント内にローカル関数として定義する。
+
+**絵文字は使わない。** 環境ごとに形と色が変わるため、`src/` の文字列と JSX に書くと ESLint がエラーにする（Issue #782）。
+
+| 区分 | 例 | 扱い |
+|---|---|---|
+| Unicode で絵文字とされる文字 | 📡 🎉 ▶ ◀ ⏸ ⚠ ⚔ ↩ ℹ | 禁止。アイコンにするか、装飾だけなら外す |
+| 絵文字ではない記号 | ★ ● ◈ ✓ ✕ → ▲ ▼ | 文章中や文字を添えた表示（`✕ CLOSE`）は可。`✕` だけの閉じるボタンは `IconX` にする |
+
+文章の行に置くアイコンには `INLINE_ICON`、`SciFiButton` の文字の左に置くアイコンには `icon` を使う。環境（宇宙・地上など）のアイコンは `utils/environmentIcons.ts` にまとめている。
 
 - 単一コンポーネント内でしか使わない一時的なアイコン: そのファイル内にローカル関数として定義する（例: `WeaponInventoryList.tsx` の `FilterIcon` / `TypeIcon` / `SortIcon` / `EmptyBoxIcon`）
 - 複数コンポーネントで共有するアイコン: `frontend/src/components/icons/TablerIcons.tsx` に集約する。Header/BottomNav等のグローバルUIは[Tabler Icons](https://tabler.io/icons)（outline, MIT License）のSVGパスをここに複製して使う。**新しいグローバルアイコンが必要になった場合も、このファイルに追記し、他のアイコンセットと混在させないこと**（`BottomNav.tsx`, `Avatar.tsx` が利用例）

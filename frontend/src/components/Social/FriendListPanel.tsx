@@ -10,6 +10,7 @@ import {
   rejectFriendRequest,
   removeFriend,
 } from "@/services/api";
+import { INLINE_ICON, IconX } from "@/components/icons/TablerIcons";
 
 interface FriendListPanelProps {
   onClose: () => void;
@@ -87,9 +88,10 @@ export default function FriendListPanel({ onClose }: FriendListPanelProps) {
             </h2>
             <button
               onClick={onClose}
+              aria-label="閉じる"
               className="px-4 py-2 bg-red-900 hover:bg-red-800 rounded font-bold transition-colors"
             >
-              ✕
+              <IconX className={INLINE_ICON} />
             </button>
           </div>
 

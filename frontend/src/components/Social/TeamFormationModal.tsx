@@ -11,6 +11,7 @@ import {
   teamEntry,
 } from "@/services/api";
 import { MobileSuit } from "@/types/battle";
+import { INLINE_ICON, IconCrown, IconX } from "@/components/icons/TablerIcons";
 
 interface TeamFormationModalProps {
   onClose: () => void;
@@ -117,9 +118,10 @@ export default function TeamFormationModal({
             </h2>
             <button
               onClick={onClose}
+              aria-label="閉じる"
               className="px-4 py-2 bg-red-900 hover:bg-red-800 rounded font-bold transition-colors"
             >
-              ✕
+              <IconX className={INLINE_ICON} />
             </button>
           </div>
 
@@ -203,9 +205,11 @@ export default function TeamFormationModal({
                           }`}
                         />
                         <span className="text-gray-200">
-                          {member.user_id === team.owner_user_id
-                            ? "👑 "
-                            : ""}
+                          {member.user_id === team.owner_user_id && (
+                            <span role="img" aria-label="リーダー" className="text-[#ffb000] mr-1">
+                              <IconCrown className={INLINE_ICON} />
+                            </span>
+                          )}
                           {member.user_id}
                         </span>
                       </div>

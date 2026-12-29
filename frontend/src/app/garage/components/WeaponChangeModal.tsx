@@ -5,6 +5,7 @@ import { MobileSuit, Weapon, WeaponListing, Pilot, PlayerWeapon } from "@/types/
 import { SciFiButton, SciFiCard, SciFiHeading, SciFiPanel } from "@/components/ui";
 import { getRankColor, getWeaponRank } from "@/utils/rankUtils";
 import { WEAPON_LABELS } from "@/utils/displayUtils";
+import { INLINE_ICON, IconPlayerPlayFilled } from "@/components/icons/TablerIcons";
 
 interface WeaponChangeModalProps {
   selectedMs: MobileSuit;
@@ -122,7 +123,7 @@ export default function WeaponChangeModal({
               return (
                 <>
                   <p className="text-xs font-bold text-green-400 mb-2">
-                    ▶ 装備変更プレビュー: {pw.name}
+                    <IconPlayerPlayFilled className={INLINE_ICON} /> 装備変更プレビュー: {pw.name}
                   </p>
                   <div className="grid grid-cols-3 gap-2 text-xs">
                     <div>
