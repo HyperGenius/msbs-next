@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import { BattleLog, MobileSuit } from "@/types/battle";
 
-/** チャプターの種別。演出用のアイコン・配色の出し分けに使う */
+/** チャプターの種別。アイコンの出し分けに使う */
 export type ChapterKind =
   | "COMBO"
   | "CRITICAL"
@@ -20,28 +20,59 @@ export interface ChapterPlayer {
   team_id?: string | null;
 }
 
+/** チャプターの色分けの単位（攻撃・被攻撃・発見・攻防） */
+export type ChapterCategory = "ATTACK" | "DAMAGED" | "DETECTION" | "DUEL";
+
 /** チャプタートラックに表示する1件分のイベント（Issue #521） */
 export interface ChapterEvent {
   id: string;
   timestamp: number;
   kind: ChapterKind;
-  icon: string;
+  category: ChapterCategory;
+  /** チップに出す短い文言。相手の名前は含めない（Issue #781） */
+  shortLabel: string;
+  /** 相手の名前や武器名を含む文言。読み上げに使う */
   label: string;
   detail?: string;
-  accentColor: string;
 }
 
-const KIND_STYLE: Record<ChapterKind, { icon: string; accentColor: string }> = {
-  COMBO: { icon: "⚔", accentColor: "#4ade80" },
-  CRITICAL: { icon: "💥", accentColor: "#ff5555" },
-  DESTROYED_ENEMY: { icon: "☠", accentColor: "#facc15" },
-  DESTROYED_SELF: { icon: "☠", accentColor: "#ef4444" },
-  // 自機識別リングと同じ青で「味方側の出来事」を示す（BattleViewer パレットの既存色）
-  DESTROYED_ALLY: { icon: "☠", accentColor: "#4488ff" },
-  DETECTION: { icon: "📡", accentColor: "#22d3ee" },
-  DISENGAGE: { icon: "↩", accentColor: "#6fe6ff" },
-  CLASH: { icon: "⚡", accentColor: "#ffd84a" },
-};
+/** 続けて起きた同じイベントを1個にまとめたもの。`events` は時系列順で、必ず1件以上ある */
+export interface ChapterGroup {
+  id: string;
+  /** 最初の1件の時刻。ジャンプ先になる */
+  timestamp: number;
+  kind: ChapterKind;
+  category: ChapterCategory;
+  shortLabel: string;
+  events: ChapterEvent[];
+}
+
+/** この秒数以内に続いた同じイベントを1個にまとめる */
+const GROUP_WINDOW_SECONDS = 1;
+
+/**
+ * 隣り合う同じイベントのうち、まとまりの最初の1件から1秒以内のものを1個にまとめる。
+ * 間に別のイベントが入ったら、出来事の順番が分かるようにまとめない。
+ */
+export function groupChapters(chapters: ChapterEvent[]): ChapterGroup[] {
+  const groups: ChapterGroup[] = [];
+  for (const chapter of chapters) {
+    const last = groups[groups.length - 1];
+    if (
+      last &&
+      last.category === chapter.category &&
+      last.shortLabel === chapter.shortLabel &&
+      // 0.1 秒刻みの時刻の引き算で出る小数の誤差を許す
+      chapter.timestamp - last.timestamp <= GROUP_WINDOW_SECONDS + 1e-6
+    ) {
+      last.events.push(chapter);
+      continue;
+    }
+    const { id, timestamp, kind, category, shortLabel } = chapter;
+    groups.push({ id, timestamp, kind, category, shortLabel, events: [chapter] });
+  }
+  return groups;
+}
 
 function nameOf(id: string, player: ChapterPlayer, enemies: MobileSuit[]): string {
   if (id === player.id) return player.name;
@@ -88,13 +119,12 @@ export function computeBattleChapters(
     const isSelfTarget = log.target_id === player.id;
 
     if (log.action_type === "MELEE_COMBO" && isSelfActor) {
-      const style = KIND_STYLE.COMBO;
       chapters.push({
         id: `${index}-combo`,
         timestamp: log.timestamp,
         kind: "COMBO",
-        icon: style.icon,
-        accentColor: style.accentColor,
+        category: "ATTACK",
+        shortLabel: "格闘コンボ",
         label: log.combo_count ? `${log.combo_count}HIT格闘コンボ` : "格闘コンボ",
         detail: log.damage != null ? `-${log.damage}` : undefined,
       });
@@ -102,14 +132,13 @@ export function computeBattleChapters(
     }
 
     if (log.action_type === "ATTACK" && log.is_crit && (isSelfActor || isSelfTarget)) {
-      const style = KIND_STYLE.CRITICAL;
       chapters.push({
         id: `${index}-critical`,
         timestamp: log.timestamp,
         kind: "CRITICAL",
-        icon: style.icon,
-        accentColor: style.accentColor,
-        label: log.weapon_name ? `${log.weapon_name} クリティカルヒット` : "クリティカルヒット",
+        category: isSelfActor ? "ATTACK" : "DAMAGED",
+        shortLabel: isSelfActor ? "クリティカル" : "被クリティカル",
+        label: `${log.weapon_name ? `${log.weapon_name} ` : ""}${isSelfActor ? "クリティカルヒット" : "被クリティカル"}`,
         detail: log.damage != null ? `-${log.damage}` : undefined,
       });
       return;
@@ -117,36 +146,33 @@ export function computeBattleChapters(
 
     if (log.action_type === "DESTROYED") {
       if (log.actor_id === player.id) {
-        const style = KIND_STYLE.DESTROYED_SELF;
         chapters.push({
           id: `${index}-destroyed-self`,
           timestamp: log.timestamp,
           kind: "DESTROYED_SELF",
-          icon: style.icon,
-          accentColor: style.accentColor,
+          category: "DAMAGED",
+          shortLabel: "撃破された",
           label: "自機が撃破された",
         });
       } else if (allyIds.has(log.actor_id)) {
-        const style = KIND_STYLE.DESTROYED_ALLY;
         chapters.push({
           id: `${index}-destroyed-ally`,
           timestamp: log.timestamp,
           kind: "DESTROYED_ALLY",
-          icon: style.icon,
-          accentColor: style.accentColor,
+          category: "DAMAGED",
+          shortLabel: "僚機を喪失",
           label: `僚機${nameOf(log.actor_id, player, enemies)}が撃破された`,
         });
       } else if (enemies.some((e) => e.id === log.actor_id)) {
         // 敵機の撃破は自機・僚機が撃破したものだけを出す（第三者同士の撃破や撃破者不明のログは出さない）
         const destroyerId = findDestroyer(logs, index);
         if (destroyerId && (destroyerId === player.id || allyIds.has(destroyerId))) {
-          const style = KIND_STYLE.DESTROYED_ENEMY;
           chapters.push({
             id: `${index}-destroyed-enemy`,
             timestamp: log.timestamp,
             kind: "DESTROYED_ENEMY",
-            icon: style.icon,
-            accentColor: style.accentColor,
+            category: "ATTACK",
+            shortLabel: "MSを撃破",
             label: `${nameOf(log.actor_id, player, enemies)}を撃破`,
           });
         }
@@ -155,40 +181,37 @@ export function computeBattleChapters(
     }
 
     if (log.action_type === "DISENGAGE" && isSelfActor) {
-      const style = KIND_STYLE.DISENGAGE;
       chapters.push({
         id: `${index}-disengage`,
         timestamp: log.timestamp,
         kind: "DISENGAGE",
-        icon: style.icon,
-        accentColor: style.accentColor,
+        category: "DUEL",
+        shortLabel: "仕切り直し",
         label: log.target_id ? `${nameOf(log.target_id, player, enemies)}から仕切り直し` : "仕切り直し",
       });
       return;
     }
 
     if (log.action_type === "MELEE_CLASH" && (isSelfActor || isSelfTarget)) {
-      const style = KIND_STYLE.CLASH;
       const opponentId = isSelfActor ? log.target_id : log.actor_id;
       chapters.push({
         id: `${index}-clash`,
         timestamp: log.timestamp,
         kind: "CLASH",
-        icon: style.icon,
-        accentColor: style.accentColor,
+        category: "DUEL",
+        shortLabel: "鍔迫り合い",
         label: opponentId ? `${nameOf(opponentId, player, enemies)}と鍔迫り合い` : "鍔迫り合い",
       });
       return;
     }
 
     if (log.action_type === "DETECTION" && isSelfActor && log.target_id) {
-      const style = KIND_STYLE.DETECTION;
       chapters.push({
         id: `${index}-detection`,
         timestamp: log.timestamp,
         kind: "DETECTION",
-        icon: style.icon,
-        accentColor: style.accentColor,
+        category: "DETECTION",
+        shortLabel: "MSを発見",
         label: `${nameOf(log.target_id, player, enemies)}を発見`,
       });
     }

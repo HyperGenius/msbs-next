@@ -1088,11 +1088,11 @@ BattleDetailModal
 | `COMBO` | `action_type === "MELEE_COMBO"` かつ自機が `actor_id` |
 | `CRITICAL` | `action_type === "ATTACK"` かつ `is_crit === true`、自機が `actor_id`/`target_id` のいずれか |
 | `DESTROYED_SELF` | `action_type === "DESTROYED"` かつ `actor_id` が自機。ラベルは「自機が撃破された」 |
-| `DESTROYED_ALLY` | `action_type === "DESTROYED"` かつ `actor_id` が僚機（Issue #676。ラベルは「僚機{名前}が撃破された」、色は自機識別リングと同じ `#4488ff`） |
+| `DESTROYED_ALLY` | `action_type === "DESTROYED"` かつ `actor_id` が僚機（Issue #676。ラベルは「僚機{名前}が撃破された」） |
 | `DESTROYED_ENEMY` | `action_type === "DESTROYED"` かつ `actor_id` が僚機以外の他機で、撃破者が自機または僚機（Issue #676。ラベルは「{名前}を撃破」） |
 | `DETECTION` | `action_type === "DETECTION"` かつ自機が `actor_id` |
 | `DISENGAGE` | `action_type === "DISENGAGE"` かつ自機が `actor_id`（Issue #599。ラベルは「{相手}から仕切り直し」） |
-| `CLASH` | `action_type === "MELEE_CLASH"` かつ自機が `actor_id`/`target_id` のいずれか（Issue #600。ラベルは「{相手}と鍔迫り合い」、アイコンは ⚡） |
+| `CLASH` | `action_type === "MELEE_CLASH"` かつ自機が `actor_id`/`target_id` のいずれか（Issue #600。ラベルは「{相手}と鍔迫り合い」） |
 
 撃破の絞り込み（Issue #676）:
 
@@ -1107,8 +1107,22 @@ BattleDetailModal
 表示文言は `message` の自由文ではなく、`weapon_name`/`damage`/`combo_count`/`action_type` 等の構造化フィールドから
 組み立てる（`computeBattleChapters()`、`frontend/src/components/BattleViewer/hooks/useBattleChapters.ts`）。
 
+チップの表示（Issue #781）: 上にアイコンと時刻、下に短い文言を出す。色は種別（`ChapterCategory`）で分ける。
+
+| 種別 | 色 | 短い文言（`shortLabel`） |
+|---|---|---|
+| 攻撃 `ATTACK` | `#4ade80` | 格闘コンボ、クリティカル、MSを撃破 |
+| 被攻撃 `DAMAGED` | `#ff5555` | 被クリティカル、撃破された、僚機を喪失 |
+| 発見 `DETECTION` | `#22d3ee` | MSを発見 |
+| 攻防 `DUEL` | `#ffd84a` | 鍔迫り合い、仕切り直し |
+
+- 相手の名前・武器名・ダメージはチップに出さず、読み上げ用の `aria-label` にだけ入れる（上の表の「ラベル」= `label`）。
+- 隣り合う同じイベントは、最初の1件から1秒以内なら1個にまとめて「×個数」を付ける（`groupChapters()`）。
+  多人数戦では開始時に数十件の発見が並ぶため。間に別のイベントが入ったらまとめない。
+- アイコンは絵文字を使わず `TablerIcons.tsx` のものを使う（`TurnController.tsx` の再生・一時停止・停止も同じ）。
+
 `currentTimestamp` に同期して該当チャプターをハイライトし自動スクロールで追従、クリックで `onSeek` を呼び出して
-その時刻へシークする（字幕トラック的な挙動）。
+その時刻（まとめたときは最初の1件の時刻）へシークする（字幕トラック的な挙動）。
 
 ### 仕切り直し（DISENGAGE）の表示（Issue #599）
 
@@ -1120,7 +1134,7 @@ BattleDetailModal
 | 3D シーン（`DisengageIcon.tsx`） | 自機の DISENGAGE の時刻を通過したとき、自機の右上に `↩` だけを出す（Issue #646）。下表を参照 |
 | チャプタートラック | 自機の仕切り直しだけを出す（上表） |
 
-3D シーンのアイコンの仕様（Issue #646）。何が起きたかはチャプターの「{相手}から仕切り直し」で読めるので、3D シーンは合図だけにする。
+3D シーンのアイコンの仕様（Issue #646）。何が起きたかはチャプターの「仕切り直し」で読めるので、3D シーンは合図だけにする（相手の名前はどちらにも出ない）。
 
 | 項目 | 仕様 |
 |---|---|

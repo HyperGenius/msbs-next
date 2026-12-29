@@ -32,8 +32,9 @@ export default function BattleDetailModal({
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm animate-fade-in"
       onClick={onClose}
     >
+      {/* min-w-0 が無いと、横に並ぶチャプターの長さで幅が変わる（Issue #781） */}
       <div
-        className="bg-gray-800 border border-green-800 rounded-lg w-full max-w-3xl mx-4 max-h-[90vh] flex flex-col"
+        className="bg-gray-800 border border-green-800 rounded-lg w-full min-w-0 max-w-3xl sm:mx-4 max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <ModalHeader battle={battle} missionName={missionName} onClose={onClose} />

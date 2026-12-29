@@ -226,13 +226,13 @@ describe("旧形式と配信用ログでビューアの表示状態が一致す�
   it("チャプターが一致する", () => {
     // id はログの位置から作るため、行を省いた配信用ログでは値が変わる。時刻は配信用ログと同じ桁に丸めて比べる
     const withoutId = (logs: BattleLog[], unit: MobileSuit) =>
-      computeBattleChapters(logs, unit, othersOf(unit)).map(({ timestamp, kind, icon, label, detail, accentColor }) => ({
+      computeBattleChapters(logs, unit, othersOf(unit)).map(({ timestamp, kind, category, shortLabel, label, detail }) => ({
         timestamp: roundTimestamp(timestamp),
         kind,
-        icon,
+        category,
+        shortLabel,
         label,
         detail,
-        accentColor,
       }));
     let chapterCount = 0;
     for (const unit of units) {
