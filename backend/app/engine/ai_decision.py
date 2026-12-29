@@ -596,6 +596,11 @@ class AiDecisionMixin:
         if self.unit_resources[unit_id].get("status") == "RETREATED":  # type: ignore[attr-defined]
             return
 
+        # 踏み込みから離脱までは一続きの動きなので、途中で行動を選び直さない。
+        step = self.unit_resources[unit_id].get("step")  # type: ignore[attr-defined]
+        if step is not None and step.is_committed:
+            return
+
         # 撤退ロールは敵の有無によらず撤退ポイントへ向かう。
         if self._is_withdrawing(unit):  # type: ignore[attr-defined]
             self.unit_resources[unit_id]["current_action"] = "RETREAT"  # type: ignore[attr-defined]

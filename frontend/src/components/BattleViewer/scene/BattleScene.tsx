@@ -136,6 +136,7 @@ interface UnitState {
     /** 射撃の制圧を受けているとき true */
     isSuppressed?: boolean;
     isBoosting: boolean;
+    isStepping: boolean;
     /** 今の速度（m/s）。止まっているときは undefined */
     velocity?: Vector3;
     /** 戦闘開始から移動した距離（m） */
@@ -453,7 +454,6 @@ export function BattleScene({
                     warnings={playerState.warnings}
                     heading={playerState.heading}
                     pose={poseOf(player, playerState)}
-                    isBoosting={playerState.isBoosting}
                     isReducedMotion={isReducedMotion}
                     isAttacking={attackingUnitIds?.has(String(player.id))}
                     isFlashing={criticalTargetIds.has(String(player.id))}
@@ -479,7 +479,6 @@ export function BattleScene({
                     missingParts={enemy.missing_parts}
                     heading={state.heading}
                     pose={poseOf(enemy, state)}
-                    isBoosting={state.isBoosting}
                     isReducedMotion={isReducedMotion}
                     sensorRange={enemy.sensor_range}
                     showSensorRange={false}

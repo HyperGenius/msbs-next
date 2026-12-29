@@ -4,6 +4,7 @@ import {
   buildMotionScenario,
   buildSkirmishObstacles,
   buildSkirmishScenario,
+  buildStepScenario,
 } from "@/components/BattleViewer/__stories__/battleScenarioFixtures";
 import { defineShots, ndjson, seekReplay } from "../../tools/ui-shots/kit";
 
@@ -62,6 +63,11 @@ const MOTION_BATTLE: BattleResult = {
 };
 const MOTION_LOGS = ndjson(motion.logs);
 
+/** 回避ステップ・踏み込み・バックステップを並べたバトル。 */
+const step = buildStepScenario();
+const STEP_BATTLE: BattleResult = { ...MOTION_BATTLE, player_info: step.player, enemies_info: step.enemies, ms_snapshot: step.player };
+const STEP_API = { "/api/battles": [STEP_BATTLE], [`/api/battles/${BATTLE.id}/logs`]: ndjson(step.logs) };
+
 /** 森林のバトル。地面と木立があるときの見え方を確かめる。 */
 const FOREST_BATTLE: BattleResult = {
   ...BATTLE,
@@ -119,6 +125,14 @@ defineShots({
         [`/api/battles/${BATTLE.id}/logs`]: MOTION_LOGS,
       },
       prepare: (page) => seekReplay(page, 2.5),
+    },
+    { ...DETAIL, id: "step", title: "ステップ", api: STEP_API, prepare: (page) => seekReplay(page, 2.5) },
+    {
+      ...DETAIL,
+      id: "step-near",
+      title: "ステップ（寄り）",
+      api: STEP_API,
+      prepare: (page) => seekReplay(page, 2.5, { zoomIn: true }),
     },
     {
       ...DETAIL,

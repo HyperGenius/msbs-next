@@ -40,10 +40,19 @@ sys.path.append(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 from app.engine import combat  # noqa: E402
 from app.engine.calculator import PilotStats  # noqa: E402
-from app.engine.constants import FLEE_ENTER_THRESHOLD, MELEE_RANGE  # noqa: E402
+from app.engine.constants import (  # noqa: E402
+    FLEE_ENTER_THRESHOLD,
+    MELEE_RANGE,
+    STEP_MIN_OPEN_RATIO,
+)
 from app.engine.simulation import BattleSimulator  # noqa: E402
+from app.engine.step_move import (  # noqa: E402
+    STEP_BACKSTEP,
+    STEP_EVADE,
+    STEP_LUNGE,
+)
 from app.engine.suppression import SuppressionConfig  # noqa: E402
-from app.models.models import MobileSuit, Vector3, Weapon  # noqa: E402
+from app.models.models import BattleLog, MobileSuit, Vector3, Weapon  # noqa: E402
 from scripts.master_data import (  # noqa: E402
     MOBILE_SUITS,
     WEAPONS,
@@ -58,6 +67,7 @@ _DEFAULT_MAX_STEPS = 5000
 _DT = 0.1
 _CLOSE_RANGE = 150.0
 _STRATEGIES: tuple[str, ...] = ("AGGRESSIVE", "DEFENSIVE", "SNIPER", "ASSAULT")
+_STEP_KINDS: tuple[str, ...] = (STEP_EVADE, STEP_LUNGE, STEP_BACKSTEP)
 _SECTORS: tuple[str, ...] = ("FRONT", "FRONT_SIDE", "REAR_SIDE", "REAR")
 # 両機の能力差がパイロットから生じないよう、PLAYER 側も NPC と同じ値にそろえる。
 _DEFAULT_PILOT = "sht=1,mel=1,intel=1,ref=1,tou=1,luk=1"
@@ -204,6 +214,11 @@ class BattleMetrics:
     first_melee_time: float | None = None
     # 両機の逃走度。行動の決定には使わない計測値で、1 ステップ 1 機につき 1 件。
     flee_scores: list[float] = field(default_factory=list)
+    # 始めたステップの数。キーは種類。
+    step_counts: dict[str, int] = field(
+        default_factory=lambda: dict.fromkeys(_STEP_KINDS, 0)
+    )
+    evade_open_ratios: list[float] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -335,6 +350,23 @@ def _longest_melee_miss(records: list[AttackRecord]) -> tuple[float, int]:
     return best_sec, best_count
 
 
+def _count_steps(logs: list[BattleLog]) -> tuple[dict[str, int], list[float]]:
+    """始めたステップの種類ごとの数と、回避ステップの空き率を返す.
+
+    空き率には、塞がってステップできなかったときも含める。
+    """
+    counts = dict.fromkeys(_STEP_KINDS, 0)
+    open_ratios: list[float] = []
+    for log in logs:
+        if log.action_type not in ("STEP", "STEP_BLOCKED") or log.details is None:
+            continue
+        if log.action_type == "STEP":
+            counts[log.details["step"]] += 1
+        if log.details["step"] == STEP_EVADE:
+            open_ratios.append(log.details["open_ratio"])
+    return counts, open_ratios
+
+
 def parse_pilot(value: str) -> PilotStats:
     """`mel=20,ref=5` の形式からパイロット能力を作る. 書かない能力は 0."""
     fields: dict[str, int] = {}
@@ -435,6 +467,7 @@ def run_battle(
     sectors = {s: 0 for s in _SECTORS}
     for r in records:
         sectors[r.sector] += 1
+    step_counts, evade_open_ratios = _count_steps(sim.logs)
     miss_sec, miss_count = _longest_melee_miss(records)
     return BattleMetrics(
         seed=seed,
@@ -450,6 +483,8 @@ def run_battle(
         longest_melee_miss_count=miss_count,
         melee_clashes=melee_clashes,
         disengages=disengages,
+        step_counts=step_counts,
+        evade_open_ratios=evade_open_ratios,
         first_melee_time=next((r.time for r in records if r.is_melee), None),
         flee_scores=flee_scores,
     )
@@ -486,6 +521,7 @@ def summarize(battles: list[BattleMetrics]) -> dict[str, Any]:
     total_minutes = sum(durations) / 60.0
     rounds = len(battles)
     flee_scores = [x for b in battles for x in b.flee_scores]
+    open_ratios = [x for b in battles for x in b.evade_open_ratios]
     longest = max(battles, key=lambda b: (b.longest_melee_miss_sec, b.seed))
     return {
         "rounds": rounds,
@@ -540,6 +576,22 @@ def summarize(battles: list[BattleMetrics]) -> dict[str, Any]:
             if total_minutes
             else 0.0
         ),
+        # 両機の合計を 1 機あたりに直す。
+        "steps_per_min": {
+            kind: (
+                sum(b.step_counts[kind] for b in battles) / total_minutes / 2.0
+                if total_minutes
+                else 0.0
+            )
+            for kind in _STEP_KINDS
+        },
+        # 回避ステップの空き率。塞がってステップできなかったときも含む。
+        "evade_open_ratio": _percentiles(open_ratios),
+        "evade_blocked_rate": (
+            sum(x < STEP_MIN_OPEN_RATIO for x in open_ratios) / len(open_ratios)
+            if open_ratios
+            else None
+        ),
         "sector_rates": {
             s: (sector_total[s] / attack_total if attack_total else 0.0)
             for s in _SECTORS
@@ -586,6 +638,17 @@ def _first_melee_cell(r: dict) -> str:
     return "-" if first is None else f"{first:.1f}s"
 
 
+def _steps_cell(r: dict) -> str:
+    steps = r.get("steps_per_min", {})
+    return "/".join(_fmt(steps.get(kind), ".1f") for kind in _STEP_KINDS)
+
+
+def _open_ratio_cell(r: dict) -> str:
+    ratios = r.get("evade_open_ratio", {})
+    values = "/".join(_fmt(ratios.get(k), ".2f") for k in ("p10", "p50", "p90"))
+    return f"{values} ({_fmt(r.get('evade_blocked_rate'), '.0%')})"
+
+
 def print_scenario_table(scenario: Scenario, results: dict[str, dict]) -> None:
     """1 シナリオの結果を Markdown の表で出力する."""
     print(
@@ -595,10 +658,11 @@ def print_scenario_table(scenario: Scenario, results: dict[str, dict]) -> None:
     print(
         "| 条件 | 攻撃数 | 距離 p10/p50/p90 | <50m | <150m | 最適比 格闘/射撃 p50 "
         "| 初格闘 p50 | 格闘ミス最長 | 持ち替え/分 | 鍔迫り合い/分 (格闘比) | 仕切り直し/分 "
+        "| 回避/踏み込み/離脱 /分 | 空き率 p10/p50/p90 (塞がり) "
         "| セクタ F/FS/RS/R % | 逃走度 p50/p90 | 逃走度 ≥入る % | 戦闘時間 p50 | 時間切れ "
         "| A 勝率 | B 勝率 |"
     )
-    print("|---" * 18 + "|")
+    print("|---" * 20 + "|")
     for key, r in results.items():
         print(
             f"| {key} | {r['attacks']} | {_distance_cell(r['distance'])} "
@@ -612,6 +676,8 @@ def print_scenario_table(scenario: Scenario, results: dict[str, dict]) -> None:
             f"| {r.get('melee_clashes_per_min', 0.0):.1f}"
             f" ({_fmt(r.get('melee_clash_rate'), '.0%')}) "
             f"| {r.get('disengages_per_min', 0.0):.1f} "
+            f"| {_steps_cell(r)} "
+            f"| {_open_ratio_cell(r)} "
             f"| {_sector_cell(r['sector_rates'])} "
             f"| {_fmt(r.get('flee_score', {}).get('p50'), '.2f')}"
             f"/{_fmt(r.get('flee_score', {}).get('p90'), '.2f')} "
@@ -634,6 +700,7 @@ _DIFF_METRICS: tuple[tuple[str, Any, str], ...] = (
     ("持ち替え/分", lambda r: r["weapon_switches_per_min"], ".1f"),
     ("鍔迫り合い/分", lambda r: r.get("melee_clashes_per_min"), ".1f"),
     ("仕切り直し/分", lambda r: r.get("disengages_per_min"), ".1f"),
+    ("回避/分", lambda r: r.get("steps_per_min", {}).get(STEP_EVADE), ".1f"),
     ("FRONT", lambda r: r["sector_rates"]["FRONT"], ".0%"),
     ("逃走度 p90", lambda r: r.get("flee_score", {}).get("p90"), ".2f"),
     ("戦闘時間 p50", lambda r: r["duration"]["p50"], ".0f"),

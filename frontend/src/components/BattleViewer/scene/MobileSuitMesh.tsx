@@ -57,7 +57,6 @@ export function MobileSuitMesh({
     warnings,
     heading,
     pose,
-    isBoosting,
     isReducedMotion = false,
     isTargeted,
     isAttacking,
@@ -83,8 +82,6 @@ export function MobileSuitMesh({
     heading?: number;
     /** 今の時刻の姿勢 */
     pose: Pose;
-    /** ブーストダッシュ中のとき true — 背中の噴射を出す */
-    isBoosting?: boolean;
     /** 動きを減らす設定のとき true — 揺れと反動を止める */
     isReducedMotion?: boolean;
     /** ターゲットされている場合 true — ハイライトリング表示に使用 */
@@ -251,7 +248,7 @@ export function MobileSuitMesh({
                                 model={model}
                                 gear={gear}
                                 color={color}
-                                isBoosting={isBoosting}
+                                thrustDeg={pose.thrustDeg}
                                 isReducedMotion={isReducedMotion}
                             />
                         </group>

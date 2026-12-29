@@ -9,7 +9,6 @@ import pytest
 from app.engine.constants import (
     OBSTACLE_CLEARANCE,
     OBSTACLE_MIN_CLEARANCE,
-    POST_MELEE_DISTANCE,
 )
 from app.engine.obstacle_avoidance import AvoidanceState, passing_clearances
 from app.engine.simulation import BattleSimulator
@@ -246,19 +245,6 @@ def test_returns_to_previous_position_when_squeezed() -> None:
     pos, normal = sim._keep_out_of_obstacles(before, np.array([1000.0, 0.0, 1000.0]))
     assert normal is not None
     assert sim._containing_obstacle(pos) is None
-
-
-def test_melee_reposition_stays_out_of_obstacle() -> None:
-    """格闘後の再配置でも、障害物の内側に入らないこと."""
-    sim = _sim([_obstacle(1000.0, 1000.0)], start=(898.0, 1000.0), goal=(890.0, 1000.0))
-    actor, target = sim.player, sim.enemies[0]
-    with patch.object(sim, "_process_attack", return_value=True):
-        sim._process_engage_melee(
-            actor, target, actor.position.to_numpy(), actor.weapons[0], _DT
-        )
-    assert 890.0 + POST_MELEE_DISTANCE > 900.0
-    assert _edge_gap(sim) >= 0.0
-    assert actor.position.x != 898.0
 
 
 def test_passing_clearance_shrinks_to_fit_the_gap() -> None:

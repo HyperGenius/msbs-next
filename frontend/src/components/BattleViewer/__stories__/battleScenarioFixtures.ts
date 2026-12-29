@@ -14,6 +14,8 @@ import {
     missLog,
     moveLog,
     PLAYER_ID,
+    stepLogs,
+    type StepKind,
     WEAPONS,
 } from "./battleLogFixtures";
 
@@ -402,6 +404,44 @@ export function buildMotionScenario(): BattleScenario {
         );
     }
     return { logs: logs.sort((a, b) => a.timestamp - b.timestamp), player: shooter.ms, enemies: others.map(({ ms }) => ms) };
+}
+
+const STEP_START_S = 2.4;
+const STEP_END_S = 2.7;
+
+/**
+ * ステップを並べて見比べるバトル。全機が +X を向き、2.4 秒から 2.7 秒まで動く。
+ * 自機は左へ、ほかは右・左後ろへの回避、踏み込んでの格闘、斬った後のバックステップをする。
+ */
+export function buildStepScenario(): BattleScenario {
+    const durationS = 6;
+    const { BEAM_RIFLE, BEAM_SABER, MACHINE_GUN, HEAT_HAWK, SPRAY_GUN } = WEAPONS;
+    const unit = (id: string, name: string, step: StepKind | null, from: [number, number], move: [number, number], weapons: Weapon[]) => {
+        const start: Vector3 = { x: from[0], y: 0, z: from[1] };
+        const end: Vector3 = { x: from[0] + move[0], y: 0, z: from[1] + move[1] };
+        const isPlayer = id === PLAYER_ID;
+        const ms = makeMobileSuit({ id, name, side: isPlayer ? "PLAYER" : "ENEMY", position: start, weapons, is_npc: !isPlayer });
+        const path: Keyframe[] = [[0, start], [STEP_START_S, start], [STEP_END_S, end], [durationS, end]];
+        const logs = moveLogs(ms, path, durationS, 0).filter(({ timestamp: t }) => t < STEP_START_S || t > STEP_END_S);
+        if (step) logs.push(...stepLogs({ timestamp: STEP_START_S, actor: ms, step, from: start, to: end, heading: 0 }));
+        return { ms, start, end, logs };
+    };
+    const left = unit(PLAYER_ID, "ガンダム", "EVADE", [2500, 2525], [0, -50], [BEAM_RIFLE, BEAM_SABER]);
+    const right = unit("story-step-right", "RGM-79 GM", "EVADE", [2480, 2625], [0, 50], [SPRAY_GUN]);
+    const back = unit("story-step-back", "ザクII (NPC)", "EVADE", [2400, 2480], [-35, -35], [MACHINE_GUN]);
+    const lunge = unit("story-step-lunge", "グフ (NPC)", "LUNGE", [2590, 2400], [50, 0], [HEAT_HAWK]);
+    const backstep = unit("story-step-backstep", "ゲルググ (NPC)", "BACKSTEP", [2660, 2580], [-50, 0], [BEAM_SABER]);
+    const lungeTarget = unit("story-step-target-1", "ザクII (NPC)", null, [2670, 2400], [0, 0], [MACHINE_GUN]);
+    const backstepTarget = unit("story-step-target-2", "RGM-79 GM", null, [2690, 2580], [0, 0], [SPRAY_GUN]);
+    const others = [right, back, lunge, backstep, lungeTarget, backstepTarget];
+
+    const logs = [left, ...others].flatMap((u) => u.logs);
+    others.forEach(({ ms }) => logs.push(detectionLog(0, left.ms, ms, left.start)));
+    logs.push(
+        attackHitLog({ timestamp: STEP_END_S, actor: lunge.ms, target: lungeTarget.ms, actorPos: lunge.end, weapon: HEAT_HAWK, damage: 100 }),
+        attackHitLog({ timestamp: STEP_START_S, actor: backstep.ms, target: backstepTarget.ms, actorPos: backstep.start, weapon: BEAM_SABER, damage: 100 }),
+    );
+    return { logs: logs.sort((a, b) => a.timestamp - b.timestamp), player: left.ms, enemies: others.map(({ ms }) => ms) };
 }
 
 /** 50 機のバトルに出す機体。名前は backend の機体マスターと、自動生成の NPC の名前に合わせる。 */

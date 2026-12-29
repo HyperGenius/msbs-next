@@ -4,7 +4,7 @@
     1. 発生条件（両機が互いを狙う格闘・攻撃の時間差・正面同士・確率・再発までの時間）
     2. 鍔迫り合いの効果（ダメージなし・再使用待ち・ログ・交戦記録）
     3. 押し離しの向きと距離（押す力の弱い側が大きく飛ばされる）
-    4. 押し離しの移動（慣性モデルに乗せる・マップの外に出さない・格闘後の再配置をしない）
+    4. 押し離しの移動（慣性モデルに乗せる・マップの外に出さない・バックステップをしない）
 """
 
 from __future__ import annotations
@@ -446,15 +446,17 @@ def test_knockback_stops_at_map_boundary() -> None:
 
 
 @pytest.mark.usefixtures("always_clash")
-def test_engage_melee_clash_does_not_reposition_next_to_target() -> None:
-    """ENGAGE_MELEE の鍔迫り合いでは、格闘命中後の再配置をしないこと."""
+def test_engage_melee_clash_does_not_backstep() -> None:
+    """ENGAGE_MELEE の鍔迫り合いでは、バックステップせず押し離しに任せること."""
     sim, player, enemy = _setup()
+    enemy.position = Vector3(x=_CENTER + 35.0, y=0, z=_CENTER)
     sim.unit_resources[str(player.id)]["current_action"] = "ENGAGE_MELEE"
     start = player.position.to_numpy()
 
     sim._process_engage_melee(player, enemy, start, player.weapons[0])
 
     assert len(_clash_logs(sim)) == 1
+    assert sim.unit_resources[str(player.id)]["step"] is None
     assert np.allclose(player.position.to_numpy(), start)
 
 

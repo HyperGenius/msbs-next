@@ -784,7 +784,7 @@ class MovementMixin(ObstacleAvoidanceMixin):
         target: MobileSuit | None = None,
     ) -> None:
         """移動処理を実行する（ポテンシャルフィールドによる自律移動）."""
-        if distance == 0:
+        if distance == 0 and not self._is_stepping(actor):  # type: ignore[attr-defined]
             return
 
         # ポテンシャルフィールドで目標方向を算出し、慣性モデルで位置・速度を更新
@@ -796,8 +796,7 @@ class MovementMixin(ObstacleAvoidanceMixin):
         )
         self._apply_inertia(actor, desired_direction, dt)
 
-        # MOVE_LOG_MIN_DIST 以上の残距離のステップのみログ出力（ログ量削減）
-        if distance >= MOVE_LOG_MIN_DIST:
+        if self._should_log_move(actor, distance):
             self.logs.append(  # type: ignore[attr-defined]
                 BattleLog(
                     timestamp=self.elapsed_time,  # type: ignore[attr-defined]
@@ -814,6 +813,14 @@ class MovementMixin(ObstacleAvoidanceMixin):
                 )
             )
 
+    def _should_log_move(self, actor: MobileSuit, distance: float) -> bool:
+        """MOVE ログを出すかを返す. ログ量を抑えるため、残距離が短いときは出さない.
+
+        ステップ中も出さない。MOVE ログは移動後の位置を持つため、
+        速いステップ中に出すと、再生で 1 ステップ分先へ飛ぶ。
+        """
+        return distance >= MOVE_LOG_MIN_DIST and not self._is_stepping(actor)  # type: ignore[attr-defined]
+
     def _apply_inertia(
         self,
         actor: MobileSuit,
@@ -825,13 +832,16 @@ class MovementMixin(ObstacleAvoidanceMixin):
         旋回制限・加速制限を適用したうえで速度ベクトルと位置を更新する。
         `unit_resources` の `velocity_vec` / `movement_heading_deg` を更新し、
         `actor.position` を書き換える。鍔迫り合いの押し離しは、
-        機体自身の速度とは別に位置へ加える。
+        機体自身の速度とは別に位置へ加える。ステップ中は慣性を使わず、ステップだけを進める。
 
         Args:
             actor: 移動対象ユニット
             desired_direction: 目標方向の単位ベクトル (3D, XZ平面)
             dt: 時間ステップ幅 (s)
         """
+        if self._advance_step(actor, dt):  # type: ignore[attr-defined]
+            return
+
         unit_id = str(actor.id)
         resources = self.unit_resources[unit_id]  # type: ignore[attr-defined]
 
@@ -1158,7 +1168,7 @@ class MovementMixin(ObstacleAvoidanceMixin):
                         dt=dt,
                     )
                     self._apply_inertia(actor, desired_direction, dt)
-                    if distance >= MOVE_LOG_MIN_DIST:
+                    if self._should_log_move(actor, distance):
                         self.logs.append(  # type: ignore[attr-defined]
                             BattleLog(
                                 timestamp=self.elapsed_time,  # type: ignore[attr-defined]
@@ -1198,8 +1208,7 @@ class MovementMixin(ObstacleAvoidanceMixin):
         )
         self._apply_inertia(actor, desired_direction, dt)
 
-        # MOVE_LOG_MIN_DIST 以上の残距離のステップのみログ出力
-        if distance >= MOVE_LOG_MIN_DIST:
+        if self._should_log_move(actor, distance):
             self.logs.append(  # type: ignore[attr-defined]
                 BattleLog(
                     timestamp=self.elapsed_time,  # type: ignore[attr-defined]

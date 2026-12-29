@@ -35,6 +35,60 @@ function moveLog(timestamp: number): BattleLog {
     };
 }
 
+describe("getBattleSnapshot: ステップ", () => {
+    const step: BattleLog = {
+        ...moveLog(1.0),
+        action_type: "STEP",
+        position_snapshot: { x: 0, y: 0, z: 0 },
+        velocity_snapshot: { x: 100, y: 0, z: 0 },
+        details: { step: "EVADE", duration_sec: 0.3, en: 480 },
+    };
+    const end: BattleLog = {
+        ...step,
+        timestamp: 1.3,
+        action_type: "STEP_END",
+        position_snapshot: { x: 30, y: 0, z: 0 },
+        velocity_snapshot: { x: 0, y: 0, z: 0 },
+        details: { step: "EVADE", moved_m: 30, interrupted: false },
+    };
+    const at = (logs: BattleLog[], t: number, cache?: SnapshotCache) => getBattleSnapshot("unit-1", baseMs, logs, t, cache);
+
+    it("始まりから着地まで、位置が続けて動く", () => {
+        const cache: SnapshotCache = new Map();
+        const xs = [1.0, 1.1, 1.2, 1.3, 1.6].map((t) => at([step, end], t, cache).pos.x);
+        [0, 10, 20, 30, 30].forEach((x, i) => expect(xs[i]).toBeCloseTo(x));
+    });
+
+    it("始まりから着地の直前までを、ステップ中とする", () => {
+        expect([0.9, 1.0, 1.2, 1.3].map((t) => at([step, end], t).isStepping)).toEqual([false, true, true, false]);
+    });
+
+    it("終わりのログが無くても、着地点を通り過ぎない", () => {
+        const snapshot = at([step], 1.8);
+        expect(snapshot.pos.x).toBeCloseTo(30);
+        expect(snapshot.isStepping).toBe(false);
+    });
+
+    it("ステップ中の攻撃のログからも、着地点を通り過ぎない", () => {
+        const attack: BattleLog = { ...step, timestamp: 1.2, action_type: "MISS", position_snapshot: { x: 20, y: 0, z: 0 }, details: undefined };
+        expect(at([step, attack], 1.8).pos.x).toBeCloseTo(30);
+    });
+
+    it("ステップ中に撃破されたら、その位置で止まる", () => {
+        const destroyed: BattleLog = {
+            ...step,
+            timestamp: 1.1,
+            action_type: "DESTROYED",
+            position_snapshot: { x: 10, y: 0, z: 0 },
+            velocity_snapshot: undefined,
+            details: undefined,
+        };
+        const snapshot = at([step, destroyed], 1.3);
+        expect(snapshot.pos.x).toBeCloseTo(10);
+        expect(snapshot.isStepping).toBe(false);
+    });
+});
+
 describe("getBattleSnapshot: 向き", () => {
     /** heading を指定した MOVE ログ。null は旧形式のログの「向きの無い行」 */
     function headingLog(timestamp: number, heading: number | null): BattleLog {

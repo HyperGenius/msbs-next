@@ -51,6 +51,7 @@ from app.engine.objectives import (
 )
 from app.engine.rng import new_numpy_rng
 from app.engine.spatial_grid import PointSpatialGrid, UnitSpatialGrid
+from app.engine.step_move import StepMoveMixin
 from app.engine.strategy_controller import TeamMetrics, TeamStrategyController
 from app.engine.suppression import SuppressionConfig, SuppressionMixin
 from app.engine.targeting import TargetingMixin
@@ -205,6 +206,7 @@ class BattleSimulator(
     AiDecisionMixin,
     ActionHandlerMixin,
     MeleeClashMixin,
+    StepMoveMixin,
     SuppressionMixin,
 ):
     """戦闘シミュレータ."""
@@ -452,6 +454,8 @@ class BattleSimulator(
                 "idle_stalemate_until": 0.0,  # 撃たない膠着とみなし続ける期限の時刻 (s)
                 "knockback": None,  # 鍔迫り合いで受けている押し離し (Knockback)
                 "last_melee_clash_at": None,  # 最後に鍔迫り合いをした時刻 (s)
+                "step": None,  # 予約済み・実行中のステップ (StepMotion)
+                "step_cooldown_until": 0.0,  # 次の回避ステップを踏める時刻 (s)
                 "suppression": 0.0,  # 射撃で受けている制圧値
                 "suppression_logged": False,  # SUPPRESSED を出し、SUPPRESSION_END をまだ出していない
             }

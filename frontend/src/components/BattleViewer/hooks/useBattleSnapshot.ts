@@ -43,6 +43,8 @@ export interface UnitSnapshot {
     isSuppressed: boolean;
     /** ブーストダッシュ中のとき true */
     isBoosting: boolean;
+    /** 回避ステップ・踏み込み・バックステップで動いている間は true */
+    isStepping: boolean;
     /** 今の速度（m/s）。直近の記録が古いときは、止まっているとみなして undefined */
     velocity?: { x: number; y: number; z: number };
     /** 戦闘開始から移動した距離（m）。歩行の足の運びを、進んだ距離に合わせるのに使う */
@@ -69,6 +71,8 @@ interface SnapshotCacheEntry {
     enRecord: { en: number; timestamp: number } | null;
     /** BOOST_START〜BOOST_END の間は true（EN が回復せず boost_en_cost で減る） */
     isBoosting: boolean;
+    /** 今のステップが終わる時刻（秒）。ステップしていないときは undefined */
+    stepUntil?: number;
     /** SUPPRESSED〜SUPPRESSION_END の間は true。撃破されたら false に戻す */
     isSuppressed: boolean;
     ammo: Record<string, number>;
@@ -200,6 +204,16 @@ export function getBattleSnapshot(
             }
             if (log.action_type === "BOOST_START") entry.isBoosting = true;
             if (log.action_type === "BOOST_END") entry.isBoosting = false;
+            if (log.action_type === "STEP") {
+                const duration = log.details?.duration_sec;
+                entry.stepUntil = log.timestamp + (typeof duration === "number" ? duration : 0);
+            }
+            if (log.action_type === "STEP_END") entry.stepUntil = undefined;
+            if (log.action_type === "DESTROYED") {
+                // 撃破のログは速度を持たない。直前の速度を残すと、撃破された位置から先へ動いて見える
+                entry.stepUntil = undefined;
+                entry.lastVelocity = undefined;
+            }
             if (log.action_type === "SUPPRESSED") entry.isSuppressed = true;
             if (log.action_type === "SUPPRESSION_END" || log.action_type === "DESTROYED") entry.isSuppressed = false;
         }
@@ -252,7 +266,9 @@ export function getBattleSnapshot(
     let pos = entry.pos;
     let velocity: UnitSnapshot["velocity"];
     if (entry.lastVelocity && entry.lastVelocityTs !== undefined && entry.lastVelocityPos !== undefined) {
-        const dt = currentTimestamp - entry.lastVelocityTs;
+        // ステップは速いため、終わる時刻より先まで進めると、着地点を大きく通り過ぎる
+        const until = Math.min(currentTimestamp, entry.stepUntil ?? Infinity);
+        const dt = until - entry.lastVelocityTs;
         if (dt <= MAX_VELOCITY_EXTRAPOLATION_SECONDS) velocity = entry.lastVelocity;
         if (dt > 0 && dt <= MAX_VELOCITY_EXTRAPOLATION_SECONDS) {
             pos = {
@@ -294,6 +310,7 @@ export function getBattleSnapshot(
         targetId: entry.unitTargetId,
         isSuppressed: entry.isSuppressed,
         isBoosting: entry.isBoosting,
+        isStepping: entry.stepUntil !== undefined && currentTimestamp < entry.stepUntil - TIMESTAMP_EPSILON,
         velocity,
         travelledM: entry.travelledM + horizontalDistance(entry.pos, pos),
     };

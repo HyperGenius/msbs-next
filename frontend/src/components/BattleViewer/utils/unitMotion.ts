@@ -93,14 +93,14 @@ export function getUnitMotion({
     actions = [],
     currentTimestamp,
 }: {
-    state: { velocity?: Vector3; heading?: number; isBoosting: boolean; travelledM: number };
+    state: { velocity?: Vector3; heading?: number; isBoosting: boolean; isStepping?: boolean; travelledM: number };
     model: MobileSuitModel;
     missingParts?: readonly PartName[];
     environment: string;
     actions?: readonly UnitAction[];
     currentTimestamp: number;
 }): MotionState {
-    const { velocity, heading, isBoosting, travelledM } = state;
+    const { velocity, heading, isBoosting, isStepping, travelledM } = state;
     const isMoving = velocity !== undefined && Math.hypot(velocity.x, velocity.z) >= MIN_MOVING_SPEED_MPS;
 
     let forward = isBoosting ? 1 : 0;
@@ -113,7 +113,8 @@ export function getUnitMotion({
     }
 
     let gait: Gait = "idle";
-    if (isBoosting) gait = "boost";
+    if (isStepping) gait = "step";
+    else if (isBoosting) gait = "boost";
     else if (isMoving && FLOATING_ENVIRONMENTS.has(environment)) gait = "float";
     else if (isMoving && (model.isHover || LEGS.some((leg) => missingParts?.includes(leg)))) gait = "hover";
     else if (isMoving) gait = "walk";

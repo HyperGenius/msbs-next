@@ -13,6 +13,7 @@ import {
     buildMeleeClashScenario,
     buildMotionScenario,
     buildSkirmishScenario,
+    buildStepScenario,
 } from "@/components/BattleViewer/__stories__/battleScenarioFixtures";
 import { WEAPONS } from "@/components/BattleViewer/__stories__/battleLogFixtures";
 
@@ -57,6 +58,13 @@ describe("getUnitMotion の移動", () => {
         expect(motionOf({ state: { ...MOVING, velocity: { x: 1, y: 0, z: 0 } } }).gait).toBe("idle");
         expect(motionOf({ state: { ...MOVING, isBoosting: true } }).gait).toBe("boost");
         expect(motionOf({ state: { ...MOVING, isBoosting: true, velocity: undefined } }).forward).toBe(1);
+    });
+
+    it("ステップ中は、環境やブーストによらずステップになる", () => {
+        const state = { ...MOVING, isStepping: true };
+        expect(motionOf({ state }).gait).toBe("step");
+        expect(motionOf({ state, environment: "SPACE" }).gait).toBe("step");
+        expect(motionOf({ state: { ...state, isBoosting: true } }).gait).toBe("step");
     });
 });
 
@@ -150,6 +158,46 @@ describe("computePose", () => {
         const shoot = (elapsed: number) => computePose({ ...IDLE, actions: [action("shoot", elapsed)] }, true);
         expect(shoot(0.05)).toEqual(shoot(0));
         expect(computePose({ ...IDLE, actions: [action("hit", 0.05)] }, true)).toEqual(computePose(IDLE));
+    });
+});
+
+describe("ステップの姿勢と噴射", () => {
+    it.each([
+        ["前", 1, 0, 0],
+        ["右", 0, 1, 90],
+        ["左", 0, -1, -90],
+        ["後ろ", -1, 0, 180],
+    ])("%sへ動くとき、その向きへ押す噴射を出す", (_, forward, side, thrustDeg) => {
+        expect(computePose({ ...IDLE, gait: "step", forward, side }).thrustDeg).toBeCloseTo(thrustDeg);
+    });
+
+    it("動く側へ上体を倒す", () => {
+        const torso = (forward: number, side: number) => computePose({ ...IDLE, gait: "step", forward, side }).rotations.TORSO;
+        expect(torso(0, 1)[0]).toBeGreaterThan(0);
+        expect(torso(0, -1)[0]).toBeLessThan(0);
+        expect(torso(1, 0)[2]).toBeLessThan(0);
+        expect(torso(-1, 0)[2]).toBeGreaterThan(0);
+    });
+
+    it("噴射は、ブーストでは背中から出し、ほかの動きでは出さない", () => {
+        const thrustOf = (gait: MotionState["gait"]) => computePose({ ...IDLE, gait, forward: -1 }).thrustDeg;
+        expect(thrustOf("boost")).toBe(0);
+        expect(thrustOf("walk")).toBeUndefined();
+        expect(thrustOf("hover")).toBeUndefined();
+    });
+
+    it("シナリオのログから、動く向きが決まる", () => {
+        const { logs, player, enemies } = buildStepScenario();
+        const at = (name: string, t: number) => {
+            const unit = [player, ...enemies].find(({ id }) => id === name)!;
+            return motionOf({ state: getBattleSnapshot(unit.id, unit, logs, t) });
+        };
+        expect(at(player.id, 2.5)).toMatchObject({ gait: "step", side: -1 });
+        expect(at("story-step-right", 2.5).side).toBeCloseTo(1);
+        expect(at("story-step-lunge", 2.5).forward).toBeCloseTo(1);
+        expect(at("story-step-backstep", 2.5).forward).toBeCloseTo(-1);
+        expect(at(player.id, 2.3).gait).toBe("idle");
+        expect(at(player.id, 2.7).gait).toBe("idle");
     });
 });
 

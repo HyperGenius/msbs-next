@@ -20,6 +20,7 @@ from app.engine.constants import (
     MELEE_CLASH_SEPARATION_MIN,
     MELEE_CLASH_WINDOW_SEC,
 )
+from app.engine.step_move import STEP_BACKSTEP
 from app.models.models import BattleLog, MobileSuit, Weapon
 
 
@@ -114,14 +115,17 @@ class MeleeClashMixin:
         ATTACK と HIT_AND_AWAY は手持ちの武器で攻撃する。
 
         Returns:
-            格闘を出さない（ターゲットが違う・持ち替え中・射程外など）場合は None。
+            格闘を出さない（ターゲットが違う・持ち替え中・バックステップ中・射程外など）
+            場合は None。
         """
         unit_id = str(unit.id)
         resources = self.unit_resources[unit_id]  # type: ignore[attr-defined]
+        step = resources.get("step")
         if (
             unit.current_hp <= 0
             or resources.get("status") == "RETREATED"
             or resources.get("weapon_switch_lock_remaining_sec", 0.0) > 0.0
+            or (step is not None and step.kind == STEP_BACKSTEP)
             or self._select_target_fuzzy(unit) is not target  # type: ignore[attr-defined]
         ):
             return None
@@ -206,7 +210,8 @@ class MeleeClashMixin:
         target_resources["knockback"] = start_knockback(
             -away, target_push, MELEE_CLASH_KNOCKBACK_SEC
         )
-        for resources in (actor_resources, target_resources):
+        for unit, resources in ((actor, actor_resources), (target, target_resources)):
+            self._end_step(unit, interrupted=True)  # type: ignore[attr-defined]
             resources["velocity_vec"] = np.zeros(3)
             resources["last_melee_clash_at"] = self.elapsed_time  # type: ignore[attr-defined]
 
