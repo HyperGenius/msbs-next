@@ -78,6 +78,33 @@ const FOREST_BATTLE: BattleResult = {
   obstacles_info: buildSkirmishObstacles(),
 };
 
+/** 戦果の全項目が入ったバトル。 */
+const SUMMARY_BATTLE: BattleResult = {
+  ...BATTLE,
+  attacks_received_count: 14,
+  detection_summary: { captured: 2, total: 2 },
+  weapon_accuracy_summary: [
+    { weapon_name: "ビーム・ライフル", hits: 9, attempts: 16 },
+    { weapon_name: "頭部バルカン", hits: 5, attempts: 12 },
+    { weapon_name: "ビーム・サーベル", hits: 2, attempts: 3 },
+  ],
+  part_hit_summary: {
+    taken: { TORSO: { hits: 3, damage: 210 }, LEFT_ARM: { hits: 2, damage: 96 }, RIGHT_LEG: { hits: 1, damage: 45 } },
+    dealt: { RIGHT_ARM: { hits: 11, damage: 1320 }, RACK: { hits: 5, damage: 140 } },
+  },
+  loot: [
+    {
+      kind: "BLUEPRINT",
+      blueprint_id: "bp-1",
+      target_type: "MOBILE_SUIT",
+      target_id: "rick_dom",
+      is_new: true,
+      credits_awarded: 0,
+      target_name: "リック・ドム",
+    },
+  ],
+};
+
 const DETAIL = {
   path: `/history?battle=${BATTLE.id}`,
   ready: (page) => page.getByRole("button", { name: "再生", exact: true }),
@@ -93,7 +120,35 @@ defineShots({
   },
   states: [
     { ...DETAIL, id: "start", title: "開始", prepare: (page) => seekReplay(page, 0) },
-    { ...DETAIL, id: "enemy-hit", title: "自機の攻撃が命中", prepare: (page) => seekReplay(page, 2.5) },
+    {
+      ...DETAIL,
+      id: "summary",
+      title: "戦果",
+      api: { "/api/battles": [SUMMARY_BATTLE] },
+      viewports: ["pc", "phone", "phoneShort"],
+      prepare: async (page) => {
+        await seekReplay(page, 2.5);
+        // 戦果をタブに分ける前の画面には、タブが無い
+        const tab = page.getByRole("tab", { name: "戦果" });
+        if (await tab.count()) await tab.click();
+      },
+    },
+    {
+      ...DETAIL,
+      id: "summary-return",
+      title: "再生中に戦果を開いて戻る",
+      api: { "/api/battles": [SUMMARY_BATTLE] },
+      prepare: async (page) => {
+        await seekReplay(page, 2.5);
+        await page.getByRole("button", { name: "再生", exact: true }).click();
+        await page.getByRole("tab", { name: "戦果" }).click();
+        await page.getByRole("tab", { name: "リプレイ" }).click();
+        // 一時停止していれば「再生」に戻り、再生位置も変わらない
+        await page.getByRole("button", { name: "再生", exact: true }).waitFor();
+        await page.getByText("Time: 2.5s").waitFor();
+      },
+    },
+    { ...DETAIL, id: "enemy-hit", title: "自機の攻撃が命中", viewports: ["pc", "phone", "phoneShort"], prepare: (page) => seekReplay(page, 2.5) },
     {
       ...DETAIL,
       id: "enemy-hit-near",

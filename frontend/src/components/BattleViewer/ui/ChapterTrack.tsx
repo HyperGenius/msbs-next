@@ -91,10 +91,6 @@ export default function ChapterTrack({ chapters, currentTimestamp, onSeek }: Cha
 
   return (
     <div className="mt-2">
-      <div className="flex items-center justify-between mb-1">
-        <span className="text-[10px] text-gray-500 tracking-widest">CHAPTERS</span>
-        <span className="text-[10px] text-gray-600">再生位置と連動・クリックでジャンプ</span>
-      </div>
       <div ref={trackRef} className="flex gap-1.5 overflow-x-auto pb-1">
         {groups.map((chapter) => {
           const Icon = KIND_ICON[chapter.kind];

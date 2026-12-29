@@ -717,6 +717,7 @@ npm run dev
 
 `BattleDetailModal` の再生部分を `frontend/src/components/history/BattleReplayPanel.tsx` に切り出した。
 `BattleReplayPanel` はログと機体情報を props で受け取り、`BattleViewer`・`ChapterTrack`・`useBattleChapters`・`TurnController`・`BattleSummaryPanel` で描画する。
+再生画面と戦果サマリーは「リプレイ」「戦果」のタブで切り替える。
 ヘッダーも履歴詳細と同じ `ModalHeader` を使う（✕ でバトルの選択を外す）。
 
 | | 履歴詳細（`BattleDetailModal`） | `/dev/sim`（`SimReplay`） |

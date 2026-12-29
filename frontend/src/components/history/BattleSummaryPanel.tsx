@@ -35,8 +35,7 @@ interface BattleSummaryPanelProps {
 }
 
 /**
- * バトルヒストリー詳細モーダルの戦果サマリー（Issue #521）。
- * タブ切り替えは行わず常時表示する。ここは「自身のカスタマイズの妥当性を判断する」ための
+ * バトル詳細の「戦果」タブの中身。ここは「自身のカスタマイズの妥当性を判断する」ための
  * 分析用途なので、チャプタートラック/3D演出とは異なり実数値をそのまま表示する。
  * 集計は保存済みの値を優先する。無い項目だけ `logs` から計算する。
  */
@@ -46,7 +45,7 @@ export default function BattleSummaryPanel({ battle, logs, playerId, enemies }: 
   const detection = useDetectionSummary(battle, logs, playerId, enemies);
 
   return (
-    <div className="pt-3">
+    <div>
       <div className="flex gap-2 mb-4">
         <StatCard
           label="撃墜"

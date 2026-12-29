@@ -1054,8 +1054,7 @@ Phase 2（#503, 命中後の部位判定）の結果を紐付け、バトルロ�
   フォールバック表示する
 - `frontend/src/components/history/PartHitSummaryTable.tsx`:
   被弾部位別・命中武装別の集計テーブルを表示する。`BattleDetailModal.tsx`
-  の `TurnController` 直下（3D リプレイビューア・再生コントローラーと同じ
-  上部固定エリア）に統合されている
+  の「戦果」タブ（`BattleSummaryPanel`）に表示する
 
 ---
 
@@ -1069,14 +1068,28 @@ https://claude.ai/artifact/RNmQeBem8BFxyuYDXhontS
 
 ```
 BattleDetailModal
-├── BattleViewer                       # 3D リプレイビューア（HPパネル拡張、後述）
-├── ChapterTrack                       # チャプタートラック（3Dビューア直下に常駐）
-├── TurnController                     # タイムライン操作
-└── BattleSummaryPanel                 # 戦果サマリー（タブなし・常時表示）
-    ├── 撃墜数 / 被攻撃回数 / 索敵成功（stat card）
-    ├── 命中率（useWeaponAccuracySummary）
-    └── PartHitSummaryTable（既存、Issue #504）
+├── ModalHeader                        # 勝敗・バトル名・閉じるボタン（1行）
+└── BattleReplayPanel
+    ├── 「リプレイ」タブ（最初に開く）
+    │   ├── BattleViewer               # 3D リプレイビューア（HPパネル拡張、後述）
+    │   ├── ChapterTrack               # チャプタートラック（3Dビューア直下に常駐）
+    │   └── TurnController             # タイムライン操作
+    └── 「戦果」タブ
+        └── BattleSummaryPanel         # 戦果サマリー
+            ├── 撃墜数 / 被攻撃回数 / 索敵成功（stat card）
+            ├── 戦利品
+            ├── 命中率（useWeaponAccuracySummary）
+            └── PartHitSummaryTable（既存、Issue #504）
 ```
+
+### 詳細モーダルの構成（Issue #793）
+
+- 戦域名とミノフスキー濃度は、ビューア右上のラベルにだけ出す。ヘッダーには出さない。バトルの日時も出さない。
+- 「戦果」タブを開くと再生を一時停止する。「リプレイ」に戻ると、同じ再生位置とカメラのまま止まっている。自動では再開しない。
+- 「戦果」タブの間も `BattleViewer` は外さず、透明にして `inert` で操作を止める。`display: none` では 3D の描画領域が 0 になり、
+  `visibility` では自分で `visibility` を指定する `CommEffect` が残るため。
+  モーダルの高さもリプレイに合わせたまま変わらず、収まらない戦果はタブの中でスクロールする。
+- `/dev/sim` も `BattleReplayPanel` を使うため、同じタブになる。
 
 ### チャプタートラック（`ChapterTrack.tsx` / `useBattleChapters.ts`）
 
@@ -1193,7 +1206,7 @@ BattleDetailModal
 
 ### 戦果サマリー（`BattleSummaryPanel.tsx`）
 
-タブ切り替えは行わず常時表示する。チャプタートラック/3D演出とは異なり、ここは「自身のカスタマイズの妥当性を
+「戦果」タブに表示する（Issue #793）。チャプタートラック/3D演出とは異なり、ここは「自身のカスタマイズの妥当性を
 判断する」ための事後分析用途のため、ダメージ等の実数値をそのまま表示する方針とした（issue #521 コメント参照）。
 
 - `usePartHitSummary`（既存、Issue #504）: 部位別の被弾/命中集計
