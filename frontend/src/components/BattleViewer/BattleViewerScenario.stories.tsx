@@ -15,6 +15,7 @@ import {
     buildPlayerDestroyedScenario,
     buildSkirmishObstacles,
     buildSkirmishScenario,
+    buildStepScenario,
 } from "./__stories__/battleScenarioFixtures";
 
 interface ScenarioStoryArgs {
@@ -96,6 +97,11 @@ export const Crowd: Story = {
 /** 射撃・歩行・後退・ブースト・ホバー・格闘・被弾を並べる。environment を SPACE にすると、歩行が浮遊に変わる。 */
 export const Motions: Story = {
     args: { environment: "GROUND", buildScenario: buildMotionScenario },
+};
+
+/** 回避ステップ・踏み込み・バックステップを並べる。動く向きと反対側に噴射が出る。 */
+export const Steps: Story = {
+    args: { environment: "GROUND", buildScenario: buildStepScenario },
 };
 
 /** ENゲージの追従・20%未満での赤色表示・EN不足イベントでの2回点滅（Issue #534） */

@@ -286,6 +286,43 @@ export function boostEndLog(timestamp: number, actor: MobileSuit, pos: Vector3, 
     };
 }
 
+/** ステップの種類。値は backend/app/engine/step_move.py の STEP_* に合わせる。 */
+export type StepKind = "EVADE" | "LUNGE" | "BACKSTEP";
+
+const STEP_DURATION_S = 0.3;
+
+/** ステップの開始と終了のログ。動いている間、backend は MOVE ログを出さない。 */
+export function stepLogs(params: {
+    timestamp: number;
+    actor: MobileSuit;
+    step: StepKind;
+    from: Vector3;
+    to: Vector3;
+    heading: number;
+}): BattleLog[] {
+    const { timestamp, actor, step, from, to, heading } = params;
+    const velocity = { x: (to.x - from.x) / STEP_DURATION_S, y: 0, z: (to.z - from.z) / STEP_DURATION_S };
+    const distance = Math.hypot(to.x - from.x, to.z - from.z);
+    return [
+        {
+            ...baseLog(timestamp, actor, from),
+            action_type: "STEP",
+            message: `${actor.name}がステップ`,
+            velocity_snapshot: velocity,
+            heading,
+            details: { step, open_ratio: 1, distance_m: distance, duration_sec: STEP_DURATION_S },
+        },
+        {
+            ...baseLog(timestamp + STEP_DURATION_S, actor, to),
+            action_type: "STEP_END",
+            message: `${actor.name}がステップを終えた`,
+            velocity_snapshot: { x: 0, y: 0, z: 0 },
+            heading,
+            details: { step, moved_m: distance, interrupted: false },
+        },
+    ];
+}
+
 export function enShortageWaitLog(timestamp: number, actor: MobileSuit, pos: Vector3, weapon: Weapon): BattleLog {
     return {
         ...baseLog(timestamp, actor, pos),

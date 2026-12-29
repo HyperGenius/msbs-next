@@ -5,8 +5,8 @@ import type { PartName } from "@/types/battle";
 import { getPartPivot } from "./joints";
 import type { MobileSuitModel, Vec3 } from "./types";
 
-/** 移動のしかた。float は宇宙と水中、hover は地面の近くを滑る動き。 */
-export type Gait = "idle" | "walk" | "float" | "hover" | "boost";
+/** 移動のしかた。float は宇宙と水中、hover は地面の近くを滑る動き、step は横や後ろへの短い跳躍。 */
+export type Gait = "idle" | "walk" | "float" | "hover" | "boost" | "step";
 
 export type AttackArm = "RIGHT_ARM" | "LEFT_ARM";
 
@@ -36,6 +36,8 @@ export interface Pose {
     rotations: Record<PartName, Vec3>;
     /** 機体を持ち上げる高さ。機体の高さに対する比率。 */
     lift: number;
+    /** 噴射で押す向き（度）。0 は前、90 は右。噴射を出さないときは undefined。 */
+    thrustDeg?: number;
 }
 
 /** 部位の回転の順番。左右のひねりを、傾きより外側で掛ける。 */
@@ -88,6 +90,18 @@ function applyBoost(pose: Pose, { forward, side }: MotionState) {
     rotations.RIGHT_ARM = [0, 0, 30 * forward];
     rotations.LEFT_ARM = [0, 0, -18 * forward];
     pose.lift = 0.05;
+    pose.thrustDeg = 0;
+}
+
+function applyStep(pose: Pose, { forward, side }: MotionState) {
+    const { rotations } = pose;
+    // 動く側へ上体を倒し、膝をためた脚を反対側へ流す
+    rotations.TORSO = [30 * side, 0, -24 * forward];
+    rotations.RIGHT_LEG = [38 * side - 10, 0, 16 - 44 * forward];
+    rotations.LEFT_LEG = [38 * side + 10, 0, -16 - 30 * forward];
+    rotations.LEFT_ARM = [24 * side - 14, 0, 12];
+    pose.lift = 0.04;
+    pose.thrustDeg = THREE.MathUtils.radToDeg(Math.atan2(side, forward));
 }
 
 function applyShoot({ rotations }: Pose, { elapsed, arm }: PoseAction, gait: Gait, isReduced: boolean) {
@@ -152,6 +166,7 @@ export function computePose(state: MotionState, isReduced = false): Pose {
     if (state.gait === "float") applyGlide(pose, state, 1);
     if (state.gait === "hover") applyGlide(pose, state, 0.55);
     if (state.gait === "boost") applyBoost(pose, state);
+    if (state.gait === "step") applyStep(pose, state);
 
     // 頭は胴に付いて動く。移動と構えでは、顔を正面に残す
     const travelPitch = pose.rotations.TORSO[2];

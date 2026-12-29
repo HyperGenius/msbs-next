@@ -22,7 +22,7 @@ export const MobileSuitModelMesh = memo(function MobileSuitModelMesh({
     emissiveIntensity = 0.3,
     materialRef,
     meshRef,
-    isBoosting = false,
+    thrustDeg,
     isReducedMotion = false,
 }: {
     model: MobileSuitModel;
@@ -34,7 +34,8 @@ export const MobileSuitModelMesh = memo(function MobileSuitModelMesh({
     materialRef?: Ref<THREE.MeshStandardMaterial>;
     /** 機体の mesh。姿勢を変えるのに使う */
     meshRef?: Ref<THREE.SkinnedMesh>;
-    isBoosting?: boolean;
+    /** 噴射で押す向き（度）。省くと噴射を出さない */
+    thrustDeg?: number;
     isReducedMotion?: boolean;
 }) {
     const skeleton = useMemo(() => createModelSkeleton(model), [model]);
@@ -44,7 +45,9 @@ export const MobileSuitModelMesh = memo(function MobileSuitModelMesh({
         <skinnedMesh ref={meshRef} geometry={getModelGeometry(model, gear)} skeleton={skeleton}>
             {getRootBones(skeleton).map((bone) => (
                 <primitive key={bone.uuid} object={bone}>
-                    {isBoosting && bone.name === "TORSO" && <BoostFlame isReduced={isReducedMotion} />}
+                    {thrustDeg !== undefined && bone.name === "TORSO" && (
+                        <BoostFlame thrustDeg={thrustDeg} isReduced={isReducedMotion} />
+                    )}
                 </primitive>
             ))}
             <meshStandardMaterial

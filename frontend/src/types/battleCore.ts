@@ -6,7 +6,7 @@ import { ObjectiveDetail } from "./mission";
 export interface BattleLog {
     timestamp: number;
     actor_id: string;
-    action_type: "MOVE" | "ATTACK" | "DAMAGE" | "DESTROYED" | "MISS" | "DETECTION" | "TARGET_SELECTION" | "WAIT" | "MELEE_COMBO" | "BOOST_START" | "BOOST_END" | "DISENGAGE" | "MELEE_CLASH" | "RETREAT_COMPLETE" | "SUPPRESSED" | "SUPPRESSION_END";
+    action_type: "MOVE" | "ATTACK" | "DAMAGE" | "DESTROYED" | "MISS" | "DETECTION" | "TARGET_SELECTION" | "WAIT" | "MELEE_COMBO" | "BOOST_START" | "BOOST_END" | "DISENGAGE" | "MELEE_CLASH" | "RETREAT_COMPLETE" | "SUPPRESSED" | "SUPPRESSION_END" | "STEP" | "STEP_END" | "STEP_BLOCKED";
     target_id?: string;
     damage?: number;
     /** 配信用ログの MOVE・WAIT・TARGET_SELECTION の行には無い。表示するときは `describeBattleLog()` で作る */
