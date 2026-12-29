@@ -2,26 +2,39 @@
 
 "use client";
 
-import type { Ref } from "react";
+import { memo, useEffect, useMemo, type Ref } from "react";
 import type * as THREE from "three";
-import { getModelGeometry } from "../models/buildGeometry";
+import { createModelSkeleton, getModelGeometry } from "../models/buildGeometry";
 import type { MobileSuitModel } from "../models/types";
 
-/** 機体モデルを 1 色で描く。大きさと向きは親の group で決める。 */
-export function MobileSuitModelMesh({
+/**
+ * 機体モデルを 1 色で描く。大きさと向きは親の group で決める。
+ *
+ * 部位の名前（`PartName`）を `name` に持つ骨を子に持つ。骨を回すと、部位が付け根で回る。
+ * 再生中は親が毎回描き直されるため、形と色が同じなら描き直さない。
+ */
+export const MobileSuitModelMesh = memo(function MobileSuitModelMesh({
     model,
     color,
     emissiveIntensity = 0.3,
-    ref,
+    materialRef,
 }: {
     model: MobileSuitModel;
     color: string;
     emissiveIntensity?: number;
-    ref?: Ref<THREE.Mesh>;
+    /** 機体の材質。発光を変えるのに使う */
+    materialRef?: Ref<THREE.MeshStandardMaterial>;
 }) {
+    const skeleton = useMemo(() => createModelSkeleton(model), [model]);
+    useEffect(() => () => skeleton.dispose(), [skeleton]);
+
     return (
-        <mesh ref={ref} geometry={getModelGeometry(model)}>
+        <skinnedMesh geometry={getModelGeometry(model)} skeleton={skeleton}>
+            {skeleton.bones.map((bone) => (
+                <primitive key={bone.uuid} object={bone} />
+            ))}
             <meshStandardMaterial
+                ref={materialRef}
                 color={color}
                 vertexColors
                 roughness={0.5}
@@ -29,6 +42,6 @@ export function MobileSuitModelMesh({
                 emissive={color}
                 emissiveIntensity={emissiveIntensity}
             />
-        </mesh>
+        </skinnedMesh>
     );
-}
+});

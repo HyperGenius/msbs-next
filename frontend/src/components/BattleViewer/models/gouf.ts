@@ -14,8 +14,7 @@ function spikedShoulder(part: "RIGHT_ARM" | "LEFT_ARM", side: 1 | -1): ModelPart
     ];
 }
 
-/** グフ。両肩の反り上がるスパイク、前へ構えた長剣、丸い盾で見分ける。 */
-export const GOUF_MODEL: MobileSuitModel = [
+const GOUF_PARTS: readonly ModelPart[] = [
     // 頭と角
     ...zakuHead(0.94),
     { part: "HEAD", shape: "cylinder", size: [0.035, 0.12, 0.035], pos: [0.02, 0.94, 0], taper: 0.1 },
@@ -41,3 +40,6 @@ export const GOUF_MODEL: MobileSuitModel = [
     ...zakuLeg("RIGHT_LEG", 1),
     ...zakuLeg("LEFT_LEG", -1),
 ];
+
+/** グフ。両肩の反り上がるスパイク、前へ構えた長剣、丸い盾で見分ける。 */
+export const GOUF_MODEL: MobileSuitModel = { parts: GOUF_PARTS, joints: { neck: [0, 0.75, 0], shoulder: [0, 0.74, 0.23] } };

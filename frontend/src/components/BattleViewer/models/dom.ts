@@ -20,8 +20,7 @@ function upperArm(part: "RIGHT_ARM" | "LEFT_ARM", side: 1 | -1): ModelPart[] {
     ];
 }
 
-/** ドム。裾の広い脚、太い胴、肩に担いだ大砲で見分ける。 */
-export const DOM_MODEL: MobileSuitModel = [
+const DOM_PARTS: readonly ModelPart[] = [
     // 頭
     { part: "HEAD", shape: "cylinder", size: [0.2, 0.15, 0.2], pos: [0, 0.865, 0], taper: 0.8 },
     { part: "HEAD", shape: "cylinder", size: [0.16, 0.06, 0.16], pos: [0, 0.97, 0], taper: 0.5 },
@@ -51,3 +50,6 @@ export const DOM_MODEL: MobileSuitModel = [
     ...leg("RIGHT_LEG", 1),
     ...leg("LEFT_LEG", -1),
 ];
+
+/** ドム。裾の広い脚、太い胴、肩に担いだ大砲で見分ける。 */
+export const DOM_MODEL: MobileSuitModel = { parts: DOM_PARTS, joints: { neck: [0, 0.79, 0], shoulder: [0, 0.74, 0.25], hip: [0, 0.44, 0.13] } };

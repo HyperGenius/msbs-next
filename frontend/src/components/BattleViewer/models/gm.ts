@@ -21,8 +21,7 @@ function upperArm(part: "RIGHT_ARM" | "LEFT_ARM", side: 1 | -1): ModelPart[] {
     ];
 }
 
-/** GM。四角い頭と肩、横長のバイザー、縦長の盾で見分ける。 */
-export const GM_MODEL: MobileSuitModel = [
+const GM_PARTS: readonly ModelPart[] = [
     // 頭
     { part: "HEAD", shape: "box", size: [0.16, 0.15, 0.15], pos: [0, 0.89, 0], taper: 0.88 },
     { part: "HEAD", shape: "box", size: [0.03, 0.05, 0.125], pos: [0.068, 0.9, 0], tone: VISOR_TONE },
@@ -55,3 +54,6 @@ export const GM_MODEL: MobileSuitModel = [
     ...leg("RIGHT_LEG", 1),
     ...leg("LEFT_LEG", -1),
 ];
+
+/** GM。四角い頭と肩、横長のバイザー、縦長の盾で見分ける。 */
+export const GM_MODEL: MobileSuitModel = { parts: GM_PARTS };

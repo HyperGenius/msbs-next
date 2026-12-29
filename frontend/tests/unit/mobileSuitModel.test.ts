@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { buildPartGeometry, getModelGeometry } from "@/components/BattleViewer/models/buildGeometry";
+import {
+    buildPartGeometry,
+    createModelSkeleton,
+    getModelGeometry,
+    getPartPivot,
+} from "@/components/BattleViewer/models/buildGeometry";
 import { DEFAULT_MODEL } from "@/components/BattleViewer/models/default";
 import { DOM_MODEL } from "@/components/BattleViewer/models/dom";
 import { GELGOOG_MODEL } from "@/components/BattleViewer/models/gelgoog";
@@ -19,7 +24,7 @@ const SPHERE_TRIANGLES = 1984;
 /** 指定した部位（省略時は全体）を囲む箱を返す。 */
 function boundsOf(model: MobileSuitModel, partName?: (typeof PART_NAMES)[number]): THREE.Box3 {
     const box = new THREE.Box3();
-    model
+    model.parts
         .filter((part) => !partName || part.part === partName)
         .forEach((part) => {
             const geometry = buildPartGeometry(part);
@@ -27,6 +32,16 @@ function boundsOf(model: MobileSuitModel, partName?: (typeof PART_NAMES)[number]
             box.union(geometry.boundingBox!);
         });
     return box;
+}
+
+/** 骨格を付けた機体を返す。 */
+function skinnedMeshOf(model: MobileSuitModel): THREE.SkinnedMesh {
+    const mesh = new THREE.SkinnedMesh(getModelGeometry(model));
+    const skeleton = createModelSkeleton(model);
+    mesh.add(...skeleton.bones);
+    mesh.bind(skeleton, new THREE.Matrix4());
+    mesh.updateMatrixWorld(true);
+    return mesh;
 }
 
 describe.each([
@@ -45,7 +60,7 @@ describe.each([
     });
 
     it("6 部位がすべてある", () => {
-        expect(new Set(model.map((part) => part.part))).toEqual(new Set(PART_NAMES));
+        expect(new Set(model.parts.map((part) => part.part))).toEqual(new Set(PART_NAMES));
     });
 
     it("右の部位は +Z 側、左の部位は -Z 側にある", () => {
@@ -61,6 +76,62 @@ describe.each([
 
     it("同じ機体には同じジオメトリを返す", () => {
         expect(getModelGeometry(model)).toBe(getModelGeometry(model));
+    });
+
+    it("骨を動かさなければ、元の形のままになる", () => {
+        const mesh = skinnedMeshOf(model);
+        const positions = mesh.geometry.getAttribute("position");
+        for (let i = 0; i < positions.count; i++) {
+            const original = new THREE.Vector3().fromBufferAttribute(positions, i);
+            expect(mesh.getVertexPosition(i, new THREE.Vector3()).distanceTo(original)).toBeLessThan(1e-6);
+        }
+    });
+
+    it("付け根が、部位の中かすぐそばにある", () => {
+        PART_NAMES.forEach((part) => {
+            const pivot = new THREE.Vector3(...getPartPivot(model, part));
+            expect(boundsOf(model, part).distanceToPoint(pivot), part).toBeLessThan(0.02);
+        });
+    });
+});
+
+describe("createModelSkeleton", () => {
+    it("骨を回すと、その部位だけが付け根を中心に回る", () => {
+        const mesh = skinnedMeshOf(GM_MODEL);
+        const arm = mesh.getObjectByName("RIGHT_ARM")!;
+        const pivot = new THREE.Vector3(...getPartPivot(GM_MODEL, "RIGHT_ARM"));
+        arm.rotation.z = Math.PI / 2;
+        mesh.updateMatrixWorld(true);
+
+        const positions = mesh.geometry.getAttribute("position");
+        const skinIndex = mesh.geometry.getAttribute("skinIndex");
+        for (let i = 0; i < positions.count; i++) {
+            const original = new THREE.Vector3().fromBufferAttribute(positions, i);
+            const isArm = skinIndex.getX(i) === PART_NAMES.indexOf("RIGHT_ARM");
+            const expected = isArm
+                ? original.clone().sub(pivot).applyAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2).add(pivot)
+                : original;
+            expect(mesh.getVertexPosition(i, new THREE.Vector3()).distanceTo(expected)).toBeLessThan(1e-6);
+        }
+    });
+
+    it("姿勢を分けられるよう、呼ぶたびに別の骨を作る", () => {
+        expect(createModelSkeleton(GM_MODEL).bones[0]).not.toBe(createModelSkeleton(GM_MODEL).bones[0]);
+    });
+
+    it("パーツの無い部位があっても作れる", () => {
+        const parts = GM_MODEL.parts.filter(({ part }) => part !== "LEFT_ARM");
+        const mesh = skinnedMeshOf({ parts });
+        expect(mesh.geometry.getAttribute("position").count).toBeLessThan(getModelGeometry(GM_MODEL).getAttribute("position").count);
+        expect(mesh.getObjectByName("LEFT_ARM")).toBeDefined();
+    });
+});
+
+describe("getPartPivot", () => {
+    it("左の付け根は、右を左右反転した位置になる", () => {
+        const model: MobileSuitModel = { parts: [], joints: { shoulder: [0.1, 0.7, 0.3] } };
+        expect(getPartPivot(model, "RIGHT_ARM")).toEqual([0.1, 0.7, 0.3]);
+        expect(getPartPivot(model, "LEFT_ARM")).toEqual([0.1, 0.7, -0.3]);
     });
 });
 

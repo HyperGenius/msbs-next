@@ -1,11 +1,10 @@
 /* frontend/src/components/BattleViewer/models/zaku_ii.ts */
 
 import { JOINT_TONE, WEAPON_TONE } from "./tones";
-import type { MobileSuitModel } from "./types";
+import type { MobileSuitModel, ModelPart } from "./types";
 import { zakuHead, zakuLeg } from "./zakuFrame";
 
-/** ザクII。右肩の板状の盾、左肩のスパイク、円盤形の弾倉が付いた銃で見分ける。 */
-export const ZAKU_II_MODEL: MobileSuitModel = [
+const ZAKU_II_PARTS: readonly ModelPart[] = [
     ...zakuHead(1),
 
     // 胴
@@ -35,3 +34,6 @@ export const ZAKU_II_MODEL: MobileSuitModel = [
     ...zakuLeg("RIGHT_LEG", 1),
     ...zakuLeg("LEFT_LEG", -1),
 ];
+
+/** ザクII。右肩の板状の盾、左肩のスパイク、円盤形の弾倉が付いた銃で見分ける。 */
+export const ZAKU_II_MODEL: MobileSuitModel = { parts: ZAKU_II_PARTS };

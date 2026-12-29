@@ -1277,6 +1277,7 @@ BattleDetailModal
 1. `models/<機体マスターの ID>.ts` にパーツを並べ、`models/index.ts` に登録する
 2. `mobileSuitModel.test.ts` と `MobileSuitModel.stories.tsx` の一覧に足す
 3. Storybook の `Comparison` で、28px と 44px でも他の機体と見分けられるか確かめる
+4. Storybook の `Joints` で手足を振り、付け根がずれていれば `joints` を直す
 
 座標は足元が原点、正面が +X、右手側が +Z、全高 1。機体マスターの正本は DB なので、CI では登録漏れを検出できない。
 登録の無い ID は、開発中だけブラウザのコンソールに警告を出す。
@@ -1290,7 +1291,27 @@ BattleDetailModal
 | 向き | `heading` に合わせて回す。`heading` の記録が無い古いログでは移動方向を使う |
 | 色 | 機体全体を HP の色にする。余裕があるときは `#4caf50`。関節やバイザーは同じ色を暗くする |
 | 照明 | 離れた機体にも陰影が付くよう、平行光源を 1 つ足す（FOREST は元からある） |
-| 描画 | パーツを 1 つのジオメトリに結合し、1 機を 1 回で描く。同じ機種では形を共有する |
+| 描画 | パーツを 1 つのジオメトリに結合し、1 機を 1 回で描く。同じ機種では形を共有し、骨格は 1 機に 1 つ作る |
+
+### 部位を動かす仕組み（Issue #767）
+
+頭・胴・両腕・両脚の 6 部位に骨を 1 本ずつ割り当て、骨を回すと部位が付け根で回る（スキニング）。
+部位ごとに mesh を分けると描画回数が増えて遅くなるため、形は 1 つに結合したままにしている。
+
+- 骨の名前は `PartName`。`MobileSuitModelMesh` の子から `getObjectByName("RIGHT_ARM")` のように取り出せる
+- 付け根の位置は、機体の `joints`（首・肩・股）で決める。省略すると既定の位置になる。肩と股は右側の値を書き、左側は左右反転して使う
+- 骨どうしに親子関係はない。胴を回しても、頭と腕は付いてこない
+- 武器・盾・肩のトゲは腕、腰まわりは胴に含める
+
+50 機の再生の速さ（本番ビルドの Storybook、M1 Mac の Chromium、フレーム上限なし、各 4 回）:
+
+| 方式 | PC 幅 | スマートフォン幅・CPU を 1/4 に制限 |
+|---|---|---|
+| 分ける前 | 760〜767 fps | 665〜741 fps |
+| 部位ごとの mesh（不採用） | 597〜630 fps | 271〜281 fps |
+| スキニング（採用） | 562〜589 fps | 401〜417 fps |
+
+速さを比べるときは、`npx storybook build` の本番ビルドを使う。開発サーバーでは React の開発用の処理が大半を占め、差を正しく測れない。
 
 装備中の武器の反映は Issue #764、姿勢と動きは Issue #765 で扱う。
 
@@ -1316,7 +1337,7 @@ npm run storybook   # http://localhost:6006 → BattleViewer/Effects, BattleView
 | `BattleViewer/Effects/MeleeClash` | 鍔迫り合いの演出 1 件（Issue #600）。相手は別の格闘武器を持ち、両機の武器名が出ることを確認できる |
 | `BattleViewer/Scenario/MeleeClash` | 正面からの斬り合いで鍔迫り合いになり、押し離された後に射撃へ切り替えて撃破する約 6 秒のバトル（Issue #600）。押し離しは backend と同じく 0.8 秒で減速しながら離れる |
 | `BattleViewer/Scenario/Crowd` | 50 機が動き続けるバトル。見分けやすさと描画の速さを確かめる（Issue #761） |
-| `BattleViewer/MobileSuitModel/*` | 機体の 3D モデル（Issue #761）。`Turntable` は回して見る、`FourViews` は 4 方向を並べる、`BattleSizes` は戦闘中の大きさ（15〜72px）で 8 方向を並べる、`Comparison` は全機種を 44px と 28px で並べる |
+| `BattleViewer/MobileSuitModel/*` | 機体の 3D モデル（Issue #761）。`Turntable` は回して見る、`FourViews` は 4 方向を並べる、`Joints` は手足を付け根から振る（Issue #767）、`BattleSizes` は戦闘中の大きさ（15〜72px）で 8 方向を並べる、`Comparison` は全機種を 44px と 28px で並べる |
 
 ### ファイル
 
@@ -1332,7 +1353,7 @@ npm run storybook   # http://localhost:6006 → BattleViewer/Effects, BattleView
 | `frontend/src/components/BattleViewer/models/types.ts` | 機体モデルの型と、座標の決まり（足元が原点、正面が +X、右手側が +Z、全高 1） |
 | `frontend/src/components/BattleViewer/models/{gm,zaku_ii,gundam,gouf,dom,gelgoog,default}.ts` | 機体ごとのパーツ。ファイル名は機体マスターの ID |
 | `frontend/src/components/BattleViewer/models/zakuFrame.ts` | ザク系で共通の頭と脚 |
-| `frontend/src/components/BattleViewer/models/buildGeometry.ts` | パーツを 1 つのジオメトリに結合する |
+| `frontend/src/components/BattleViewer/models/buildGeometry.ts` | パーツを 1 つのジオメトリに結合し、部位の骨格を作る |
 | `frontend/src/components/BattleViewer/scene/MobileSuitModelMesh.tsx` | 機体モデルを 1 色で描く |
 
 ### 設計上の注意
