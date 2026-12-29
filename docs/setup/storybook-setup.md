@@ -347,6 +347,20 @@ cd frontend
 npx vitest run --project storybook src/components/BattleViewer
 ```
 
+### 3D の描画の速さを測る
+
+機体や演出の描き方を変えたら、50 機の `BattleViewer/Scenario/Crowd` で、変更前と変更後を比べます。
+
+1. 変更前と変更後のそれぞれで本番ビルドを作る: `npx storybook build -o <出力先> --quiet`
+2. それぞれを別のポートで配信する: `python3 -m http.server <ポート> --bind 127.0.0.1 -d <出力先>`
+3. Playwright の Chromium で `iframe.html?viewMode=story&id=battleviewer-scenario--crowd` を開き、「再生」を押して、`requestAnimationFrame` の間隔を数秒測る
+4. 変更前と変更後を交互に 4 回ほど繰り返す。PC 幅と、スマートフォン幅で CPU を 1/4 に制限した条件（CDP の `Emulation.setCPUThrottlingRate`）で測る
+
+- **開発サーバーで測らない。** React の開発用の処理（`jsxDEV`）が大半を占め、React Compiler も効かないため、差を正しく測れません。
+- **フレーム上限を外す。** 外さないと、どちらも画面の更新頻度で頭打ちになります。Mac での起動オプションは `--use-angle=metal --enable-gpu --ignore-gpu-blocklist --disable-frame-rate-limit --disable-gpu-vsync` です。
+- **他の重い処理と同時に測らない。** ビルドやテストを並行させると、値がぶれます。
+- `Crowd` には攻撃が無いため、射線や着弾の速さは測れません。
+
 ---
 
 ## 8. まとめ
