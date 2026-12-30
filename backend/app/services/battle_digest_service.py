@@ -39,6 +39,7 @@ def compute_battle_digest_fields(
     steps_used: int,
     max_steps: int,
     enemy_count: int,
+    terrain_grade: str,
 ) -> dict:
     """BattleResultに設定するダイジェスト関連フィールドをまとめて計算する.
 
@@ -54,13 +55,14 @@ def compute_battle_digest_fields(
         steps_used: シミュレーションが消費したステップ数
         max_steps: シミュレーションの最大ステップ数
         enemy_count: `enemies_info` の件数（索敵の総数）
+        terrain_grade: 戦った環境での自機の地形適性ランク
 
     Returns:
         `BattleResult(...)` にそのまま **展開できる dict
         （player_survived, min_hp_percent, damage_severity,
         damage_taken_count, max_hit_damage, dodge_count,
         attacks_received_count, pilot_ms_name, digest_tag, digest_text,
-        part_hit_summary, weapon_accuracy_summary, detection_summary）
+        part_hit_summary, weapon_accuracy_summary, detection_summary, build_diagnosis_stats）
     """
     stats = compute_digest_stats(
         player=player,
@@ -84,5 +86,5 @@ def compute_battle_digest_fields(
         "pilot_ms_name": stats.pilot_ms_name,
         "digest_tag": digest_tag,
         "digest_text": digest_text,
-        **compute_result_summary_fields(player, logs, enemy_count),
+        **compute_result_summary_fields(player, logs, enemy_count, terrain_grade),
     }

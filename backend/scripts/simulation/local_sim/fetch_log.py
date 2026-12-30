@@ -137,6 +137,7 @@ def build_battle_record(
         part_hit_summary=result.part_hit_summary,
         weapon_accuracy_summary=result.weapon_accuracy_summary,
         detection_summary=result.detection_summary,
+        build_diagnosis_stats=result.build_diagnosis_stats,
         mission_id=result.mission_id,
         mission_name=mission_name,
         objective_status=result.objective_status,  # type: ignore[arg-type]

@@ -242,14 +242,14 @@ def test_terrain_grade_falls_back_to_profile_default() -> None:
     sim, player, _ = _make_sim(
         environment_profile=profile, player_terrain={"SPACE": "S"}
     )
-    assert sim._get_terrain_grade(player) == "C"
+    assert sim.get_terrain_grade(player) == "C"
     assert sim._get_terrain_modifier(player) == TERRAIN_ADAPTABILITY_MODIFIERS["C"]
 
 
 def test_terrain_grade_falls_back_to_a_without_profile() -> None:
     """プロファイルが無ければ、キーが無いときのランクは A."""
     sim, player, _ = _make_sim(player_terrain={})
-    assert sim._get_terrain_grade(player) == "A"
+    assert sim.get_terrain_grade(player) == "A"
 
 
 @pytest.mark.parametrize(

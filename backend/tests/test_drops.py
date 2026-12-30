@@ -537,6 +537,8 @@ def test_simulate_saves_result_summaries(solo_client, session: Session) -> None:
     detail = solo_client.get(f"/api/battles/{result.id}").json()
     assert detail["weapon_accuracy_summary"] == result.weapon_accuracy_summary
     assert detail["detection_summary"] == result.detection_summary
+    assert result.build_diagnosis_stats is not None
+    assert detail["build_diagnosis_stats"] == result.build_diagnosis_stats
 
 
 def test_simulate_without_table_records_empty_loot(
@@ -596,6 +598,7 @@ def _save_batch(
     for unit in units:
         unit.team_id = str(unit.id)
     simulator = MagicMock()
+    simulator.get_terrain_grade.return_value = "A"
     simulator.units = units
     simulator.logs = []
 

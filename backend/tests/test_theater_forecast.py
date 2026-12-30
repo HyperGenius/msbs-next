@@ -223,6 +223,7 @@ def _battle_result_of(
     session.commit()
 
     simulator = MagicMock()
+    simulator.get_terrain_grade.return_value = "A"
     simulator.units = [snapshot_to_mobile_suit(dict(snapshot))]
     simulator.logs = []
     simulator.obstacles = []

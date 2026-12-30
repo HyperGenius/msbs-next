@@ -86,6 +86,7 @@ def test_omits_null_and_analysis_fields() -> None:
         target_max_hp=800,
         fuzzy_scores={"attack": 0.8},
         minovsky_hit_multiplier=0.9,
+        diagnosis={"hit_chance": 40.0},
         strategy_mode="AGGRESSIVE",
         team_id="team-a",
         attack_sector="FRONT",
