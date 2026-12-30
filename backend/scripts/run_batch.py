@@ -314,6 +314,7 @@ def _save_battle_results(
             steps_used=steps_used,
             max_steps=_MAX_SIMULATION_STEPS,
             enemy_count=len(unit_fields["enemies_info"]),
+            terrain_grade=simulator.get_terrain_grade(live_entry_unit),
         )
 
         battle_result = BattleResult(

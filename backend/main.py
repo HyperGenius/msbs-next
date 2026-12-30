@@ -419,6 +419,7 @@ async def simulate_battle(
         steps_used=steps_used,
         max_steps=max_steps,
         enemy_count=len(enemies),
+        terrain_grade=sim.get_terrain_grade(player),
     )
 
     # player_info/enemies_info/ms_snapshot にはバトル後の最終位置ではなくスポーン位置を

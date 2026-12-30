@@ -1080,6 +1080,9 @@ class BattleLog(SQLModel):
     minovsky_hit_multiplier: float | None = (
         None  # ミノフスキー濃度による命中率の倍率（デバッグ用）
     )
+    # 出撃ビルドの診断の集計に使う値（app/engine/build_diagnosis.py）。
+    # プレイヤーに配信するログには入れない。
+    diagnosis: dict | None = None
     strategy_mode: str | None = None  # 行動決定時の戦略モード
     team_id: str | None = None  # チームレベルイベント用チームID (Phase 4-2)
     details: dict | None = None  # 追加詳細情報（STRATEGY_CHANGED 等）(Phase 4-2)
@@ -1501,6 +1504,11 @@ class BattleResult(SQLModel, table=True):
         sa_column=Column(JSON, nullable=True),
         description="自機が索敵に成功した敵機の数（captured）と敵機の総数（total）",
     )
+    build_diagnosis_stats: dict | None = Field(
+        default=None,
+        sa_column=Column(JSON, nullable=True),
+        description="出撃ビルドの診断に使う集計（compute_build_diagnosis_stats()）",
+    )
 
     loot: list[dict] | None = Field(
         default=None,
@@ -1573,6 +1581,7 @@ class BattleResultSummary(SQLModel):
     part_hit_summary: dict | None = None
     weapon_accuracy_summary: list[dict] | None = None
     detection_summary: dict | None = None
+    build_diagnosis_stats: dict | None = None
     loot: list[LootItemDetail] | None = None
     objective_status: str | None = None
     objective_progress: int | None = None

@@ -48,7 +48,9 @@ def test_matches_frontend_on_shared_logs():
     )
     logs = [BattleLog.model_validate(log) for log in data["logs"]]
 
-    fields = compute_result_summary_fields(player, logs, len(data["enemies_info"]))
+    fields = compute_result_summary_fields(player, logs, len(data["enemies_info"]), "A")
+    # 診断用の集計はバックエンドだけが行う。
+    fields.pop("build_diagnosis_stats")
 
     assert fields == data["expected"]
 

@@ -97,6 +97,40 @@ export interface DetectionSummary {
     total: number;
 }
 
+export type DamageType = "BEAM" | "PHYSICAL" | "MELEE";
+export type BlockedReason = "EN_SHORTAGE" | "OUT_OF_AMMO" | "COOLDOWN" | "WEAPON_SWITCH" | "LOS_BLOCKED";
+
+/** 出撃ビルドの診断に使う集計。1回も攻撃していない項目の平均は null */
+export interface BuildDiagnosisStats {
+    /** 装備順 */
+    weapons: {
+        weapon_id: string;
+        weapon_name: string;
+        damage_type: DamageType;
+        optimal_range: number;
+        attempts: number;
+        hits: number;
+        /** 計算上の命中率 (%) の平均 */
+        avg_hit_chance: number | null;
+        /** 最適距離との差 (m) の平均。正なら遠く、負なら近い */
+        avg_distance_gap: number | null;
+        avg_abs_distance_gap: number | null;
+    }[];
+    /** 撃てなかった理由ごとの、続いた区間の数とステップ数 */
+    blocked_attacks: Record<BlockedReason, { count: number; steps: number }>;
+    /** 耐性を引いた後のダメージ */
+    damage_taken: Record<DamageType, PartHitStat>;
+    /** 自機の耐性 (0〜1) */
+    resistances: Record<"BEAM" | "PHYSICAL", number>;
+    environment: {
+        terrain_grade: string;
+        ranged_attempts: number;
+        /** 射撃の命中率に掛かった倍率の平均 (0〜1) */
+        avg_minovsky_multiplier: number | null;
+        avg_environment_multiplier: number | null;
+    };
+}
+
 /** バトルで得た戦利品。kind が BLUEPRINT なら設計図 */
 export interface BlueprintLootItem {
     kind: "BLUEPRINT";
@@ -206,6 +240,8 @@ export interface BattleResult {
     weapon_accuracy_summary?: WeaponAccuracyRecord[] | null;
     /** 索敵の集計。保存を始める前の結果は null */
     detection_summary?: DetectionSummary | null;
+    /** 出撃ビルドの診断に使う集計。保存を始める前の結果は null */
+    build_diagnosis_stats?: BuildDiagnosisStats | null;
     /** 戦利品の一覧。ドロップなしは空配列、導入前のバトルは null */
     loot?: LootItem[] | null;
     /** 作戦の結果。定期バトルの結果に入る。ソロミッションと導入前のバトルは null */

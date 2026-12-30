@@ -83,6 +83,7 @@ def _make_entry(
 
 def _make_simulator_mock(units, logs=None):
     sim = MagicMock()
+    sim.get_terrain_grade.return_value = "A"
     sim.units = units
     sim.logs = logs or []
 
@@ -422,6 +423,7 @@ def test_save_battle_results_sets_digest_fields(in_memory_session):
     assert result.part_hit_summary == {"taken": {}, "dealt": {}}
     assert result.weapon_accuracy_summary is not None
     assert result.detection_summary == {"captured": 0, "total": 0}
+    assert result.build_diagnosis_stats is not None
 
 
 def test_save_battle_results_kills_are_per_unit_not_team_wide(in_memory_session):

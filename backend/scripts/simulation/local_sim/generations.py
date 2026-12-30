@@ -160,6 +160,7 @@ class BattleRecord(BaseModel):
     part_hit_summary: dict[str, Any] | None = None
     weapon_accuracy_summary: list[dict[str, Any]] | None = None
     detection_summary: dict[str, Any] | None = None
+    build_diagnosis_stats: dict[str, Any] | None = None
     # 作戦の結果。作戦の無い戦闘と、項目を足す前に保存した世代では null。
     mission_id: int | None = None
     mission_name: str | None = None

@@ -133,3 +133,32 @@ HPは回復要素がない（`simulation.py`/`combat.py` に repair 処理なし
 | `backend/tests/unit/test_battle_digest.py` | タグ判定・テンプレート生成の単体テスト |
 | `frontend/src/types/battleCore.ts` | `BattleResult` 型への追加フィールド |
 | `frontend/src/components/history/BattleList.tsx` | 一覧表示 |
+
+---
+
+## 出撃ビルドの診断に使う集計（Issue #797）
+
+次の一手を示すための値を、戦闘終了時に `BattleResult.build_diagnosis_stats`（nullable の JSON 列）へ保存する。
+保存するのは数値と種別だけで、文言は持たない。所見の選び方は #798、画面は #799 で作る。
+
+集計は `backend/app/engine/build_diagnosis.py` の `compute_build_diagnosis_stats()` が行う。
+`compute_result_summary_fields()` から呼ぶため、ソロミッション・バッチ・ローカルシミュレータで同じ項目が入る。
+
+| キー | 内容 |
+|---|---|
+| `weapons` | 装備武器ごとの攻撃回数・命中数・最適距離、計算上の命中率と最適距離との差の平均。使わなかった武器も0回で入る |
+| `blocked_attacks` | 撃てなかった理由ごとの `count`（続いた区間の数）と `steps`（ステップ数。1ステップは0.1秒） |
+| `damage_taken` | ビーム・実弾・格闘ごとの被弾回数と、耐性を引いた後のダメージ |
+| `resistances` | 自機のビーム・実弾の耐性 |
+| `environment` | 自機の地形適性ランク、射撃の回数、射撃の命中率に掛かったミノフスキーと環境の倍率の平均 |
+
+* 撃てなかった理由: `EN_SHORTAGE`（EN 不足）/ `OUT_OF_AMMO`（弾切れ）/ `COOLDOWN`（冷却待ち）/ `WEAPON_SWITCH`（武装切替中）/ `LOS_BLOCKED`（射線切れ）
+* 同じ理由の待機が1秒より空いたら、別の区間として数える（`BLOCKED_ATTACK_GAP_SEC`）
+* 最適距離との差は、正なら遠く、負なら近い。打ち消し合うため、差の大きさの平均（`avg_abs_distance_gap`）も持つ
+* 格闘武器は、最適距離が既定値（300m）のままのことがある。このとき差は間合いの良し悪しを表さないため、所見には使わない
+* 命中率は、ステップによる回避を含む最終値。LUK による完全回避は含まない（攻撃回数には数え、命中には数えない）
+* コンボの追撃は攻撃回数・被弾回数に数えず、ダメージだけを足す。`weapon_accuracy_summary` はコンボも1回と数えるため、格闘武器の回数が違うことがある
+* 1回も攻撃していない項目の平均は null
+
+元の値は `BattleLog.diagnosis` にある。配信用ログには入れないため、ログの再生データは増えない。解析用ログには残る。
+導入前の結果は null のままで、バックフィルしない（マイグレーション `s4a5b6c7d8e9`）。

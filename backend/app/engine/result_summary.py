@@ -8,6 +8,7 @@
 
 from collections.abc import Iterable
 
+from app.engine.build_diagnosis import compute_build_diagnosis_stats
 from app.engine.part_hit_summary import compute_part_hit_summary
 from app.models.models import BattleLog, MobileSuit
 
@@ -62,14 +63,15 @@ def compute_detection_summary(
 
 
 def compute_result_summary_fields(
-    player: MobileSuit, logs: list[BattleLog], enemy_count: int
+    player: MobileSuit, logs: list[BattleLog], enemy_count: int, terrain_grade: str
 ) -> dict:
     """`BattleResult` に保存する戦果サマリーの項目を返す.
 
     Args:
-        player: 集計する機体。ID と装備武器だけを使う。
+        player: 集計する機体。ID・装備武器・耐性だけを使う。
         logs: バトルの全ログ
         enemy_count: `enemies_info` の件数。索敵の総数として表示する。
+        terrain_grade: 戦った環境での自機の地形適性ランク
     """
     player_id = str(player.id)
     return {
@@ -78,4 +80,7 @@ def compute_result_summary_fields(
             player_id, logs, [w.name for w in player.weapons]
         ),
         "detection_summary": compute_detection_summary(player_id, logs, enemy_count),
+        "build_diagnosis_stats": compute_build_diagnosis_stats(
+            player, logs, terrain_grade
+        ),
     }
