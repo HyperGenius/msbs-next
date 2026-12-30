@@ -1,4 +1,5 @@
-import type { BattleResult } from "@/types/battle";
+import type { Page } from "playwright/test";
+import type { BattleResult, BuildFinding } from "@/types/battle";
 import {
   buildCrowdScenario,
   buildMotionScenario,
@@ -78,10 +79,41 @@ const FOREST_BATTLE: BattleResult = {
   obstacles_info: buildSkirmishObstacles(),
 };
 
+/** 伸びしろ2件と持ち味1件。 */
+const FINDINGS: BuildFinding[] = [
+  {
+    kind: "BLOCKED_ATTACK",
+    direction: "IMPROVEMENT",
+    evidence: { reason: "EN_SHORTAGE", count: 9, steps: 84, attempts: 31 },
+    suggestions: ["WEAPON", "MOBILE_SUIT"],
+  },
+  {
+    kind: "ENGAGEMENT_RANGE",
+    direction: "IMPROVEMENT",
+    evidence: {
+      weapon_id: "beam_rifle",
+      weapon_name: "ビーム・ライフル",
+      attempts: 16,
+      optimal_range: 400,
+      avg_distance_gap: 120.4,
+      avg_hit_chance: 21.3,
+      avg_optimal_hit_chance: 30.2,
+    },
+    suggestions: ["TACTICS_RANGE", "WEAPON"],
+  },
+  {
+    kind: "DAMAGE_TYPE",
+    direction: "STRENGTH",
+    evidence: { damage_type: "PHYSICAL", hits: 5, damage: 280, total_damage: 351, max_hp: 1000, resistance: 0.35, prevented_damage: 151 },
+    suggestions: [],
+  },
+];
+
 /** 戦果の全項目が入ったバトル。 */
 const SUMMARY_BATTLE: BattleResult = {
   ...BATTLE,
   attacks_received_count: 14,
+  build_findings: FINDINGS,
   detection_summary: { captured: 2, total: 2 },
   weapon_accuracy_summary: [
     { weapon_name: "ビーム・ライフル", hits: 9, attempts: 16 },
@@ -104,6 +136,16 @@ const SUMMARY_BATTLE: BattleResult = {
     },
   ],
 };
+
+/** 集計を始める前のバトル。デブリーフィングと総評が出ない。 */
+const LEGACY_BATTLE: BattleResult = { ...SUMMARY_BATTLE, build_findings: null };
+
+/** デブリーフィングを開く。タブが無い変更前の画面では、戦果を開く。 */
+async function openDebriefing(page: Page) {
+  await seekReplay(page, 2.5);
+  const tab = page.getByRole("tab", { name: "デブリーフィング" });
+  await ((await tab.count()) ? tab : page.getByRole("tab", { name: "戦果" })).click();
+}
 
 const DETAIL = {
   path: `/history?battle=${BATTLE.id}`,
@@ -135,14 +177,46 @@ defineShots({
     },
     {
       ...DETAIL,
+      id: "summary-legacy",
+      title: "戦果（所見の集計が無いバトル）",
+      api: { "/api/battles": [LEGACY_BATTLE] },
+      prepare: async (page) => {
+        await seekReplay(page, 2.5);
+        await page.getByRole("tab", { name: "戦果" }).click();
+      },
+    },
+    {
+      ...DETAIL,
+      id: "debriefing",
+      title: "デブリーフィング（所見3件）",
+      api: { "/api/battles": [SUMMARY_BATTLE] },
+      viewports: ["pc", "phone", "phoneShort"],
+      prepare: openDebriefing,
+    },
+    {
+      ...DETAIL,
+      id: "debriefing-none",
+      title: "デブリーフィング（所見なし・敗北）",
+      api: { "/api/battles": [{ ...SUMMARY_BATTLE, win_loss: "LOSE", kills: 0, build_findings: [] }] },
+      prepare: openDebriefing,
+    },
+    {
+      ...DETAIL,
       id: "summary-return",
-      title: "再生中に戦果を開いて戻る",
+      title: "再生中に他のタブを開いて戻る",
       api: { "/api/battles": [SUMMARY_BATTLE] },
       prepare: async (page) => {
         await seekReplay(page, 2.5);
         await page.getByRole("button", { name: "再生", exact: true }).click();
         await page.getByRole("tab", { name: "戦果" }).click();
         await page.getByRole("tab", { name: "リプレイ" }).click();
+        // デブリーフィングを足す前の画面には、タブが無い
+        const debriefing = page.getByRole("tab", { name: "デブリーフィング" });
+        if (await debriefing.count()) {
+          await page.getByRole("button", { name: "再生", exact: true }).click();
+          await debriefing.click();
+          await page.getByRole("tab", { name: "リプレイ" }).click();
+        }
         // 一時停止していれば「再生」に戻り、再生位置も変わらない
         await page.getByRole("button", { name: "再生", exact: true }).waitFor();
         await page.getByText("Time: 2.5s").waitFor();

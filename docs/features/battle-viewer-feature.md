@@ -290,6 +290,7 @@ interface UnitSnapshot {
 | `frontend/src/components/history/BattleDetailModal.tsx` | モーダル全体 |
 | `frontend/src/components/history/TurnController.tsx` | タイムライン操作コントローラー |
 | `frontend/src/components/history/BattleSummaryPanel.tsx` | 戦果サマリー（Issue #521） |
+| `frontend/src/components/history/DebriefingPanel.tsx` | デブリーフィング（Issue #799） |
 | `frontend/src/components/BattleViewer/ui/ChapterTrack.tsx` | チャプタートラック（Issue #521） |
 | `frontend/src/components/BattleViewer/index.tsx` | 3D リプレイビューア |
 | `frontend/src/components/BattleViewer/scene/BattleScene.tsx` | Three.js シーン |
@@ -878,6 +879,7 @@ function CameraInitializer({ px, py, pz, controlsRef }) {
 | `frontend/src/components/history/BattleDetailModal.tsx` | モーダル全体 |
 | `frontend/src/components/history/TurnController.tsx` | タイムライン操作コントローラー |
 | `frontend/src/components/history/BattleSummaryPanel.tsx` | 戦果サマリー（Issue #521） |
+| `frontend/src/components/history/DebriefingPanel.tsx` | デブリーフィング（Issue #799） |
 | `frontend/src/components/BattleViewer/ui/ChapterTrack.tsx` | チャプタートラック（Issue #521） |
 | `frontend/src/components/BattleViewer/index.tsx` | 3D リプレイビューア |
 | `frontend/src/components/BattleViewer/scene/BattleScene.tsx` | Three.js シーン |
@@ -1074,22 +1076,53 @@ BattleDetailModal
     │   ├── BattleViewer               # 3D リプレイビューア（HPパネル拡張、後述）
     │   ├── ChapterTrack               # チャプタートラック（3Dビューア直下に常駐）
     │   └── TurnController             # タイムライン操作
-    └── 「戦果」タブ
-        └── BattleSummaryPanel         # 戦果サマリー
-            ├── 撃墜数 / 被攻撃回数 / 索敵成功（stat card）
-            ├── 戦利品
-            ├── 命中率（useWeaponAccuracySummary）
-            └── PartHitSummaryTable（既存、Issue #504）
+    ├── 「戦果」タブ
+    │   └── BattleSummaryPanel         # 戦果サマリー
+    │       ├── 撃墜数 / EXP / CREDITS（stat card。報酬が無い /dev/sim では撃墜数だけ）
+    │       ├── 戦利品
+    │       ├── OperatorMessage        # オペレーターの総評（Issue #799）
+    │       ├── 被攻撃回数 / 索敵成功（stat card）
+    │       ├── 命中率（useWeaponAccuracySummary）
+    │       └── PartHitSummaryTable（既存、Issue #504）
+    └── 「デブリーフィング」タブ        # 所見の集計があるバトルだけ（Issue #799）
+        └── DebriefingPanel            # オペレーターのひとことと、所見カード（最大3件）
 ```
 
 ### 詳細モーダルの構成（Issue #793）
 
 - 戦域名とミノフスキー濃度は、ビューア右上のラベルにだけ出す。ヘッダーには出さない。バトルの日時も出さない。
-- 「戦果」タブを開くと再生を一時停止する。「リプレイ」に戻ると、同じ再生位置とカメラのまま止まっている。自動では再開しない。
-- 「戦果」タブの間も `BattleViewer` は外さず、透明にして `inert` で操作を止める。`display: none` では 3D の描画領域が 0 になり、
+- 「リプレイ」以外のタブを開くと再生を一時停止する。「リプレイ」に戻ると、同じ再生位置とカメラのまま止まっている。自動では再開しない。
+- 「リプレイ」以外のタブの間も `BattleViewer` は外さず、透明にして `inert` で操作を止める。`display: none` では 3D の描画領域が 0 になり、
   `visibility` では自分で `visibility` を指定する `CommEffect` が残るため。
-  モーダルの高さもリプレイに合わせたまま変わらず、収まらない戦果はタブの中でスクロールする。
+  モーダルの高さもリプレイに合わせたまま変わらず、収まらない内容はタブの中でスクロールする。
 - `/dev/sim` も `BattleReplayPanel` を使うため、同じタブになる。
+
+### デブリーフィングとオペレーター（Issue #799）
+
+オペレーターが、出撃ビルドの所見と次の一手を伝える。所見は API の `build_findings`
+（[battle-history-digest.md](battle-history-digest.md#出撃ビルドの所見issue-798)）で、種別と数値だけを持つ。セリフは画面側で作る。
+
+| `build_findings` | 表示 |
+|---|---|
+| 1〜3件 | ひとことと所見カード。カードは見出し（「伸びしろ」か「持ち味」）・セリフ・根拠の数値を持つ |
+| 空配列 | 気になる点が無いことを伝えるひとことだけ |
+| null（集計を始める前のバトル） | デブリーフィングのタブと、戦果タブの総評を出さない |
+
+| ファイル | 役割 |
+|---|---|
+| `frontend/src/types/operator.ts` | 定義の型と、セリフごとに使える差し込み欄（`LINE_PLACEHOLDERS`） |
+| `frontend/src/data/operators.ts` | オペレーターの定義。今は全員共通の `MINA_CRAWFORD`（ミナ・クロフォード）だけ |
+| `frontend/src/hooks/useOperator.ts` | どのオペレーターを使うかを決める唯一の場所 |
+| `frontend/src/utils/operatorReport.ts` | 所見と勝敗から、セリフと根拠の文を作る |
+| `frontend/src/components/history/OperatorMessage.tsx`・`DebriefingPanel.tsx` | 表示。定義を受け取るだけで、特定のオペレーターを知らない |
+
+- **定義は JSON にできる値だけで書く。** 後から DB と Admin Tool に移せるようにするため。アイコンも SVG のパスの文字列で持つ
+- **オペレーターを足す:** `data/operators.ts` に定義を足し、`useOperator()` で選ぶ。セリフが足りないと型エラーになる
+- **セリフの種類を足す:** `LINE_PLACEHOLDERS` にキーと差し込み欄を足し、`operatorReport.ts` で選ぶ
+- 差し込み欄は `{distance_m}` の形で書く。決めた欄だけを使っていることは `tests/unit/operatorReport.test.ts` で確かめる
+- 根拠の文はオペレーターによらず同じ
+- セリフは丁寧に、断定せず提案する。負けたときも責めない。見出しに「改善」は使わない
+- 見た目は Storybook の `History/DebriefingPanel` で確かめる
 
 ### チャプタートラック（`ChapterTrack.tsx` / `useBattleChapters.ts`）
 

@@ -6,7 +6,10 @@ import { usePartHitSummary } from "@/hooks/usePartHitSummary";
 import { useWeaponAccuracySummary } from "@/hooks/useWeaponAccuracySummary";
 import { useDetectionSummary } from "@/hooks/useDetectionSummary";
 import PartHitSummaryTable from "./PartHitSummaryTable";
+import OperatorMessage from "./OperatorMessage";
 import LootList from "@/components/loot/LootList";
+import { Operator } from "@/types/operator";
+import { createSummaryMessage } from "@/utils/operatorReport";
 
 interface StatCardProps {
   label: string;
@@ -32,6 +35,7 @@ interface BattleSummaryPanelProps {
   logs: BattleLog[];
   playerId: string | null;
   enemies: MobileSuit[];
+  operator: Operator;
 }
 
 /**
@@ -39,10 +43,11 @@ interface BattleSummaryPanelProps {
  * 分析用途なので、チャプタートラック/3D演出とは異なり実数値をそのまま表示する。
  * 集計は保存済みの値を優先する。無い項目だけ `logs` から計算する。
  */
-export default function BattleSummaryPanel({ battle, logs, playerId, enemies }: BattleSummaryPanelProps) {
+export default function BattleSummaryPanel({ battle, logs, playerId, enemies, operator }: BattleSummaryPanelProps) {
   const partHitSummary = usePartHitSummary(battle, logs, playerId);
   const weaponAccuracy = useWeaponAccuracySummary(battle, logs, playerId);
   const detection = useDetectionSummary(battle, logs, playerId, enemies);
+  const operatorMessage = createSummaryMessage(operator, battle);
 
   return (
     <div>
@@ -53,13 +58,13 @@ export default function BattleSummaryPanel({ battle, logs, playerId, enemies }: 
           unit="機"
           colorClass="text-green-400"
         />
-        <StatCard
-          label="被攻撃回数"
-          value={battle.attacks_received_count != null ? String(battle.attacks_received_count) : "—"}
-          unit="回"
-          colorClass="text-red-400"
-        />
-        <StatCard label="索敵成功" value={String(detection.captured)} unit={`/ ${detection.total}機`} colorClass="text-cyan-400" />
+        {/* /dev/sim の戦闘には報酬が無い */}
+        {battle.exp_gained != null && (
+          <StatCard label="EXP" value={`+${battle.exp_gained.toLocaleString()}`} colorClass="text-green-400" />
+        )}
+        {battle.credits_gained != null && (
+          <StatCard label="CREDITS" value={`+${battle.credits_gained.toLocaleString()}`} colorClass="text-amber-400" />
+        )}
       </div>
 
       {battle.loot != null && (
@@ -68,6 +73,22 @@ export default function BattleSummaryPanel({ battle, logs, playerId, enemies }: 
           <LootList loot={battle.loot} />
         </div>
       )}
+
+      {operatorMessage && (
+        <div className="mb-4">
+          <OperatorMessage operator={operator} message={operatorMessage} />
+        </div>
+      )}
+
+      <div className="flex gap-2 mb-4">
+        <StatCard
+          label="被攻撃回数"
+          value={battle.attacks_received_count != null ? String(battle.attacks_received_count) : "—"}
+          unit="回"
+          colorClass="text-red-400"
+        />
+        <StatCard label="索敵成功" value={String(detection.captured)} unit={`/ ${detection.total}機`} colorClass="text-cyan-400" />
+      </div>
 
       {weaponAccuracy.length > 0 && (
         <div className="mb-4">

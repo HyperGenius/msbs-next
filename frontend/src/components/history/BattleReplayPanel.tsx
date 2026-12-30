@@ -9,6 +9,9 @@ import { useBattleChapters } from "@/components/BattleViewer/hooks/useBattleChap
 import { findPlayerDestroyedAt, getPlaybackLimit } from "@/components/BattleViewer/utils/playerDestruction";
 import TurnController from "./TurnController";
 import BattleSummaryPanel from "./BattleSummaryPanel";
+import DebriefingPanel from "./DebriefingPanel";
+import { useOperator } from "@/hooks/useOperator";
+import { createDebriefing } from "@/utils/operatorReport";
 import { getViewerEnvironment } from "@/utils/theater";
 import { UnsupportedReplayVersionError } from "@/utils/replayLog";
 import { INLINE_ICON, IconAlertTriangle } from "@/components/icons/TablerIcons";
@@ -29,11 +32,12 @@ interface BattleReplayPanelProps {
 const TABS = [
   { key: "REPLAY", label: "リプレイ" },
   { key: "SUMMARY", label: "戦果" },
+  { key: "DEBRIEFING", label: "デブリーフィング" },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
 
 /**
- * バトルの再生画面と戦果サマリーを、タブで切り替えて表示する。
+ * バトルの再生画面・戦果サマリー・デブリーフィングを、タブで切り替えて表示する。
  * ログの取得元を持たないため、履歴詳細と開発用ビューア（/dev/sim）で共用する。
  */
 export default function BattleReplayPanel({
@@ -45,8 +49,16 @@ export default function BattleReplayPanel({
   renderTimelinePanel,
 }: BattleReplayPanelProps) {
   const idPrefix = useId();
-  const [activeTab, setActiveTab] = useState<TabKey>("REPLAY");
-  const showsSummary = activeTab === "SUMMARY";
+  const operator = useOperator();
+  const debriefing = useMemo(
+    () => createDebriefing(operator, battle.build_findings),
+    [operator, battle.build_findings]
+  );
+  const [selectedTab, setSelectedTab] = useState<TabKey>("REPLAY");
+  const tabs = TABS.filter((tab) => tab.key !== "DEBRIEFING" || debriefing);
+  // デブリーフィングを開いたまま、所見の無いバトルに切り替わることがある
+  const activeTab = tabs.some((tab) => tab.key === selectedTab) ? selectedTab : "REPLAY";
+  const hidesReplay = activeTab !== "REPLAY";
   const [currentTimestamp, setCurrentTimestamp] = useState(0);
   // チャプタークリック由来のシークを明示するトークン。増分の度に BattleScene 側でカメラの
   // 再センタリングをトリガーする（自動再生・シークバードラッグでは増分しない、Issue #524）
@@ -97,7 +109,7 @@ export default function BattleReplayPanel({
   return (
     <div className="flex flex-col flex-1 min-h-0">
       <div role="tablist" className="flex flex-none px-4 border-b border-gray-700">
-        {TABS.map((tab) => (
+        {tabs.map((tab) => (
           <button
             key={tab.key}
             type="button"
@@ -105,8 +117,8 @@ export default function BattleReplayPanel({
             id={`${idPrefix}-tab-${tab.key}`}
             aria-selected={activeTab === tab.key}
             aria-controls={`${idPrefix}-panel-${tab.key}`}
-            onClick={() => setActiveTab(tab.key)}
-            className={`h-11 px-4 text-sm font-bold border-b-2 transition-colors ${
+            onClick={() => setSelectedTab(tab.key)}
+            className={`h-11 px-3 sm:px-4 whitespace-nowrap text-sm font-bold border-b-2 transition-colors ${
               activeTab === tab.key
                 ? "border-green-400 text-green-400"
                 : "border-transparent text-gray-400 hover:text-gray-200"
@@ -117,15 +129,15 @@ export default function BattleReplayPanel({
         ))}
       </div>
 
-      <div className={`relative flex flex-col flex-1 ${showsSummary ? "min-h-80" : "min-h-0"}`}>
+      <div className={`relative flex flex-col flex-1 ${hidesReplay ? "min-h-80" : "min-h-0"}`}>
         {/* 透明にして隠し、カメラとモーダルの高さを保つ。display: none では 3D の描画領域が 0 になる。
             visibility では、自分で visibility を指定する CommEffect が残る */}
         <div
           role="tabpanel"
           id={`${idPrefix}-panel-REPLAY`}
           aria-labelledby={`${idPrefix}-tab-REPLAY`}
-          className={`min-h-0 overflow-y-auto p-4 ${showsSummary ? "opacity-0" : ""}`}
-          inert={showsSummary}
+          className={`min-h-0 overflow-y-auto p-4 ${hidesReplay ? "opacity-0" : ""}`}
+          inert={hidesReplay}
         >
           {hasReplayData ? (
             logsError && logs.length === 0 ? (
@@ -181,7 +193,7 @@ export default function BattleReplayPanel({
                   maxTimestamp={maxTimestamp}
                   // 撃破で打ち切る場合は、続きのログを待たない
                   isStreaming={logsStreaming && playerDestroyedAt === null}
-                  isHidden={showsSummary}
+                  isHidden={hidesReplay}
                   onTimestampChange={setCurrentTimestamp}
                 />
                 {renderTimelinePanel?.(currentTimestamp)}
@@ -202,16 +214,28 @@ export default function BattleReplayPanel({
           id={`${idPrefix}-panel-SUMMARY`}
           aria-labelledby={`${idPrefix}-tab-SUMMARY`}
           className="absolute inset-0 overflow-y-auto p-4"
-          hidden={!showsSummary}
+          hidden={activeTab !== "SUMMARY"}
         >
           {logsLoading && !hasSavedSummaries ? (
             <div className="flex items-center justify-center p-4">
               <p className="text-gray-400 text-sm">ログを読み込み中...</p>
             </div>
           ) : (
-            <BattleSummaryPanel battle={battle} logs={logs} playerId={playerId} enemies={enemies} />
+            <BattleSummaryPanel battle={battle} logs={logs} playerId={playerId} enemies={enemies} operator={operator} />
           )}
         </div>
+
+        {debriefing && (
+          <div
+            role="tabpanel"
+            id={`${idPrefix}-panel-DEBRIEFING`}
+            aria-labelledby={`${idPrefix}-tab-DEBRIEFING`}
+            className="absolute inset-0 overflow-y-auto p-4"
+            hidden={activeTab !== "DEBRIEFING"}
+          >
+            <DebriefingPanel operator={operator} debriefing={debriefing} />
+          </div>
+        )}
       </div>
     </div>
   );
