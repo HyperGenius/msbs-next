@@ -593,6 +593,11 @@ Issue #446〜#453 で候補列挙のO(N²)構造を解消した後も、`room_si
 差にとどまり、統計的に有意な偏りは確認されなかった（詳細は
 `docs/features/battle-engine-feature.md` 26.6節）。
 
+Issue #733 で、`FuzzyEngine` はルールセットを生成時に前計算するようになった
+（`_centroid_for_variable()` は `_CentroidDefuzzifier` に置き換えた）。**生成後に
+`engine.rule_set` を書き換えても推論に反映されない**ので、ルールを変えるときはエンジンを
+作り直すこと。詳細は `docs/features/battle-engine-feature.md` 44 章。
+
 ## コーディング規約
 `Agent.md` の `4. コーディング規約`を参照してください。
 
