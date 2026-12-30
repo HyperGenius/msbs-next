@@ -1,7 +1,7 @@
 """add_build_diagnosis_stats_to_battle_results.
 
-Revision ID: s4a5b6c7d8e9
-Revises: r3f4a5b6c7d8
+Revision ID: 8409142d3f70
+Revises: s4a5b6c7d8e9
 Create Date: 2026-12-30
 
 Note:
@@ -16,8 +16,8 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "s4a5b6c7d8e9"
-down_revision: str | Sequence[str] | None = "r3f4a5b6c7d8"
+revision: str = "8409142d3f70"
+down_revision: str | Sequence[str] | None = "s4a5b6c7d8e9"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
