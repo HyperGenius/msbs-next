@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -265,35 +266,57 @@ class FuzzyRuleSet:
 # ---------------------------------------------------------------------------
 
 
+@dataclass(frozen=True, slots=True)
+class _CompiledVariable:
+    """ファジフィケーション用に前計算した変数."""
+
+    name: str
+    # 全集合の support_range を合わせた範囲。入力値をここへクランプする。
+    lower: float
+    upper: float
+    evaluators: tuple[tuple[str, Callable[[float], float]], ...]
+
+
+def _compile_variables(
+    membership_functions: dict[str, dict[str, MembershipFunction]],
+) -> tuple[_CompiledVariable, ...]:
+    """メンバーシップ関数の定義から、変数ごとの範囲と評価関数を用意する."""
+    variables: list[_CompiledVariable] = []
+    for name, mf_sets in membership_functions.items():
+        if not mf_sets:
+            continue
+        ranges = [mf.support_range() for mf in mf_sets.values()]
+        variables.append(
+            _CompiledVariable(
+                name=name,
+                lower=min(lo for lo, _ in ranges),
+                upper=max(hi for _, hi in ranges),
+                evaluators=tuple(
+                    (set_name, mf.evaluate) for set_name, mf in mf_sets.items()
+                ),
+            )
+        )
+    return tuple(variables)
+
+
 def _fuzzify(
     inputs: dict[str, float],
-    membership_functions: dict[str, dict[str, MembershipFunction]],
+    variables: tuple[_CompiledVariable, ...],
 ) -> dict[str, dict[str, float]]:
-    """入力値を各ファジィ集合へのメンバーシップ度に変換する（ファジフィケーション）.
+    """入力値を各ファジィ集合へのメンバーシップ度に変換する.
 
-    入力変数の値が定義済みメンバーシップ関数のサポート範囲外の場合は
-    その変数に定義された全集合の support_range の外端へクランプして処理する。
-
-    Args:
-        inputs: {変数名: 数値}
-        membership_functions: {変数名: {集合名: MembershipFunction}}
+    範囲外の入力値は、変数の範囲の端へクランプする。
 
     Returns:
-        {変数名: {集合名: メンバーシップ度}}
+        {変数名: {集合名: メンバーシップ度}}。入力に無い変数は含まない。
     """
     fuzzified: dict[str, dict[str, float]] = {}
-    for var, mf_sets in membership_functions.items():
-        if var not in inputs:
+    for var in variables:
+        if var.name not in inputs:
             continue
-        x = inputs[var]
-
-        # 全集合の support_range から変数の有効範囲を決定してクランプ
-        all_mins = [mf.support_range()[0] for mf in mf_sets.values()]
-        all_maxs = [mf.support_range()[1] for mf in mf_sets.values()]
-        x_clamped = max(min(all_mins), min(max(all_maxs), x))
-
-        fuzzified[var] = {
-            set_name: mf.evaluate(x_clamped) for set_name, mf in mf_sets.items()
+        x = max(var.lower, min(var.upper, inputs[var.name]))
+        fuzzified[var.name] = {
+            set_name: evaluate(x) for set_name, evaluate in var.evaluators
         }
     return fuzzified
 
@@ -302,53 +325,55 @@ def _fuzzify(
 # ルール評価（推論）
 # ---------------------------------------------------------------------------
 
+# (条件の (変数名, 集合名) の列, AND なら True, 重み, 出力変数名, 出力集合名)
+_CompiledRule = tuple[tuple[tuple[str, str], ...], bool, float, str, str]
+
+
+def _compile_rules(rules: list[FuzzyRule]) -> tuple[_CompiledRule, ...]:
+    """ルールを、評価ループで展開しやすいタプルに変換する. 条件の無いルールは除く."""
+    return tuple(
+        (
+            tuple((c.variable, c.set) for c in rule.conditions),
+            rule.operator == "AND",
+            rule.weight,
+            rule.output.variable,
+            rule.output.set,
+        )
+        for rule in rules
+        if rule.conditions
+    )
+
 
 def _evaluate_rules(
     fuzzified: dict[str, dict[str, float]],
-    rules: list[FuzzyRule],
+    rules: tuple[_CompiledRule, ...],
 ) -> dict[str, dict[str, float]]:
     """各ルールを評価し、出力変数の集合ごとの活性化度を求める.
 
-    Args:
-        fuzzified: ファジフィケーション結果
-        rules: ルール一覧
+    AND は最小値、OR は最大値を発火強度とする。条件の変数が入力に無いルールは飛ばす。
 
     Returns:
         {出力変数名: {集合名: 活性化度}}
     """
     activations: dict[str, dict[str, float]] = {}
 
-    for rule in rules:
-        # 条件の評価: AND → min, OR → max
-        membership_values: list[float] = []
-        skip = False
-        for cond in rule.conditions:
-            if cond.variable not in fuzzified:
-                skip = True
+    for conditions, is_and, weight, out_var, out_set in rules:
+        strength: float | None = None
+        for variable, set_name in conditions:
+            memberships = fuzzified.get(variable)
+            if memberships is None:
                 break
-            mu = fuzzified[cond.variable].get(cond.set, 0.0)
-            membership_values.append(mu)
-
-        if skip or not membership_values:
-            continue
-
-        if rule.operator == "AND":
-            firing_strength = min(membership_values)
-        else:  # OR
-            firing_strength = max(membership_values)
-
-        firing_strength *= rule.weight
-
-        out_var = rule.output.variable
-        out_set = rule.output.set
-
-        if out_var not in activations:
-            activations[out_var] = {}
-
-        # 同一出力集合に複数ルールが発火する場合は最大値を採用（最大推論法）
-        activations[out_var][out_set] = max(
-            activations[out_var].get(out_set, 0.0), firing_strength
-        )
+            mu = memberships.get(set_name, 0.0)
+            if strength is None or (mu < strength if is_and else mu > strength):
+                strength = mu
+        else:
+            if strength is None:
+                continue
+            # 同一出力集合に複数ルールが発火する場合は最大値を採用（最大推論法）
+            set_activations = activations.setdefault(out_var, {})
+            set_activations[out_set] = max(
+                set_activations.get(out_set, 0.0), strength * weight
+            )
 
     return activations
 
@@ -360,83 +385,64 @@ def _evaluate_rules(
 _DEFUZZ_RESOLUTION = 200  # 数値積分の分解能
 
 
-def _get_support_range(
-    set_activations: dict[str, float],
-    mf_sets: dict[str, MembershipFunction],
-) -> tuple[float, float] | None:
-    """発火している集合のサポート範囲 (x_min, x_max) を返す. 発火なしの場合は None."""
-    all_mins: list[float] = []
-    all_maxs: list[float] = []
-    for set_name, mf in mf_sets.items():
-        if set_name in set_activations and set_activations[set_name] > 0.0:
-            lo, hi = mf.support_range()
-            all_mins.append(lo)
-            all_maxs.append(hi)
-    if not all_mins:
-        return None
-    return min(all_mins), max(all_maxs)
+@dataclass(frozen=True, slots=True)
+class _CentroidGrid:
+    """発火した集合の組み合わせごとに決まる、数値積分のサンプル."""
+
+    xs: np.ndarray
+    # 発火した集合ごとの、xs でのメンバーシップ度。
+    memberships: tuple[np.ndarray, ...]
 
 
-def _centroid_for_variable(
-    set_activations: dict[str, float],
-    mf_sets: dict[str, MembershipFunction],
-) -> float | None:
-    """単一出力変数の重心法デファジフィケーション値を返す. 面積ゼロなら None.
+class _CentroidDefuzzifier:
+    """単一出力変数の重心法デファジフィケーション.
 
-    数値積分は `_DEFUZZ_RESOLUTION` 点 × 発火中の集合数のループになり
-    ホットパスであるため（Issue #454）、サンプル点を numpy 配列で一括生成し
-    各集合のクリッピング合成をベクトル演算で行う。
+    サンプル点とメンバーシップ度は、発火した集合の組み合わせだけで決まる。
+    そのため、初めて現れた組み合わせで計算して使い回す。
     """
-    range_ = _get_support_range(set_activations, mf_sets)
-    if range_ is None:
-        return None
-    x_min, x_max = range_
-    if x_min >= x_max:
-        return x_min
 
-    step = (x_max - x_min) / _DEFUZZ_RESOLUTION
-    xs = x_min + (np.arange(_DEFUZZ_RESOLUTION) + 0.5) * step
+    def __init__(self, mf_sets: dict[str, MembershipFunction]) -> None:
+        """出力変数のメンバーシップ関数を受け取る."""
+        self._mf_sets = mf_sets
+        self._grids: dict[tuple[str, ...], _CentroidGrid | float] = {}
 
-    mu_combined = np.zeros(_DEFUZZ_RESOLUTION)
-    for set_name, activation in set_activations.items():
-        if activation <= 0.0 or set_name not in mf_sets:
-            continue
-        mu_clipped = np.minimum(mf_sets[set_name].evaluate_array(xs), activation)
-        np.maximum(mu_combined, mu_clipped, out=mu_combined)
-
-    area_sum = float(mu_combined.sum())
-    if area_sum <= 0.0:
-        return None
-    weighted_sum = float(np.dot(xs, mu_combined))
-    return weighted_sum / area_sum
-
-
-def _defuzzify_centroid(
-    activations: dict[str, dict[str, float]],
-    output_membership_functions: dict[str, dict[str, MembershipFunction]],
-) -> dict[str, float]:
-    """重心法（Centroid）でデファジフィケーションを実行する.
-
-    各出力変数について、発火したルールの出力集合をクリッピングして
-    合成した集合の重心を求める。
-
-    Args:
-        activations: {出力変数名: {集合名: 活性化度}}
-        output_membership_functions: {変数名: {集合名: MembershipFunction}}
-
-    Returns:
-        {出力変数名: デファジフィケーション値}
-    """
-    result: dict[str, float] = {}
-    for out_var, set_activations in activations.items():
-        if out_var not in output_membership_functions:
-            continue
-        value = _centroid_for_variable(
-            set_activations, output_membership_functions[out_var]
+    def _build_grid(self, fired: tuple[str, ...]) -> _CentroidGrid | float:
+        """積分のサンプルを作る. 範囲の幅が無ければ、重心となる値を返す."""
+        ranges = [self._mf_sets[name].support_range() for name in fired]
+        x_min = min(lo for lo, _ in ranges)
+        x_max = max(hi for _, hi in ranges)
+        if x_min >= x_max:
+            return x_min
+        step = (x_max - x_min) / _DEFUZZ_RESOLUTION
+        xs = x_min + (np.arange(_DEFUZZ_RESOLUTION) + 0.5) * step
+        return _CentroidGrid(
+            xs, tuple(self._mf_sets[name].evaluate_array(xs) for name in fired)
         )
-        if value is not None:
-            result[out_var] = value
-    return result
+
+    def defuzzify(self, set_activations: dict[str, float]) -> float | None:
+        """重心を返す. 発火した集合が無いか、面積がゼロなら None."""
+        fired = tuple(
+            name
+            for name, activation in set_activations.items()
+            if activation > 0.0 and name in self._mf_sets
+        )
+        if not fired:
+            return None
+        grid = self._grids.get(fired)
+        if grid is None:
+            grid = self._grids[fired] = self._build_grid(fired)
+        if not isinstance(grid, _CentroidGrid):
+            return grid
+
+        mu_combined = np.minimum(grid.memberships[0], set_activations[fired[0]])
+        for name, membership in zip(fired[1:], grid.memberships[1:], strict=True):
+            mu_clipped = np.minimum(membership, set_activations[name])
+            np.maximum(mu_combined, mu_clipped, out=mu_combined)
+
+        area_sum = float(mu_combined.sum())
+        if area_sum <= 0.0:
+            return None
+        return float(np.dot(grid.xs, mu_combined)) / area_sum
 
 
 # ---------------------------------------------------------------------------
@@ -448,6 +454,7 @@ class FuzzyEngine:
     """ファジィ推論エンジン.
 
     ルールセット（FuzzyRuleSet）をもとに、入力辞書から出力辞書を推論する。
+    ルールセットは生成時に前計算する。後から `rule_set` を書き換えても推論に反映されない。
 
     Args:
         rule_set: ロード済みのルールセット
@@ -462,6 +469,12 @@ class FuzzyEngine:
         """初期化."""
         self.rule_set = rule_set
         self._default_output: dict[str, float] = default_output or {}
+        self._variables = _compile_variables(rule_set.membership_functions)
+        self._rules = _compile_rules(rule_set.rules)
+        self._defuzzifiers = {
+            name: _CentroidDefuzzifier(mf_sets)
+            for name, mf_sets in rule_set.membership_functions.items()
+        }
 
     @classmethod
     def from_json(
@@ -496,23 +509,7 @@ class FuzzyEngine:
         Returns:
             {出力変数名: 数値}
         """
-        # 1. ファジフィケーション
-        fuzzified = _fuzzify(inputs, self.rule_set.membership_functions)
-
-        # 2. ルール評価
-        activations = _evaluate_rules(fuzzified, self.rule_set.rules)
-
-        if not activations:
-            return dict(self._default_output)
-
-        # 3. デファジフィケーション（重心法）
-        result = _defuzzify_centroid(activations, self.rule_set.membership_functions)
-
-        # 4. デファジ結果が空（出力変数のMFが未定義など）の場合はデフォルト出力
-        if not result:
-            return dict(self._default_output)
-
-        return result
+        return self.infer_with_debug(inputs)[0]
 
     def infer_with_debug(
         self, inputs: dict[str, float]
@@ -525,20 +522,20 @@ class FuzzyEngine:
         Returns:
             (デファジフィケーション結果, デバッグ情報辞書)
         """
-        fuzzified = _fuzzify(inputs, self.rule_set.membership_functions)
-        activations = _evaluate_rules(fuzzified, self.rule_set.rules)
+        fuzzified = _fuzzify(inputs, self._variables)
+        activations = _evaluate_rules(fuzzified, self._rules)
+
+        result: dict[str, float] = {}
+        for out_var, set_activations in activations.items():
+            defuzzifier = self._defuzzifiers.get(out_var)
+            if defuzzifier is None:
+                continue
+            value = defuzzifier.defuzzify(set_activations)
+            if value is not None:
+                result[out_var] = value
 
         debug: dict[str, Any] = {
             "fuzzified": fuzzified,
             "activations": activations,
         }
-
-        if not activations:
-            return dict(self._default_output), debug
-
-        result = _defuzzify_centroid(activations, self.rule_set.membership_functions)
-
-        if not result:
-            return dict(self._default_output), debug
-
-        return result, debug
+        return result or dict(self._default_output), debug

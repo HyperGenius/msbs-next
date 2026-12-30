@@ -14,6 +14,8 @@ from app.engine.fuzzy_engine import (
     FuzzyRuleSet,
     TrapezoidMF,
     TriangleMF,
+    _compile_rules,
+    _compile_variables,
     _evaluate_rules,
     _fuzzify,
 )
@@ -189,27 +191,27 @@ class TestFuzzify:
 
     def test_returns_membership_degrees(self) -> None:
         """hp_ratio=0.1 のとき LOW=1.0, MEDIUM=0.0, HIGH=0.0 になる."""
-        result = _fuzzify({"hp_ratio": 0.1}, self._mfs())
+        result = _fuzzify({"hp_ratio": 0.1}, _compile_variables(self._mfs()))
         assert result["hp_ratio"]["LOW"] == pytest.approx(1.0)
         assert result["hp_ratio"]["MEDIUM"] == pytest.approx(0.0)
         assert result["hp_ratio"]["HIGH"] == pytest.approx(0.0)
 
     def test_clamp_below_range(self) -> None:
         """入力が最小値より小さい場合はクランプされる（エラーにならない）."""
-        result = _fuzzify({"hp_ratio": -10.0}, self._mfs())
+        result = _fuzzify({"hp_ratio": -10.0}, _compile_variables(self._mfs()))
         # クランプ後 0.0 になるので LOW=0.0（左端 a=0.0 のため）
         assert "hp_ratio" in result
         assert all(0.0 <= v <= 1.0 for v in result["hp_ratio"].values())
 
     def test_clamp_above_range(self) -> None:
         """入力が最大値より大きい場合はクランプされる（エラーにならない）."""
-        result = _fuzzify({"hp_ratio": 100.0}, self._mfs())
+        result = _fuzzify({"hp_ratio": 100.0}, _compile_variables(self._mfs()))
         assert "hp_ratio" in result
         assert all(0.0 <= v <= 1.0 for v in result["hp_ratio"].values())
 
     def test_unknown_variable_skipped(self) -> None:
         """定義されていない変数は無視される."""
-        result = _fuzzify({"unknown_var": 0.5}, self._mfs())
+        result = _fuzzify({"unknown_var": 0.5}, _compile_variables(self._mfs()))
         assert "unknown_var" not in result
 
     def test_multiple_variables(self) -> None:
@@ -224,7 +226,9 @@ class TestFuzzify:
                 "MANY": TrapezoidMF(4, 6, 99, 99),
             },
         }
-        result = _fuzzify({"hp_ratio": 0.9, "enemy_count_near": 0}, mfs)
+        result = _fuzzify(
+            {"hp_ratio": 0.9, "enemy_count_near": 0}, _compile_variables(mfs)
+        )
         assert result["hp_ratio"]["HIGH"] == pytest.approx(1.0)
         assert result["enemy_count_near"]["FEW"] == pytest.approx(1.0)
 
@@ -265,7 +269,7 @@ class TestEvaluateRules:
             "hp_ratio": {"HIGH": 0.8},
             "enemy_count_near": {"FEW": 0.6},
         }
-        result = _evaluate_rules(fuzzified, [self._make_rule_and()])
+        result = _evaluate_rules(fuzzified, _compile_rules([self._make_rule_and()]))
         assert result["action"]["ATTACK"] == pytest.approx(0.6)
 
     def test_or_rule_fires_with_max(self) -> None:
@@ -274,7 +278,7 @@ class TestEvaluateRules:
             "hp_ratio": {"LOW": 0.3},
             "enemy_count_near": {"MANY": 0.7},
         }
-        result = _evaluate_rules(fuzzified, [self._make_rule_or()])
+        result = _evaluate_rules(fuzzified, _compile_rules([self._make_rule_or()]))
         assert result["action"]["RETREAT"] == pytest.approx(0.7)
 
     def test_no_firing_when_zero_membership(self) -> None:
@@ -283,14 +287,14 @@ class TestEvaluateRules:
             "hp_ratio": {"HIGH": 0.0},
             "enemy_count_near": {"FEW": 0.0},
         }
-        result = _evaluate_rules(fuzzified, [self._make_rule_and()])
+        result = _evaluate_rules(fuzzified, _compile_rules([self._make_rule_and()]))
         # 発火強度 0 は結果に含まれる（最大で採用されるが 0 のまま）
         assert result.get("action", {}).get("ATTACK", 0.0) == pytest.approx(0.0)
 
     def test_missing_variable_skips_rule(self) -> None:
         """条件変数が fuzzified にない場合、そのルールはスキップされる."""
         fuzzified = {"hp_ratio": {"HIGH": 0.8}}
-        result = _evaluate_rules(fuzzified, [self._make_rule_and()])
+        result = _evaluate_rules(fuzzified, _compile_rules([self._make_rule_and()]))
         assert "action" not in result
 
     def test_multiple_rules_same_output_uses_max(self) -> None:
@@ -311,12 +315,12 @@ class TestEvaluateRules:
             "hp_ratio": {"HIGH": 0.4},
             "enemy_count_near": {"FEW": 0.9},
         }
-        result = _evaluate_rules(fuzzified, [rule1, rule2])
+        result = _evaluate_rules(fuzzified, _compile_rules([rule1, rule2]))
         assert result["action"]["ATTACK"] == pytest.approx(0.9)
 
     def test_empty_rules_returns_empty(self) -> None:
         """ルールが空の場合は空の辞書を返す."""
-        result = _evaluate_rules({"hp_ratio": {"HIGH": 1.0}}, [])
+        result = _evaluate_rules({"hp_ratio": {"HIGH": 1.0}}, _compile_rules([]))
         assert result == {}
 
     def test_weight_applied(self) -> None:
@@ -329,7 +333,7 @@ class TestEvaluateRules:
             weight=0.5,
         )
         fuzzified = {"hp_ratio": {"HIGH": 1.0}}
-        result = _evaluate_rules(fuzzified, [rule])
+        result = _evaluate_rules(fuzzified, _compile_rules([rule]))
         assert result["action"]["ATTACK"] == pytest.approx(0.5)
 
 
@@ -660,3 +664,117 @@ class TestWeaponSelectionEnLowBeamSuppression:
         """retreat: EN HIGH では中・遠距離のビーム武器は HIGH 相当を維持する."""
         beam = _weapon_score(retreat_engine, distance, 0.9, is_beam=True)
         assert beam >= 0.7
+
+
+# ---------------------------------------------------------------------------
+# 推論の出力値の固定
+# ---------------------------------------------------------------------------
+
+
+def _rule(
+    conditions: list[tuple[str, str]],
+    out_set: str,
+    operator: str = "AND",
+    weight: float = 1.0,
+) -> FuzzyRule:
+    return FuzzyRule(
+        id=out_set,
+        conditions=[FuzzyCondition(v, s) for v, s in conditions],
+        operator=operator,
+        output=FuzzyOutput("out", out_set),
+        weight=weight,
+    )
+
+
+def _engine(*rules: FuzzyRule) -> FuzzyEngine:
+    ramp = {"LOW": TriangleMF(0.0, 0.0, 1.0), "HIGH": TriangleMF(0.0, 1.0, 1.0)}
+    return FuzzyEngine(
+        FuzzyRuleSet(
+            strategy="TEST",
+            layer="",
+            rules=list(rules),
+            membership_functions={
+                "a": dict(ramp),
+                "b": dict(ramp),
+                "out": {
+                    "SMALL": TrapezoidMF(0.0, 0.0, 2.0, 2.0),
+                    "LARGE": TrapezoidMF(2.0, 2.0, 4.0, 4.0),
+                    "POINT": TriangleMF(3.0, 3.0, 3.0),
+                },
+            },
+        ),
+        default_output={"out": -1.0},
+    )
+
+
+class TestInferenceValues:
+    """手計算できるルールで、推論の出力値を固定する.
+
+    出力集合は幅 2 の矩形なので、重心は活性化度を重みとした 1.0 と 3.0 の加重平均になる。
+    """
+
+    @pytest.mark.parametrize(
+        ("operator", "small"),
+        [("AND", 0.25), ("OR", 0.75)],
+    )
+    def test_operator(self, operator: str, small: float) -> None:
+        """AND は最小値、OR は最大値で発火する."""
+        engine = _engine(
+            _rule([("a", "HIGH"), ("b", "HIGH")], "SMALL", operator),
+            _rule([("a", "LOW")], "LARGE"),
+        )
+        result, debug = engine.infer_with_debug({"a": 0.25, "b": 0.75})
+        assert debug["activations"] == {"out": {"SMALL": small, "LARGE": 0.75}}
+        assert result["out"] == pytest.approx(
+            (small * 1.0 + 0.75 * 3.0) / (small + 0.75)
+        )
+
+    def test_weight(self) -> None:
+        """重みは発火強度に掛かる."""
+        engine = _engine(
+            _rule([("a", "HIGH")], "SMALL", weight=0.5),
+            _rule([("a", "HIGH")], "LARGE"),
+        )
+        assert engine.infer({"a": 1.0})["out"] == pytest.approx(3.5 / 1.5)
+
+    def test_out_of_range_input_is_clamped(self) -> None:
+        """範囲外の入力は端の値と同じ結果になる."""
+        engine = _engine(
+            _rule([("a", "LOW")], "SMALL"), _rule([("a", "HIGH")], "LARGE")
+        )
+        assert engine.infer_with_debug({"a": 9.0}) == engine.infer_with_debug(
+            {"a": 1.0}
+        )
+        assert engine.infer({"a": -9.0})["out"] == pytest.approx(1.0)
+
+    def test_missing_input_skips_only_its_rules(self) -> None:
+        """入力に無い変数を使うルールだけを飛ばす."""
+        engine = _engine(
+            _rule([("a", "HIGH"), ("b", "HIGH")], "SMALL", "OR"),
+            _rule([("a", "HIGH")], "LARGE"),
+        )
+        result, debug = engine.infer_with_debug({"a": 1.0})
+        assert debug["fuzzified"] == {"a": {"LOW": 0.0, "HIGH": 1.0}}
+        assert debug["activations"] == {"out": {"LARGE": 1.0}}
+        assert result["out"] == pytest.approx(3.0)
+
+    def test_zero_strength_returns_default(self) -> None:
+        """発火強度がすべて 0 ならデフォルト出力を返す."""
+        engine = _engine(_rule([("a", "HIGH")], "SMALL"))
+        result, debug = engine.infer_with_debug({"a": 0.0})
+        assert result == {"out": -1.0}
+        assert debug["activations"] == {"out": {"SMALL": 0.0}}
+
+    def test_zero_width_output_returns_its_point(self) -> None:
+        """幅の無い出力集合は、その位置を返す."""
+        engine = _engine(_rule([("a", "HIGH")], "POINT"))
+        assert engine.infer({"a": 0.5}) == {"out": 3.0}
+
+    def test_same_fired_sets_with_different_strength(self) -> None:
+        """発火する集合の組み合わせが同じでも、活性化度の違いが出力に反映される."""
+        engine = _engine(
+            _rule([("a", "LOW")], "SMALL"), _rule([("a", "HIGH")], "LARGE")
+        )
+        assert engine.infer({"a": 0.25})["out"] == pytest.approx(1.5)
+        assert engine.infer({"a": 0.75})["out"] == pytest.approx(2.5)
+        assert engine.infer({"a": 0.25})["out"] == pytest.approx(1.5)
