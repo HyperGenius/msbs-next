@@ -65,6 +65,7 @@ types/
 ├── social.ts       ← Friend・Team・チームメンバー
 ├── theater.ts      ← 戦域予報
 ├── mission.ts      ← 作戦（選べる作戦・作戦の結果・撤退ポイント）
+├── operator.ts     ← オペレーターの定義とセリフの差し込み欄
 └── weapon.ts       ← Weapon・WeaponType
 ```
 
@@ -86,6 +87,7 @@ blueprint  → shop
 admin      → weapon
 theater    → (なし)
 mission    → geometry, theater
+operator   → (なし)
 localSim   → geometry, mobileSuit, battleCore, mission
 ```
 
