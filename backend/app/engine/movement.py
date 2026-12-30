@@ -214,15 +214,12 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
         FLEE の射撃武器は、戦略モードの倍率によらず、その上限を目標にする。
 
         Returns:
-            目標交戦距離。武器が無い・弾切れや EN 不足で使えない場合は None。
-            再使用待ちだけで使えない武器は、間合いの基準として扱う。
+            目標交戦距離。武器が無い・待っても使えない場合は None。
+            再使用待ちと EN の回復待ちの武器は、間合いの基準として扱う。
         """
         if weapon is None:
             return None
-        if (
-            not self._is_weapon_usable(unit, weapon)  # type: ignore[attr-defined]
-            and self._cooldown_only_remaining_sec(unit, weapon) is None  # type: ignore[attr-defined]
-        ):
+        if not self._becomes_usable_by_waiting(unit, weapon):  # type: ignore[attr-defined]
             return None
 
         multiplier = ENGAGEMENT_RANGE_STRATEGY_MULTIPLIERS.get(

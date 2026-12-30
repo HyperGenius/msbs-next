@@ -25,9 +25,9 @@ from app.models.models import (
 RETREAT_SUPPORT_MISSION_ID = 4
 RETREAT_SUPPORT_REQUIRED = 2
 """成功に必要な離脱数。友軍は 3 機。"""
-FIELD_SIZE = 4000.0
+FIELD_SIZE = 4300.0
 ALLY_MAX_SPEED = 35.0
-"""撤退機の最高速度 (m/s)。追撃部隊（既定の 80 m/s）に追いつかれる速さにする。"""
+"""撤退機の最高速度 (m/s)。追撃部隊（80 m/s 以上）に追いつかれる速さにする。"""
 
 DESCRIPTION = (
     "損傷した友軍 3 機を撤退ポイントまで逃がせ。友軍は撃ち返せない。"
@@ -143,7 +143,7 @@ def build_retreat_support_mission() -> Mission:
             ),
             SpawnZone(
                 team_id=MISSION_TEAM_ENEMY,
-                center=Vector3(x=3700, y=0, z=mid),
+                center=Vector3(x=3950, y=0, z=mid),
                 radius=100,
             ),
         ],

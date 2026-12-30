@@ -175,6 +175,22 @@ class TestEngagementRange:
 
         assert sim._engagement_range(player, weapon) is not None
 
+    @pytest.mark.parametrize(
+        ("max_en", "en_recovery", "kept"),
+        [(500, 20, True), (500, 0, False), (100, 20, False)],
+    )
+    def test_kept_only_while_en_can_recover(
+        self, max_en: int, en_recovery: int, kept: bool
+    ) -> None:
+        """EN の回復を待てば撃てる武器だけ、間合いを保つ."""
+        weapon = _make_weapon().model_copy(update={"en_cost": 150})
+        sim, player, _ = _setup(_CENTER, _CENTER + 400, player_weapons=[weapon])
+        player.max_en = max_en
+        player.en_recovery = en_recovery
+        sim.unit_resources[str(player.id)]["current_en"] = 50.0
+
+        assert (sim._engagement_range(player, weapon) is not None) is kept
+
 
 # ---------------------------------------------------------------------------
 # 間合いのばね

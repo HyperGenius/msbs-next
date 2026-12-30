@@ -76,8 +76,8 @@ python scripts/maintenance/offload_battle_logs_to_gcs.py --restore-archived --dr
 
 # sync_mobile_suit_en.py
 
-機体マスター（`master_mobile_suits.specs`）の `max_en` / `en_recovery` / `max_speed` を、作成済みの機体（`mobile_suits`）へ同期するスクリプトです（Issue #675）。
-機体の EN と最高速度は購入・作成時のコピーなので、機体マスターの値を変えたあとに実行します。同期先とルールは `docs/features/admin-mobile-suits.md` を参照してください。
+機体マスター（`master_mobile_suits.specs`）の `max_en` / `en_recovery` / `max_speed` / `sensor_range` を、作成済みの機体（`mobile_suits`）へ同期するスクリプトです（Issue #675）。
+機体の EN・最高速度・索敵範囲は購入・作成時のコピーなので、機体マスターの値を変えたあとに実行します。同期先とルールは `docs/features/admin-mobile-suits.md` を参照してください。
 
 > ⚠️ `--apply` を付けると実DB（Neon）へ書き込みます。本番に対しては、読み取りのみの実行結果を確認・承認してから実行してください。
 
@@ -383,3 +383,29 @@ DATABASE_URL=sqlite:///./dev.db python scripts/seed/seed_master_data.py
 |---|---|
 | `--output-dir` | 出力先。既定は `scripts/maintenance/output/master_data/` |
 | `--database-url` | 本番 DB の代わりに読む DB の URL。省略時は `NEON_READONLY_DATABASE_URL`（SELECT 権限だけのロール）で読み取り専用の接続を使う |
+
+---
+
+# update_engagement_ranges.py
+
+射撃武器の射程・最適距離と、機体の索敵範囲・最高速度を、決めた値に変えるスクリプトです（Issue #808）。
+武器マスター・機体マスター・エース機・自動生成の NPC を変え、所有済みの武器と機体（NPC 機を含む）への同期まで1回で行います。
+値の表は `app/services/engagement_range_update_service.py`、決めた理由は `docs/features/battle-engine-feature.md` の45章にあります。
+
+> ⚠️ `--apply` を付けると実DB（Neon）へ書き込みます。本番に対しては、読み取りのみの実行結果を確認・承認してから実行してください。
+
+> ⚠️ 1回だけ実行します。あとから管理画面で射程や索敵範囲を調整した場合、再実行すると表の値に戻ります。
+
+## 使い方
+
+```bash
+cd backend
+
+# 変わる値を表示するだけ（書き込まない）
+python scripts/maintenance/update_engagement_ranges.py
+
+# 書き込む（確認プロンプトあり）
+python scripts/maintenance/update_engagement_ranges.py --apply
+```
+
+撤退支援の配置も同じ射程に合わせて変えたため、続けて `upsert_retreat_support_mission.py` を実行します。

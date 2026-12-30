@@ -84,29 +84,29 @@ class Build:
     power: int
     weapon_range: float
     accuracy: float
-    optimal_range: float = 300.0
+    optimal_range: float = 450.0
     priority: str = "CLOSEST"
     absent: bool = False
 
 
 BUILDS = [
-    Build("annihilator", 1200, 90, 0.9, 500, 240, 450, 75),
-    Build("balanced", 950, 65, 1.2, 600, 180, 450, 72),
-    Build("mobile", 750, 45, 1.6, 800, 120, 400, 68),
-    Build("escort", 850, 55, 1.3, 700, 150, 600, 70, 450.0, TACTICS_PRIORITY_PROTECT),
+    Build("annihilator", 1200, 90, 0.9, 750, 240, 650, 75),
+    Build("balanced", 950, 65, 1.2, 900, 180, 650, 72),
+    Build("mobile", 750, 45, 1.6, 1200, 120, 600, 68),
+    Build("escort", 850, 55, 1.3, 1050, 150, 850, 70, 650.0, TACTICS_PRIORITY_PROTECT),
     Build(
         "annihilator_protect",
         1200,
         90,
         0.9,
-        500,
+        750,
         240,
-        450,
+        650,
         75,
         priority=TACTICS_PRIORITY_PROTECT,
     ),
-    Build("escort_closest", 850, 55, 1.3, 700, 150, 600, 70, 450.0),
-    Build("absent", 950, 65, 1.2, 600, 180, 450, 72, absent=True),
+    Build("escort_closest", 850, 55, 1.3, 1050, 150, 850, 70, 650.0),
+    Build("absent", 950, 65, 1.2, 900, 180, 650, 72, absent=True),
 ]
 
 

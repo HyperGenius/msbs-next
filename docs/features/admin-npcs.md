@@ -52,6 +52,18 @@ NPC の機体は DB に保存されて再利用されるため、保存済みの
 
 6 戦だけなので、戦闘時間と勝敗の差は目安。
 
+## 自動生成 NPC の射撃武器と索敵範囲（Issue #808）
+
+機体マスターの量産機と同じ水準にする。値は `npc_data.py` の `NPC_RIFLE_*` と `NPC_SENSOR_RANGE`。
+
+| 項目 | 値 |
+|---|---|
+| `Zaku Machine Gun` の射程 / 最適距離 | 525〜675m / 450m |
+| 索敵範囲 | 750m |
+
+保存済みの機体は `backend/scripts/maintenance/update_engagement_ranges.py` で直す。
+最適距離が既定値（300m）の `Zaku Machine Gun` と、索敵範囲が既定値（500m）の機体だけを対象にし、管理画面で調整した値は残す。
+
 ## 概要
 
 NPC（`Pilot.is_npc=True`）を、通常ユーザと同じ `pilots`/`mobile_suits` テーブルを共用したまま、
