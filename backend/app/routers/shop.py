@@ -18,6 +18,7 @@ from app.core.gamedata import (
 )
 from app.db import get_session
 from app.models.models import (
+    DEFAULT_MAX_SPEED,
     BlueprintTargetType,
     MobileSuit,
     Pilot,
@@ -225,6 +226,7 @@ async def purchase_mobile_suit(
         evasion_bonus=specs.get("evasion_bonus", 0.0),
         acceleration_bonus=specs.get("acceleration_bonus", 1.0),
         turning_bonus=specs.get("turning_bonus", 1.0),
+        max_speed=specs.get("max_speed", DEFAULT_MAX_SPEED),
         weapons=specs["weapons"],
         missing_parts=specs.get("missing_parts", []),
         side="PLAYER",

@@ -105,6 +105,7 @@ Content-Type: application/json
     "evasion_bonus": 0.0,
     "acceleration_bonus": 1.0,
     "turning_bonus": 1.0,
+    "max_speed": 80.0,
     "weapons": [
       {
         "id": "beam_rifle",
@@ -267,13 +268,14 @@ alembic upgrade head
 マスターの正本は DB で、値は管理画面で変える。新しい環境へは、本番から書き出したデータを
 `seed_master_data.py --data-dir` で投入する。手順は [master-data-persistence.md](../architecture/master-data-persistence.md#2-マスターデータの投入新しい環境) を参照。
 
-### EN（`max_en` / `en_recovery`）と作成済みの機体への反映（Issue #675）
+### EN（`max_en` / `en_recovery`）・最高速度（`max_speed`）と作成済みの機体への反映（Issue #675・#729）
 
 機体マスターの `specs.max_en` / `specs.en_recovery` は、機体の購入（`POST /api/shop/purchase/{id}`）と
 NPC 機の作成時に `mobile_suits` の同名カラムへコピーされる。バトルは `mobile_suits` 側の値を使う。
 `specs` にキーが無い機体マスター（Issue #675 より前に作ったもの）は既定値（`1000` / `100`）として扱う。
+最高速度 `specs.max_speed`（m/s）も同じ扱いで、キーが無ければ既定値 `80` になる。
 
-コピーなので、機体マスターの EN を変えても**作成済みの機体は古い値のまま**になる。反映するには
+コピーなので、機体マスターの EN や最高速度を変えても**作成済みの機体は古い値のまま**になる。反映するには
 `backend/scripts/maintenance/sync_mobile_suit_en.py` を実行する（既定は差分の表示のみ。`--apply` で書き込む）。
 GitHub Actions の `Sync Mobile Suit EN`（`.github/workflows/sync-mobile-suit-en.yml`）からも手動で実行できる。
 使い方は `backend/scripts/maintenance/README.md` を参照。
@@ -291,7 +293,7 @@ GitHub Actions の `Sync Mobile Suit EN`（`.github/workflows/sync-mobile-suit-e
 | エース機（`ace_pilots.mobile_suit`） | 同期しない。エース専用の値を [admin-ace-pilots.md](admin-ace-pilots.md) の画面で設定する |
 | 練習機 | プレイヤー機と同じく、練習機の機体マスターの値へ同期する。投入時の値は `max_en` 200 / `en_recovery` 10（練習機はビーム兵器を使う前提にしないため低くしている） |
 
-EN は機体強化（`/api/engineering/*`）の対象ではないため、機体マスターの値でそのまま上書きしてよい。
+EN と最高速度は機体強化（`/api/engineering/*`）の対象ではないため、機体マスターの値でそのまま上書きしてよい。
 
 ### 練習機（初期支給機体）（Issue #680）
 

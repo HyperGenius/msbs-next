@@ -142,6 +142,7 @@ NPC の出撃機体（`active_mobile_suit_id`）が未設定の場合は、作�
 
 - 基本: `name` / `max_hp` / `armor` / `mobility` / `sensor_range` / `beam_resistance` / `physical_resistance` / `max_en` / `en_recovery`
 - 適性・補正: `melee_aptitude` / `shooting_aptitude` / `accuracy_bonus` / `evasion_bonus` / `acceleration_bonus` / `turning_bonus`
+- 移動: `max_speed`（最高速度、m/s）
 - `tactics` / `missing_parts` / `weapons` / `weapon_slot_count`（Issue #543）
 
 プレイヤー向けの `MobileSuitUpdate` は流用しない。`MobileSuitUpdate` に武装などを足すと、プレイヤーが

@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { AcePilot, AcePilotCreate, MasterMobileSuit } from "@/types/admin";
 import { Weapon } from "@/types/weapon";
+import { DEFAULT_MAX_SPEED } from "@/components/admin/MobileSuitEditForm";
 import MasterMobileSuitSelect from "@/components/admin/MasterMobileSuitSelect";
 import { useAdminWeapons } from "@/hooks/useAdminWeapons";
 import {
@@ -133,6 +134,7 @@ const defaultValues: AcePilotFormValues = {
     physical_resistance: 0.1,
     max_en: 1500,
     en_recovery: 150,
+    max_speed: DEFAULT_MAX_SPEED,
     tactics: { priority: "CLOSEST", range: "BALANCED", weapon_switch_policy: DEFAULT_WEAPON_SWITCH_POLICY },
     missing_parts: [],
     weapon_slot_count: DEFAULT_WEAPON_SLOT_COUNT,
@@ -163,6 +165,7 @@ function toFormValues(ace: AcePilot): AcePilotFormValues {
       physical_resistance: ms.physical_resistance,
       max_en: ms.max_en,
       en_recovery: ms.en_recovery,
+      max_speed: ms.max_speed ?? DEFAULT_MAX_SPEED,
       tactics: tacticsToFormValues(ms.tactics),
       missing_parts: missingPartsToFormValues(ms.missing_parts),
       // 未設定の雛形はマッチング時と同じく装備数と既定値の大きい方を表示する

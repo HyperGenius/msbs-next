@@ -28,6 +28,7 @@ const validFormValues: AcePilotFormValues = {
     physical_resistance: 0.25,
     max_en: 1500,
     en_recovery: 150,
+    max_speed: 80,
     tactics: { priority: "WEAKEST", range: "MELEE", weapon_switch_policy: "RACK_ONLY" },
     missing_parts: [],
     weapon_slot_count: 2,

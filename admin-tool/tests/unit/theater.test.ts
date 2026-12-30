@@ -177,6 +177,7 @@ describe("地形適正", () => {
         evasion_bonus: 0,
         acceleration_bonus: 1,
         turning_bonus: 1,
+        max_speed: 80,
         weapons: [
           {
             id: "mg",

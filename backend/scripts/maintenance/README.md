@@ -76,8 +76,8 @@ python scripts/maintenance/offload_battle_logs_to_gcs.py --restore-archived --dr
 
 # sync_mobile_suit_en.py
 
-機体マスター（`master_mobile_suits.specs`）の `max_en` / `en_recovery` を、作成済みの機体（`mobile_suits`）へ同期するスクリプトです（Issue #675）。
-機体の EN は購入・作成時のコピーなので、機体マスターの EN を変えたあとに実行します。同期先とルールは `docs/features/admin-mobile-suits.md` を参照してください。
+機体マスター（`master_mobile_suits.specs`）の `max_en` / `en_recovery` / `max_speed` を、作成済みの機体（`mobile_suits`）へ同期するスクリプトです（Issue #675）。
+機体の EN と最高速度は購入・作成時のコピーなので、機体マスターの値を変えたあとに実行します。同期先とルールは `docs/features/admin-mobile-suits.md` を参照してください。
 
 > ⚠️ `--apply` を付けると実DB（Neon）へ書き込みます。本番に対しては、読み取りのみの実行結果を確認・承認してから実行してください。
 

@@ -52,7 +52,13 @@ from app.engine.step_move import (  # noqa: E402
     STEP_LUNGE,
 )
 from app.engine.suppression import SuppressionConfig  # noqa: E402
-from app.models.models import BattleLog, MobileSuit, Vector3, Weapon  # noqa: E402
+from app.models.models import (  # noqa: E402
+    DEFAULT_MAX_SPEED,
+    BattleLog,
+    MobileSuit,
+    Vector3,
+    Weapon,
+)
 from scripts.master_data import (  # noqa: E402
     MOBILE_SUITS,
     WEAPONS,
@@ -282,6 +288,7 @@ def _build_unit(
         evasion_bonus=specs.get("evasion_bonus", 0.0),
         acceleration_bonus=specs.get("acceleration_bonus", 1.0),
         turning_bonus=specs.get("turning_bonus", 1.0),
+        max_speed=specs.get("max_speed", DEFAULT_MAX_SPEED),
         weapons=[_build_weapon(w, suit_weapons) for w in loadout.weapon_ids],
         terrain_adaptability=specs.get("terrain_adaptability", {}),
         position=position,

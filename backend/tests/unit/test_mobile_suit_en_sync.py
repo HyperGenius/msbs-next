@@ -165,3 +165,19 @@ def test_trainer_mobile_suits_use_trainer_master_values(session: Session) -> Non
     assert trainer.max_en == trainer_master.specs["max_en"]
     assert trainer.en_recovery == trainer_master.specs["en_recovery"]
     assert report.updated_rows[TARGET_PLAYER] == 1
+
+
+def test_max_speed_is_synced_from_master(
+    session: Session, suits: dict[str, MobileSuit]
+) -> None:
+    """機体マスターの最高速度も、所有済みの機体へ反映する."""
+    _update_master(session, max_speed=95.0)
+
+    report = sync_mobile_suit_en(session, [MASTER_MS_ID])
+    session.commit()
+
+    session.refresh(suits["player"])
+    session.refresh(suits["npc"])
+    assert suits["player"].max_speed == 95.0
+    assert suits["npc"].max_speed == 80.0
+    assert report.changes[(TARGET_PLAYER, MASTER_MS_ID, "max_speed", 80.0, 95.0)] == 2

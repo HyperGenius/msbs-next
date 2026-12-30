@@ -42,6 +42,7 @@
 | `max_hp` / `armor` / `mobility` / `sensor_range` | 基本スペック |
 | `beam_resistance` / `physical_resistance` | 耐性（0〜1） |
 | `max_en` / `en_recovery` | EN 最大値・回復量 |
+| `max_speed` | 最高速度（m/s）。省略すると 80 |
 | `weapons` | 武装リスト（`Weapon`、最低1件） |
 | `weapon_slot_count` | 武器スロット数（任意、1以上。Issue #543）。マッチング時に生成する `mobile_suits` の行へコピーする。未設定なら `max(装備数, MAX_WEAPON_SLOTS)` |
 | `master_mobile_suit_id` | 取り込んだ機体マスターの ID（任意。Issue #545）。「機体マスターから取り込み」で設定し、マッチング時に生成する `mobile_suits` の行へコピーする。手入力に戻す操作はない（別の機体マスターを取り込むと上書きされる） |
@@ -183,7 +184,7 @@ TTL キャッシュ方式で `gamedata.py` から提供する。
     詳細は [admin-npcs.md](./admin-npcs.md) の「NPC機体編集フォーム」）。`tactics` のフォームで扱わないキーは保存時に残す
   - スキルは `SKILL_MASTER_DATA` と同じ選択肢から追加する（重複・レベル上限をクライアント側でも検証）
   - 機体タブの「機体マスターから取り込み」で `master_mobile_suits` の機体をプルダウンで選ぶと、機体名・スペック・欠損部位・武装を
-    フォームに流し込む（Issue #540）。EN（`max_en` / `en_recovery`）も機体マスターの値で上書きする（Issue #675）。戦術は機体マスターに無いため、フォームの現在値を残す。
+    フォームに流し込む（Issue #540）。EN（`max_en` / `en_recovery`）と最高速度（`max_speed`）も機体マスターの値で上書きする（Issue #675・#729）。戦術は機体マスターに無いため、フォームの現在値を残す。
     エース専用に EN を高くする場合は、取り込み後に EN 回復量を書き換える（ラベルに機体マスターの値を併記する）。
     既存エースの編集中、または入力済みのフォームでは、上書き前に確認ダイアログを出す。
     取り込んだ武装のフォーム外項目（`weapon_type` 等）は、保存時に同じ武器IDの取り込み元から引き継ぐ。

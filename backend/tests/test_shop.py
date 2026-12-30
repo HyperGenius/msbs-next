@@ -158,8 +158,10 @@ def test_purchase_mobile_suit_success(client, session):
         app.dependency_overrides.pop(get_current_user, None)
 
 
-def test_purchase_mobile_suit_copies_en_from_master(client, session, monkeypatch):
-    """購入した機体に、機体マスターの EN（max_en / en_recovery）がコピーされること."""
+def test_purchase_mobile_suit_copies_en_and_speed_from_master(
+    client, session, monkeypatch
+):
+    """購入した機体に、機体マスターの EN と最高速度がコピーされること."""
     from sqlalchemy.orm import attributes
 
     from app.core import gamedata as gd
@@ -167,7 +169,7 @@ def test_purchase_mobile_suit_copies_en_from_master(client, session, monkeypatch
 
     master = session.get(MasterMobileSuit, "zaku_ii")
     assert master is not None
-    master.specs = {**master.specs, "max_en": 800, "en_recovery": 40}
+    master.specs = {**master.specs, "max_en": 800, "en_recovery": 40, "max_speed": 95.0}
     attributes.flag_modified(master, "specs")
     session.add(master)
     session.commit()
@@ -187,6 +189,7 @@ def test_purchase_mobile_suit_copies_en_from_master(client, session, monkeypatch
         assert mobile_suit is not None
         assert mobile_suit.max_en == 800
         assert mobile_suit.en_recovery == 40
+        assert mobile_suit.max_speed == 95.0
     finally:
         app.dependency_overrides.pop(get_current_user, None)
 

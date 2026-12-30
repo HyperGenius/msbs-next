@@ -48,6 +48,7 @@ _MASTER_SPEC_FIELDS = (
     "evasion_bonus",
     "acceleration_bonus",
     "turning_bonus",
+    "max_speed",
     "missing_parts",
 )
 

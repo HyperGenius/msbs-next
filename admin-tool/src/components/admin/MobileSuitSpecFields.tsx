@@ -5,7 +5,7 @@ import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-
 import { z } from "zod";
 import { MasterMobileSuit, MasterWeapon, NpcMobileSuit } from "@/types/admin";
 import { Tactics, Weapon } from "@/types/weapon";
-import { weaponSchema } from "@/components/admin/MobileSuitEditForm";
+import { DEFAULT_MAX_SPEED, weaponSchema } from "@/components/admin/MobileSuitEditForm";
 import MasterWeaponSelect from "@/components/admin/MasterWeaponSelect";
 import { useAdminMobileSuits } from "@/hooks/useAdminMobileSuits";
 import { useAdminWeapons } from "@/hooks/useAdminWeapons";
@@ -101,6 +101,7 @@ export const mobileSuitSpecSchema = z.object({
   physical_resistance: z.number({ message: "Must be a number" }).min(0).max(1),
   max_en: z.number({ message: "Must be a number" }).int().nonnegative(),
   en_recovery: z.number({ message: "Must be a number" }).int().nonnegative(),
+  max_speed: z.number({ message: "Must be a number" }).positive("Must be > 0"),
   tactics: z.object({
     priority: z.enum(TACTICS_PRIORITIES),
     range: z.enum(TACTICS_RANGES),
@@ -285,6 +286,7 @@ export function masterToSpecValues(
     physical_resistance: specs.physical_resistance,
     max_en: specs.max_en,
     en_recovery: specs.en_recovery,
+    max_speed: specs.max_speed,
     missing_parts: missingPartsToFormValues(specs.missing_parts),
     weapon_slot_count: master.weapon_slot_count,
     weapons: specs.weapons.map((w) => ({
@@ -306,6 +308,7 @@ export function npcMobileSuitToSpecValues(ms: NpcMobileSuit): MobileSuitSpecForm
     physical_resistance: ms.physical_resistance,
     max_en: ms.max_en,
     en_recovery: ms.en_recovery,
+    max_speed: ms.max_speed ?? DEFAULT_MAX_SPEED,
     tactics: tacticsToFormValues(ms.tactics),
     missing_parts: missingPartsToFormValues(ms.missing_parts),
     weapon_slot_count: ms.weapon_slot_count,
@@ -445,6 +448,7 @@ export function MobileSuitSpecSection({ namePlaceholder }: { namePlaceholder?: s
               ["physical_resistance", "実弾耐性 (0-1)", "0.01"],
               ["max_en", "最大 EN", "1"],
               ["en_recovery", "EN 回復量 (/秒)", "1"],
+              ["max_speed", "最高速度 (m/s)", "0.1"],
               ["weapon_slot_count", "武器スロット数", "1"],
             ] as const
           ).map(([key, label, step]) => (

@@ -9,7 +9,7 @@ from sqlmodel import Session, func, select
 from app.core.gamedata import get_ace_pilots, get_shop_listing_by_id
 from app.core.skills import SKILL_COST, get_skill_definition
 from app.engine.objectives import ObjectiveResult
-from app.models.models import MobileSuit, NpcPilotUpdate, Pilot
+from app.models.models import DEFAULT_MAX_SPEED, MobileSuit, NpcPilotUpdate, Pilot
 
 # レベルアップ時に付与するステータスポイント数
 STATUS_POINTS_PER_LEVEL: int = 2
@@ -372,6 +372,7 @@ class PilotService:
             physical_resistance=specs.get("physical_resistance", 0.0),
             max_en=specs.get("max_en", 1000),
             en_recovery=specs.get("en_recovery", 100),
+            max_speed=specs.get("max_speed", DEFAULT_MAX_SPEED),
             weapons=specs["weapons"],
             missing_parts=specs.get("missing_parts", []),
             side="PLAYER",

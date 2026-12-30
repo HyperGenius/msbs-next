@@ -47,6 +47,7 @@ const validMobileSuit = {
     evasion_bonus: 0.0,
     acceleration_bonus: 1.0,
     turning_bonus: 1.0,
+    max_speed: 95,
     weapons: [validWeapon],
     terrain_adaptability: { SPACE: "A", FOREST: "B" },
   },
@@ -175,6 +176,16 @@ describe("masterMobileSuitSchema", () => {
     });
     expect(result.success).toBe(false);
     expect(result.error?.issues.some((i) => i.path.includes("beam_resistance"))).toBe(true);
+  });
+
+  it("specs.max_speed は送信値に残り、0 以下はエラー", () => {
+    const parsed = masterMobileSuitSchema.safeParse(validMobileSuit);
+    expect(parsed.success && parsed.data.specs.max_speed).toBe(95);
+    const invalid = masterMobileSuitSchema.safeParse({
+      ...validMobileSuit,
+      specs: { ...validMobileSuit.specs, max_speed: 0 },
+    });
+    expect(invalid.success).toBe(false);
   });
 
   it("specs.en_recovery が負の場合はエラー", () => {

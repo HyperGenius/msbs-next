@@ -19,6 +19,7 @@ const snapshot = {
   evasion_bonus: 0,
   acceleration_bonus: 1,
   turning_bonus: 1,
+  max_speed: 80,
   team_id: "A",
   position: { x: 1, y: 2, z: 3 },
   tactics: { priority: "CLOSEST", range: "BALANCED", legacy: "keep" },

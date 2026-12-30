@@ -1,7 +1,7 @@
-"""機体マスターの EN（max_en / en_recovery）を、作成済みの機体へ同期する.
+"""機体マスターの EN と最高速度を、作成済みの機体へ同期する.
 
 機体のスペックは購入・作成時に機体マスターからコピーされるため、
-機体マスターの EN を変えても作成済みの ``mobile_suits`` は古い値のままになる。
+機体マスターの値を変えても作成済みの ``mobile_suits`` は古い値のままになる。
 
 コピー元は次の順に引く。
 ``master_mobile_suit_id`` が NULL の機体（カラム追加前に購入した機体や、バックフィル前の練習機）があるため。
@@ -15,7 +15,7 @@
   ``include_npc`` を指定したときだけ同期する
 - エース機の雛形（``ace_pilots.mobile_suit``）: エース専用の値を持たせるため同期しない
 
-EN は機体強化の対象ではないので、機体マスターの値でそのまま上書きしてよい。
+どちらも機体強化の対象ではないので、機体マスターの値でそのまま上書きしてよい。
 """
 
 from collections import Counter
@@ -25,7 +25,7 @@ from sqlmodel import Session, col, select
 
 from app.models.models import MasterMobileSuit, MasterMobileSuitSpec, MobileSuit
 
-SYNCABLE_FIELDS: tuple[str, ...] = ("max_en", "en_recovery")
+SYNCABLE_FIELDS: tuple[str, ...] = ("max_en", "en_recovery", "max_speed")
 
 NPC_USER_ID_PREFIX = "npc-"
 
@@ -39,7 +39,9 @@ class MobileSuitEnSyncReport:
     """同期で変わる（変わった）値の集計."""
 
     # (同期先, コピー元ID, フィールド, 変更前, 変更後) → 件数
-    changes: Counter[tuple[str, str, str, int, int]] = field(default_factory=Counter)
+    changes: Counter[tuple[str, str, str, float, float]] = field(
+        default_factory=Counter
+    )
     # 同期先 → 更新した行数
     updated_rows: Counter[str] = field(default_factory=Counter)
 
@@ -54,15 +56,15 @@ class MobileSuitEnSyncReport:
 
 @dataclass
 class _Sources:
-    """コピー元の EN."""
+    """コピー元の値."""
 
     # 機体マスターID → フィールド → 値
-    values: dict[str, dict[str, int]]
+    values: dict[str, dict[str, float]]
     # 機体名 → コピー元ID
     ids_by_name: dict[str, str]
 
 
-def _en_values(specs: dict) -> dict[str, int]:
+def _syncable_values(specs: dict) -> dict[str, float]:
     # specs にキーが無いものは既定値として扱う（バトルで使われる値と同じ）
     return {
         name: specs.get(name, MasterMobileSuitSpec.model_fields[name].get_default())
@@ -71,13 +73,13 @@ def _en_values(specs: dict) -> dict[str, int]:
 
 
 def _load_sources(session: Session, source_ids: list[str] | None) -> _Sources:
-    values: dict[str, dict[str, int]] = {}
+    values: dict[str, dict[str, float]] = {}
     ids_by_name: dict[str, str] = {}
     stmt = select(MasterMobileSuit)
     if source_ids:
         stmt = stmt.where(col(MasterMobileSuit.id).in_(source_ids))
     for mms in session.exec(stmt).all():
-        values[mms.id] = _en_values(mms.specs or {})
+        values[mms.id] = _syncable_values(mms.specs or {})
         ids_by_name[mms.name] = mms.id
 
     missing = sorted(set(source_ids or []) - values.keys())
@@ -110,7 +112,7 @@ def sync_mobile_suit_en(
     master_ids: list[str] | None = None,
     include_npc: bool = False,
 ) -> MobileSuitEnSyncReport:
-    """機体マスターの EN を作成済みの機体へ反映し、変わった値を返す.
+    """機体マスターの EN と最高速度を作成済みの機体へ反映し、変わった値を返す.
 
     master_ids には機体マスターIDを指定する。None なら全件を対象にする。
     commit はしない。呼び出し元が結果を見て commit か rollback を選ぶ。
