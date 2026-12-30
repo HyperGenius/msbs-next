@@ -11,6 +11,10 @@ from sqlmodel import Session, select
 from app.core.gamedata import get_ace_pilots
 from app.core.npc_data import (
     NPC_HEAT_HAWK_NAME,
+    NPC_RIFLE_NAME,
+    NPC_RIFLE_OPTIMAL_RANGE,
+    NPC_RIFLE_RANGE_BOUNDS,
+    NPC_SENSOR_RANGE,
     NPC_WEAPON_ID_PREFIX,
     PERSONALITY_TYPES,
     build_npc_tactics,
@@ -400,9 +404,10 @@ class MatchingService:
         weapons = [
             Weapon(
                 id=f"{NPC_WEAPON_ID_PREFIX}{uuid.uuid4().hex[:8]}",
-                name="Zaku Machine Gun",
+                name=NPC_RIFLE_NAME,
                 power=random.randint(80, 120),
-                range=random.randint(350, 450),
+                range=random.randint(*NPC_RIFLE_RANGE_BOUNDS),
+                optimal_range=NPC_RIFLE_OPTIMAL_RANGE,
                 accuracy=random.randint(60, 75),
             ),
             Weapon(
@@ -437,6 +442,7 @@ class MatchingService:
             current_hp=max_hp,
             armor=armor,
             mobility=mobility,
+            sensor_range=NPC_SENSOR_RANGE,
             position=position,
             weapons=random.sample(weapons, k=random.randint(1, 2)),
             weapon_slot_count=MAX_WEAPON_SLOTS,

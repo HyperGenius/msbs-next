@@ -85,6 +85,25 @@ def test_no_enemy_in_sensor_range_at_start(
     assert (_distances(sim).min(axis=1) > np.array(ranges)).all()
 
 
+def test_spacing_uses_sensor_range_after_minovsky_effect() -> None:
+    """集団の間隔は、ミノフスキー粒子で縮んだ後の索敵範囲で決めること."""
+    normal = _sim(SpawnLayout.CLUSTERED, count=3, obstacle_density="NONE")
+    random.seed(1)
+    seed_numpy_rngs(1)
+    units = [_unit(f"u{i}") for i in range(3)]
+    dense = BattleSimulator(
+        units[0],
+        units[1:],
+        battlefield=BattleField(
+            spawn_layout=SpawnLayout.CLUSTERED, obstacle_density="NONE"
+        ),
+        minovsky_density=1.0,
+    )
+
+    assert _distances(dense).min() > 250.0
+    assert _distances(dense).min() < _distances(normal).min() - 100.0
+
+
 @pytest.mark.parametrize("layout", list(SpawnLayout))
 def test_units_spawn_inside_field_and_outside_obstacles(layout: SpawnLayout) -> None:
     """フィールドの中の、障害物に重ならない位置に出ること."""

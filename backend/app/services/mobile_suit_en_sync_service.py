@@ -1,4 +1,4 @@
-"""機体マスターの EN と最高速度を、作成済みの機体へ同期する.
+"""機体マスターの EN・最高速度・索敵範囲を、作成済みの機体へ同期する.
 
 機体のスペックは購入・作成時に機体マスターからコピーされるため、
 機体マスターの値を変えても作成済みの ``mobile_suits`` は古い値のままになる。
@@ -15,7 +15,7 @@
   ``include_npc`` を指定したときだけ同期する
 - エース機の雛形（``ace_pilots.mobile_suit``）: エース専用の値を持たせるため同期しない
 
-どちらも機体強化の対象ではないので、機体マスターの値でそのまま上書きしてよい。
+どれも機体強化の対象ではないので、機体マスターの値でそのまま上書きしてよい。
 """
 
 from collections import Counter
@@ -25,7 +25,12 @@ from sqlmodel import Session, col, select
 
 from app.models.models import MasterMobileSuit, MasterMobileSuitSpec, MobileSuit
 
-SYNCABLE_FIELDS: tuple[str, ...] = ("max_en", "en_recovery", "max_speed")
+SYNCABLE_FIELDS: tuple[str, ...] = (
+    "max_en",
+    "en_recovery",
+    "max_speed",
+    "sensor_range",
+)
 
 NPC_USER_ID_PREFIX = "npc-"
 
@@ -112,7 +117,7 @@ def sync_mobile_suit_en(
     master_ids: list[str] | None = None,
     include_npc: bool = False,
 ) -> MobileSuitEnSyncReport:
-    """機体マスターの EN と最高速度を作成済みの機体へ反映し、変わった値を返す.
+    """機体マスターの EN・最高速度・索敵範囲を作成済みの機体へ反映し、変わった値を返す.
 
     master_ids には機体マスターIDを指定する。None なら全件を対象にする。
     commit はしない。呼び出し元が結果を見て commit か rollback を選ぶ。

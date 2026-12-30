@@ -532,7 +532,7 @@ class BattleSimulator(
         )
         if self._spawn_layout is not None:
             required = layout_field_size(
-                self._spawn_layout, [u.sensor_range for u in self.units]
+                self._spawn_layout, self._effective_sensor_ranges()
             )
             side_len = max(side_len, min(MAX_FIELD_SIZE, required))
         elif uses_default_spawn_zones:
@@ -565,6 +565,11 @@ class BattleSimulator(
         if battlefield is not None and battlefield.field_size is not None:
             return battlefield.field_size
         return side_len
+
+    def _effective_sensor_ranges(self) -> list[float]:
+        """ミノフスキー濃度と環境の補正を掛けた、機体ごとの索敵範囲 (m) を返す."""
+        multiplier = self._sensor_range_multiplier()
+        return [unit.sensor_range * multiplier for unit in self.units]
 
     def _normalize_unit_parts(self) -> None:
         """全ユニットの parts (Issue #503) を PartState 辞書として正規化する.
@@ -740,7 +745,7 @@ class BattleSimulator(
         """
         points = place_units(
             layout,
-            [unit.sensor_range for unit in self.units],
+            self._effective_sensor_ranges(),
             self.map_bounds,
             self.obstacles,
             new_numpy_rng(),

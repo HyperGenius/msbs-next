@@ -69,9 +69,8 @@ class TargetingMixin:
         """
         alive_units = [u for u in self.units if u.current_hp > 0]  # type: ignore[attr-defined]
 
-        sensor_multiplier, falloff_exponent = self._minovsky_detection_params()
-        if self.environment_profile is not None:
-            sensor_multiplier *= self.environment_profile.sensor_range_multiplier
+        _, falloff_exponent = self._minovsky_detection_params()
+        sensor_multiplier = self._sensor_range_multiplier()
 
         # グリッドのセルサイズは実際に索敵に使う最大有効範囲以上に設定する
         # （セル幅 >= 探索半径であれば、3x3x3近傍セルの走査だけで漏れなく候補を捕捉できる）
@@ -144,6 +143,13 @@ class TargetingMixin:
             DETECTION_FALLOFF_EXPONENT + MINOVSKY_FALLOFF_EXPONENT_BONUS * m
         )
         return sensor_multiplier, falloff_exponent
+
+    def _sensor_range_multiplier(self) -> float:
+        """ミノフスキー濃度と環境タイプを合わせた、索敵範囲の倍率を返す."""
+        multiplier, _ = self._minovsky_detection_params()
+        if self.environment_profile is not None:
+            multiplier *= self.environment_profile.sensor_range_multiplier
+        return multiplier
 
     def _process_single_detection(
         self,
@@ -686,6 +692,22 @@ class TargetingMixin:
             weapon, {**weapon_state, "cooldown_remaining_sec": 0.0}, resources
         )
         return remaining if can_use_after_cooldown else None
+
+    def _becomes_usable_by_waiting(self, actor: MobileSuit, weapon: Weapon) -> bool:
+        """武器が今使えるか、再使用待ちと EN の回復を待てば使えるかを返す."""
+        if self._is_weapon_usable(actor, weapon):
+            return True
+        resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
+        weapon_state = self._get_or_init_weapon_state(weapon, resources)  # type: ignore[attr-defined]
+        expected_en = (
+            float(actor.max_en) if actor.en_recovery > 0 else resources["current_en"]
+        )
+        can_use, _ = self._check_attack_resources(  # type: ignore[attr-defined]
+            weapon,
+            {**weapon_state, "cooldown_remaining_sec": 0.0},
+            {**resources, "current_en": expected_en},
+        )
+        return can_use
 
     def _select_weapon_fuzzy(
         self, actor: MobileSuit, target: MobileSuit

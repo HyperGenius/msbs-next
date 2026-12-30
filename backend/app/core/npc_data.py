@@ -42,6 +42,13 @@ def build_npc_tactics(personality: str, role: str | None = None) -> dict[str, st
 
 NPC_WEAPON_ID_PREFIX = "npc_weapon_"
 NPC_HEAT_HAWK_NAME = "Heat Hawk"
+NPC_RIFLE_NAME = "Zaku Machine Gun"
+
+# 自動生成 NPC の射撃武器と索敵範囲。機体マスターの量産機と同じ水準にする。
+NPC_RIFLE_RANGE_SCALE = 1.5
+NPC_RIFLE_RANGE_BOUNDS = (525, 675)
+NPC_RIFLE_OPTIMAL_RANGE = 450.0
+NPC_SENSOR_RANGE = 750.0
 
 # 最適距離が射程を超えると、射程内のどこで攻撃しても命中率が下がる。
 # 武器マスターのビームサーベル（射程 150m・最適距離 100m）と同じ比率にする。
