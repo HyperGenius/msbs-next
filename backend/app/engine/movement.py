@@ -56,6 +56,7 @@ from app.engine.facing import (
 )
 from app.engine.melee_clash import advance_knockback
 from app.engine.obstacle_avoidance import ObstacleAvoidanceMixin
+from app.engine.patrol import PatrolMixin
 from app.engine.spatial_grid import UnitSpatialGrid
 from app.models.models import BattleLog, MobileSuit, RetreatPoint, Vector3, Weapon
 
@@ -72,7 +73,7 @@ class EngagementRange(NamedTuple):
         return self.distance + self.tolerance
 
 
-class MovementMixin(ObstacleAvoidanceMixin):
+class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
     """移動・慣性・ポテンシャルフィールド処理のミックスイン."""
 
     # BattleSimulator が提供するインスタンス属性 (mypy 向け型宣言のみ; 実体は simulation.py)
@@ -129,7 +130,7 @@ class MovementMixin(ObstacleAvoidanceMixin):
         pos_unit: np.ndarray,
         weapon_range: float,
     ) -> np.ndarray:
-        """高脅威敵（自機射程外）への斥力ベクトルを返す（距離減衰付き. Issue #453）.
+        """位置を知っている高脅威敵（自機射程外）への斥力ベクトルを返す（距離減衰付き. Issue #453）.
 
         Issue #450 時点の実装は `(-vec_to_enemy) / max(dist, 1.0)` であり、
         `vec_to_enemy` の大きさが `dist` に等しいため `dist >= 1.0` の範囲では
@@ -146,7 +147,7 @@ class MovementMixin(ObstacleAvoidanceMixin):
         force = np.zeros(3)
         grid = self._get_threat_repulsion_grid()  # type: ignore[attr-defined]
         for enemy in grid.radius_neighbors(pos_unit, THREAT_REPULSION_CUTOFF_RADIUS):
-            if enemy.current_hp <= 0 or enemy.team_id == unit.team_id:
+            if enemy.current_hp <= 0 or not self._knows_position(unit, enemy):
                 continue
             vec_to_enemy = enemy.position.to_numpy() - pos_unit
             dist = float(np.linalg.norm(vec_to_enemy))
@@ -351,21 +352,18 @@ class MovementMixin(ObstacleAvoidanceMixin):
         weapon: Weapon | None = None,
         engagement: EngagementRange | None = None,
     ) -> np.ndarray:
-        """最近敵への引力ベクトルを返す（MOVE行動時）.
+        """位置を知っている最も近い敵への引力ベクトルを返す（MOVE行動時）.
 
-        `UnitSpatialGrid.nearest()` の環状探索を使い、近傍セルに候補がいない場合は
-        探索範囲を自動的に拡張することで、単純な近傍セル限定探索とは異なり常に
-        真のグローバル最近敵を選択する（Issue #450）。
-        索敵済みの最近敵が `weapon` の射程内にいて射線が通るときは、
+        そのような敵がいなければ、`_search_destination()` の行き先へ引く。
+        発見済みの敵が `weapon` の射程内にいて射線が通るときは、
         目標交戦距離のばねにする。
         """
-        grid = self._get_movement_grid()  # type: ignore[attr-defined]
-        closest_enemy = grid.nearest(
-            pos_unit,
-            lambda u: u.current_hp > 0 and u.team_id != unit.team_id,
-        )
+        closest_enemy = self._nearest_known_enemy(unit, pos_unit)
         if closest_enemy is None:
-            return np.zeros(3)
+            destination, _ = self._search_destination(unit, pos_unit)
+            vec = destination - pos_unit
+            vec[1] = 0.0
+            return CLOSEST_ENEMY_ATTRACTION_COEFF * vec / float(np.linalg.norm(vec))
         pos_enemy = closest_enemy.position.to_numpy()
         vec = pos_enemy - pos_unit
         dist = float(np.linalg.norm(vec))
@@ -375,7 +373,8 @@ class MovementMixin(ObstacleAvoidanceMixin):
             engagement is not None
             and weapon is not None
             and dist <= float(weapon.range)
-            and closest_enemy.id in self.team_detected_units.get(unit.team_id, set())  # type: ignore[attr-defined]
+            and closest_enemy.id
+            in self.team_detected_units.get(unit.team_id or "", set())
             and has_los(pos_unit, pos_enemy, self.obstacles)  # type: ignore[attr-defined]
         ):
             return self._engagement_force(
@@ -1174,63 +1173,9 @@ class MovementMixin(ObstacleAvoidanceMixin):
             return
 
         pos_actor = actor.position.to_numpy()
-        unit_id = str(actor.id)
+        destination, is_last_known = self._search_destination(actor, pos_actor)
+        distance = self._xz_distance(destination, pos_actor)
 
-        # LOS 喪失済みの最終既知座標がある場合はそこへ向かう（Phase A）
-        last_known = self.unit_resources[unit_id].get("last_known_enemy_position", {})  # type: ignore[attr-defined]
-        if last_known:
-            # 最も近い最終既知座標を選ぶ
-            best_pos: np.ndarray | None = None
-            best_dist = float("inf")
-            for pos_list in last_known.values():
-                p = np.array(pos_list)
-                d = float(np.linalg.norm(p - pos_actor))
-                if d < best_dist:
-                    best_dist = d
-                    best_pos = p
-            if best_pos is not None:
-                diff_vector = best_pos - pos_actor
-                distance = float(np.linalg.norm(diff_vector))
-                if distance > 0:
-                    desired_direction = self._calculate_potential_field(
-                        actor,
-                        target=None,
-                        retreat_points=self.retreat_points,  # type: ignore[attr-defined]
-                        dt=dt,
-                    )
-                    self._apply_inertia(actor, desired_direction, dt)
-                    if self._should_log_move(actor, distance):
-                        self.logs.append(  # type: ignore[attr-defined]
-                            BattleLog(
-                                timestamp=self.elapsed_time,  # type: ignore[attr-defined]
-                                actor_id=actor.id,
-                                action_type="MOVE",
-                                message=(
-                                    f"{self._format_actor_name(actor)}が最終目撃地点へ向かっている"  # type: ignore[attr-defined]
-                                    f" (残距離: {int(distance)}m)"
-                                ),
-                                position_snapshot=actor.position,
-                                velocity_snapshot=Vector3.from_numpy(
-                                    self.unit_resources[unit_id]["velocity_vec"]  # type: ignore[attr-defined]
-                                ),
-                            )
-                        )
-                    return
-
-        # 最も近い敵の方向へ移動（まだ発見していなくても）
-        closest_enemy = min(
-            potential_targets,
-            key=lambda t: np.linalg.norm(t.position.to_numpy() - pos_actor),
-        )
-
-        pos_target = closest_enemy.position.to_numpy()
-        diff_vector = pos_target - pos_actor
-        distance = float(np.linalg.norm(diff_vector))
-
-        if distance == 0:
-            return
-
-        # ポテンシャルフィールドで目標方向を算出し、慣性モデルで移動
         desired_direction = self._calculate_potential_field(
             actor,
             target=None,
@@ -1240,12 +1185,13 @@ class MovementMixin(ObstacleAvoidanceMixin):
         self._apply_inertia(actor, desired_direction, dt)
 
         if self._should_log_move(actor, distance):
+            activity = "最終目撃地点へ向かっている" if is_last_known else "索敵中"
             self.logs.append(  # type: ignore[attr-defined]
                 BattleLog(
                     timestamp=self.elapsed_time,  # type: ignore[attr-defined]
                     actor_id=actor.id,
                     action_type="MOVE",
-                    message=f"{self._format_actor_name(actor)}が索敵中 (残距離: {int(distance)}m)",  # type: ignore[attr-defined]
+                    message=f"{self._format_actor_name(actor)}が{activity} (残距離: {int(distance)}m)",  # type: ignore[attr-defined]
                     position_snapshot=actor.position,
                     velocity_snapshot=Vector3.from_numpy(
                         self.unit_resources[str(actor.id)]["velocity_vec"]  # type: ignore[attr-defined]

@@ -4,6 +4,8 @@
 引力・斥力の各ソースが正しく合成されることを確認する。
 """
 
+from unittest.mock import patch
+
 import numpy as np
 import pytest
 
@@ -112,6 +114,7 @@ def test_potential_field_move_attracts_to_nearest_enemy() -> None:
         "Enemy", "ENEMY", "ET", Vector3(x=1200, y=0, z=1000), weapon_power=10.0
     )
     sim = BattleSimulator(player, [enemy])
+    sim.team_detected_units["PT"].add(enemy.id)
 
     sim.unit_resources[str(player.id)]["current_action"] = "MOVE"
     direction = sim._calculate_potential_field(player, target=None)
@@ -120,7 +123,7 @@ def test_potential_field_move_attracts_to_nearest_enemy() -> None:
 
 
 def test_potential_field_attack_without_target_seeks_nearest_enemy() -> None:
-    """ATTACK 行動で target=None（索敵が外れた）なら、最近敵へ向かうこと.
+    """ATTACK 行動で target=Noneなら、最近敵へ向かうこと.
 
     ATTACK 引力は target が無いため加算されない。
     代わりに MOVE と同じ最近敵への引力で探しに行く。
@@ -131,6 +134,7 @@ def test_potential_field_attack_without_target_seeks_nearest_enemy() -> None:
         "Enemy", "ENEMY", "ET", Vector3(x=1200, y=0, z=1000), weapon_power=10.0
     )
     sim = BattleSimulator(player, [enemy])
+    sim.team_detected_units["PT"].add(enemy.id)
 
     sim.unit_resources[str(player.id)]["current_action"] = "ATTACK"
     direction = sim._calculate_potential_field(player, target=None)
@@ -353,6 +357,7 @@ def test_potential_field_high_threat_enemy_repulsion() -> None:
         weapon_power=200.0,  # threat_score = 200/100 = 2.0 > 0.5
     )
     sim = BattleSimulator(player, [high_threat_enemy])
+    sim.team_detected_units["PT"].add(high_threat_enemy.id)
     sim.unit_resources[str(player.id)]["current_action"] = "MOVE"
     direction_high_threat = sim._calculate_potential_field(player)
 
@@ -367,6 +372,7 @@ def test_potential_field_high_threat_enemy_repulsion() -> None:
         wid="lt",
     )
     sim_low = BattleSimulator(player, [low_threat_enemy])
+    sim_low.team_detected_units["PT"].add(low_threat_enemy.id)
     sim_low.unit_resources[str(player.id)]["current_action"] = "MOVE"
     direction_low_threat = sim_low._calculate_potential_field(player)
 
@@ -406,6 +412,8 @@ def test_threat_enemy_repulsion_no_decay_within_scale() -> None:
     )
     sim_near = BattleSimulator(player, [near_enemy])
     sim_far = BattleSimulator(player, [far_enemy])
+    sim_near.team_detected_units["PT"].add(near_enemy.id)
+    sim_far.team_detected_units["PT"].add(far_enemy.id)
 
     force_near = sim_near._threat_enemy_repulsion(
         player, player.position.to_numpy(), weapon_range=50.0
@@ -447,6 +455,7 @@ def test_threat_enemy_repulsion_decays_beyond_scale() -> None:
         wid="e",
     )
     sim = BattleSimulator(player, [enemy])
+    sim.team_detected_units["PT"].add(enemy.id)
 
     force = sim._threat_enemy_repulsion(
         player, player.position.to_numpy(), weapon_range=50.0
@@ -480,6 +489,7 @@ def test_threat_enemy_repulsion_cutoff_beyond_radius() -> None:
         wid="far",
     )
     sim = BattleSimulator(player, [far_enemy])
+    sim.team_detected_units["PT"].add(far_enemy.id)
 
     force = sim._threat_enemy_repulsion(
         player, player.position.to_numpy(), weapon_range=50.0
@@ -677,17 +687,15 @@ def test_search_movement_uses_potential_field() -> None:
 
 
 def test_search_movement_no_log_when_distance_short() -> None:
-    """_search_movement で距離 < MOVE_LOG_MIN_DIST の場合ログが出力されないこと."""
+    """行き先まで MOVE_LOG_MIN_DIST 未満なら、MOVE ログを出さないこと."""
     player = _make_unit("Player", "PLAYER", "PT", Vector3(x=2500, y=0, z=2500))
-    # 50m しか離れていない敵（MOVE_LOG_MIN_DIST=100 未満）
-    enemy = _make_unit(
-        "Enemy", "ENEMY", "ET", Vector3(x=2550, y=0, z=2500), weapon_power=10.0
-    )
+    enemy = _make_unit("Enemy", "ENEMY", "ET", Vector3(x=3500, y=0, z=2500))
     sim = BattleSimulator(player, [enemy])
-    sim._search_movement(player, dt=0.1)
+    near = np.array([2500.0 + MOVE_LOG_MIN_DIST / 2, 0.0, 2500.0])
+    with patch.object(sim, "_search_destination", return_value=(near, False)):
+        sim._search_movement(player, dt=0.1)
 
-    move_logs = [log for log in sim.logs if log.action_type == "MOVE"]
-    assert len(move_logs) == 0, "近距離索敵では MOVE ログが抑制されること"
+    assert [log for log in sim.logs if log.action_type == "MOVE"] == []
 
 
 # ---------------------------------------------------------------------------

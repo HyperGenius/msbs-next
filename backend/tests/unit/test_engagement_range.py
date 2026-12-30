@@ -315,15 +315,17 @@ class TestPotentialFieldEngagement:
 
         assert _radial(direction, player, enemy) < 0.0
 
-    def test_move_approaches_undetected_enemy(self) -> None:
-        """MOVE 中、未索敵の敵には従来どおり近づく."""
+    def test_move_ignores_undetected_enemy(self) -> None:
+        """MOVE 中、未索敵の敵ではなく巡回地点へ向かう."""
         sim, player, enemy = _setup(_CENTER - 50, _CENTER + 50)
         sim.team_detected_units["PT"].discard(enemy.id)
-        sim.unit_resources[str(player.id)]["current_action"] = "MOVE"
+        resources = sim.unit_resources[str(player.id)]
+        resources["current_action"] = "MOVE"
+        resources["patrol_point"] = np.array([_CENTER - 700.0, 0.0, _CENTER])
 
         direction = sim._calculate_potential_field(player, target=None)
 
-        assert _radial(direction, player, enemy) > 0.9
+        assert _radial(direction, player, enemy) < -0.9
 
     def test_back_off_does_not_push_into_boundary(self) -> None:
         """境界際で後退するときは、境界へ向かわず壁沿いに動く."""

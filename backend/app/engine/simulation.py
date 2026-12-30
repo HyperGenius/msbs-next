@@ -28,6 +28,9 @@ from app.engine.constants import (
     SPAWN_CENTER_SEARCH_MAX_TRIES,
     SPAWN_DETECTION_SAFETY_MARGIN,
     SPAWN_INITIAL_SPEED_RATIO,
+    SPAWN_LAYOUT_AREA_PER_UNIT,
+    SPAWN_LAYOUT_SHRINK_STAGES,
+    SPAWN_POINT_RADIUS,
     SPAWN_ZONE_MAP_OFFSET,
     SPAWN_ZONE_MIN_DIST_RELAXATION_FACTOR,
     SPAWN_ZONE_RADIUS_2TEAM,
@@ -51,6 +54,7 @@ from app.engine.objectives import (
 )
 from app.engine.rng import new_numpy_rng
 from app.engine.spatial_grid import PointSpatialGrid, UnitSpatialGrid
+from app.engine.spawn_layout import layout_field_size, place_units
 from app.engine.step_move import StepMoveMixin
 from app.engine.strategy_controller import TeamMetrics, TeamStrategyController
 from app.engine.suppression import SuppressionConfig, SuppressionMixin
@@ -62,6 +66,7 @@ from app.models.models import (
     MobileSuit,
     Obstacle,
     RetreatPoint,
+    SpawnLayout,
     SpawnZone,
     Vector3,
 )
@@ -334,56 +339,15 @@ class BattleSimulator(
             if unit.team_id is None:
                 unit.team_id = str(unit.id)
 
-        # フィールドスケーリング: 総ユニット数に応じて map_bounds を動的計算 (Phase 6-5)
-        # グローバル定数 MAP_BOUNDS を変更せず、インスタンス変数として保持する
-        n_total = len(self.units)
-        side_len = math.sqrt(n_total * AREA_PER_UNIT)
-        side_len = max(MIN_FIELD_SIZE, min(MAX_FIELD_SIZE, side_len))
-
-        # スポーン時の索敵回避: デフォルトスポーン領域を使う場合、チーム間のスポーン領域が
-        # 「戦闘参加ユニットの最大 sensor_range + 安全マージン」以上離れるようフィールド
-        # サイズを拡張する。ユニット数が少ない戦闘では AREA_PER_UNIT 由来の面積が
-        # MIN_FIELD_SIZE にクランプされてしまい、sensor_range に対してフィールドが
-        # 狭すぎ、スポーン直後から索敵が成立してしまうケースがあったための対応。
-        # battlefield が明示的に渡されなかった場合、_resolve_obstacles_and_spawn_zones
-        # 自体が呼ばれず spawn_zones は生成されない（後方互換性）ため、その場合は
-        # フィールド拡張も行わない
-        uses_default_spawn_zones = (
-            battlefield is not None and not battlefield.spawn_zones
-        )
-        if uses_default_spawn_zones:
-            n_teams = len({u.team_id for u in self.units if u.team_id is not None})
-            max_sensor_range = max((u.sensor_range for u in self.units), default=500.0)
-            # 障害物が生成される場合、スポーン中心は _find_clear_spawn_center() により
-            # 最大 SPAWN_CENTER_JITTER_RADIUS だけ障害物回避のためジッターしうる。
-            # 最悪ケース（異チームの2ゾーンが互いに近づく向きへジッター）でも
-            # required_separation を下回らないよう、両ゾーン分（×2）を安全マージンに
-            # 上乗せしておく（Copilotレビュー指摘への対応）。
-            required_separation = (
-                max_sensor_range
-                + SPAWN_DETECTION_SAFETY_MARGIN
-                + 2.0 * SPAWN_CENTER_JITTER_RADIUS
-            )
-            required_field_size = self._min_field_size_for_team_layout(
-                n_teams, required_separation
-            )
-            if required_field_size > MAX_FIELD_SIZE:
-                logger.warning(
-                    "チーム数 %d・最大索敵範囲 %.1fm では MAX_FIELD_SIZE=%.1fm 内で"
-                    "スポーン時の索敵回避を保証できません。フィールドを上限まで拡張します。",
-                    n_teams,
-                    max_sensor_range,
-                    MAX_FIELD_SIZE,
-                )
-            side_len = max(side_len, min(MAX_FIELD_SIZE, required_field_size))
-        # 指定した辺長は、スポーン領域と撤退ポイントの座標の前提になっている。
-        # そのためユニット数による拡大・縮小より優先する。
-        if battlefield is not None and battlefield.field_size is not None:
-            side_len = battlefield.field_size
-
+        self._spawn_layout: SpawnLayout | None = self._resolve_spawn_layout(battlefield)
+        side_len = self._resolve_side_len(battlefield)
         self.map_bounds: tuple[float, float] = (0.0, side_len)
         # エリア収縮の基準中心（固定・以後変化しない。Issue #474）
         self._map_center: float = side_len / 2.0
+        self._initial_side_len: float = side_len
+        self._homes_on_undetected: bool = (
+            battlefield is not None and battlefield.homes_on_undetected
+        )
         # いずれかのチームの生存数が SHRINK_PAUSE_ALIVE_THRESHOLD 以下になり
         # 収縮を停止した状態を一度だけログに記録するためのフラグ
         self._shrink_paused: bool = False
@@ -437,6 +401,8 @@ class BattleSimulator(
                 "movement_heading_deg": 0.0,  # 移動方向の向き (XZ平面, 度) (Phase 6-1: heading_deg からリネーム)
                 "body_heading_deg": 0.0,  # 胴体（砲塔）の向き (XZ平面, 度) (Phase 6-1)
                 "status": "ACTIVE",  # ユニット状態: ACTIVE / RETREATED / DESTROYED (Phase 3-3)
+                # 敵を探すときに向かう座標 (np.ndarray)
+                "patrol_point": np.array([self._map_center, 0.0, self._map_center]),
                 "last_known_enemy_position": {},  # {enemy_id: [x, y, z]} LOS 喪失時の最終座標 (Phase A)
                 "is_boosting": False,  # ブースト中フラグ (Phase B)
                 "boost_elapsed": 0.0,  # 現ブーストの継続時間 (s) (Phase B)
@@ -527,6 +493,78 @@ class BattleSimulator(
 
         # シグモイドダメージ計算キャッシュ: 全ユニット分を一括計算 (Phase E-1)
         self._build_combat_multiplier_cache()
+
+    def _resolve_spawn_layout(
+        self, battlefield: BattleField | None
+    ) -> SpawnLayout | None:
+        """適用する配置形式を返す。全員が単騎でなければ使わない."""
+        if (
+            battlefield is None
+            or battlefield.spawn_layout is None
+            or battlefield.spawn_zones
+        ):
+            return None
+        if len({unit.team_id for unit in self.units}) != len(self.units):
+            return None
+        return SpawnLayout(battlefield.spawn_layout)
+
+    def _resolve_side_len(self, battlefield: BattleField | None) -> float:
+        """フィールドの辺長 (m) を、ユニット数と配置から決める."""
+        # フィールドスケーリング: 総ユニット数に応じて map_bounds を動的計算 (Phase 6-5)
+        # グローバル定数 MAP_BOUNDS を変更せず、インスタンス変数として保持する
+        n_total = len(self.units)
+        area_per_unit = (
+            AREA_PER_UNIT if self._spawn_layout is None else SPAWN_LAYOUT_AREA_PER_UNIT
+        )
+        side_len = math.sqrt(n_total * area_per_unit)
+        side_len = max(MIN_FIELD_SIZE, min(MAX_FIELD_SIZE, side_len))
+
+        # スポーン時の索敵回避: デフォルトスポーン領域を使う場合、チーム間のスポーン領域が
+        # 「戦闘参加ユニットの最大 sensor_range + 安全マージン」以上離れるようフィールド
+        # サイズを拡張する。ユニット数が少ない戦闘では AREA_PER_UNIT 由来の面積が
+        # MIN_FIELD_SIZE にクランプされてしまい、sensor_range に対してフィールドが
+        # 狭すぎ、スポーン直後から索敵が成立してしまうケースがあったための対応。
+        # battlefield が明示的に渡されなかった場合、_resolve_obstacles_and_spawn_zones
+        # 自体が呼ばれず spawn_zones は生成されない（後方互換性）ため、その場合は
+        # フィールド拡張も行わない
+        uses_default_spawn_zones = (
+            battlefield is not None and not battlefield.spawn_zones
+        )
+        if self._spawn_layout is not None:
+            required = layout_field_size(
+                self._spawn_layout, [u.sensor_range for u in self.units]
+            )
+            side_len = max(side_len, min(MAX_FIELD_SIZE, required))
+        elif uses_default_spawn_zones:
+            n_teams = len({u.team_id for u in self.units if u.team_id is not None})
+            max_sensor_range = max((u.sensor_range for u in self.units), default=500.0)
+            # 障害物が生成される場合、スポーン中心は _find_clear_spawn_center() により
+            # 最大 SPAWN_CENTER_JITTER_RADIUS だけ障害物回避のためジッターしうる。
+            # 最悪ケース（異チームの2ゾーンが互いに近づく向きへジッター）でも
+            # required_separation を下回らないよう、両ゾーン分（×2）を安全マージンに
+            # 上乗せしておく（Copilotレビュー指摘への対応）。
+            required_separation = (
+                max_sensor_range
+                + SPAWN_DETECTION_SAFETY_MARGIN
+                + 2.0 * SPAWN_CENTER_JITTER_RADIUS
+            )
+            required_field_size = self._min_field_size_for_team_layout(
+                n_teams, required_separation
+            )
+            if required_field_size > MAX_FIELD_SIZE:
+                logger.warning(
+                    "チーム数 %d・最大索敵範囲 %.1fm では MAX_FIELD_SIZE=%.1fm 内で"
+                    "スポーン時の索敵回避を保証できません。フィールドを上限まで拡張します。",
+                    n_teams,
+                    max_sensor_range,
+                    MAX_FIELD_SIZE,
+                )
+            side_len = max(side_len, min(MAX_FIELD_SIZE, required_field_size))
+        # 指定した辺長は、スポーン領域と撤退ポイントの座標の前提になっている。
+        # そのためユニット数による拡大・縮小より優先する。
+        if battlefield is not None and battlefield.field_size is not None:
+            return battlefield.field_size
+        return side_len
 
     def _normalize_unit_parts(self) -> None:
         """全ユニットの parts (Issue #503) を PartState 辞書として正規化する.
@@ -628,6 +666,9 @@ class BattleSimulator(
         Returns:
             生成されたスポーン領域リスト
         """
+        if self._spawn_layout is not None:
+            return self._generate_layout_spawn_zones(self._spawn_layout)
+
         map_min, map_max = self.map_bounds
         offset = SPAWN_ZONE_MAP_OFFSET  # マップ端からのオフセット (m)
 
@@ -691,6 +732,35 @@ class BattleSimulator(
             )
             for team_id, (cx, cz) in zip(team_ids, centers, strict=True)
         ]
+
+    def _generate_layout_spawn_zones(self, layout: SpawnLayout) -> list[SpawnZone]:
+        """配置形式に沿って、1 機ごとのスポーン領域を作る.
+
+        小集団では、最初の行き先を集団の中心にする。
+        """
+        points = place_units(
+            layout,
+            [unit.sensor_range for unit in self.units],
+            self.map_bounds,
+            self.obstacles,
+            new_numpy_rng(),
+        )
+        zones: list[SpawnZone] = []
+        for unit, point in zip(self.units, points, strict=True):
+            assert unit.team_id is not None
+            self.unit_resources[str(unit.id)]["patrol_point"] = (
+                np.array([point.group_center[0], 0.0, point.group_center[1]])
+                if layout == SpawnLayout.CLUSTERED
+                else self._pick_patrol_point()
+            )
+            zones.append(
+                SpawnZone(
+                    team_id=unit.team_id,
+                    center=Vector3(x=point.x, y=0.0, z=point.z),
+                    radius=SPAWN_POINT_RADIUS,
+                )
+            )
+        return zones
 
     @staticmethod
     def _remove_obstacles_overlapping_spawn_zones(
@@ -853,8 +923,8 @@ class BattleSimulator(
         self.battlefield.spawn_zones から team_id をキーとした領域マップを作成し、
         各チームのユニットを対応する領域内にランダム配置する。
         ALLY_REPULSION_RADIUS 以上の同チーム内間隔を保証する。
-        また、各ユニットにはスポーン領域中心からフィールド中心へ向かう方向へ
-        SPAWN_INITIAL_SPEED_RATIO 分の初速を付与し、フィールドに侵入していく
+        また、各ユニットにはスポーン領域中心から最初の行き先（既定はフィールド中心）へ
+        向かう方向へ SPAWN_INITIAL_SPEED_RATIO 分の初速を付与し、フィールドに侵入していく
         シチュエーションを表現する。
         """
         zone_map: dict[str, SpawnZone] = {
@@ -869,16 +939,14 @@ class BattleSimulator(
             if unit.team_id and unit.team_id in zone_map:
                 team_units.setdefault(unit.team_id, []).append(unit)
 
-        map_min, map_max = self.map_bounds
-        field_center = (map_min + map_max) / 2.0
-
         rng = new_numpy_rng()
         for team_id, units in team_units.items():
             zone = zone_map[team_id]
 
-            # スポーン領域中心からフィールド中心への単位方向ベクトル (XZ平面)
+            # スポーン領域中心から最初の行き先への単位方向ベクトル (XZ平面)
+            destination = self.unit_resources[str(units[0].id)]["patrol_point"]
             direction = np.array(
-                [field_center - zone.center.x, 0.0, field_center - zone.center.z]
+                [destination[0] - zone.center.x, 0.0, destination[2] - zone.center.z]
             )
             direction_norm = float(np.linalg.norm(direction))
             unit_direction = (
@@ -1162,7 +1230,12 @@ class BattleSimulator(
         SHRINK_PAUSE_ALIVE_THRESHOLD 以下の場合は収縮を停止する（決着直前の
         不自然な圧縮を避けるため）。
         """
-        if not self._area_shrink_enabled or self._step_count < SHRINK_START_STEP:
+        if not self._area_shrink_enabled:
+            return
+        if self._spawn_layout is not None:
+            self._staged_shrink(self._spawn_layout)
+            return
+        if self._step_count < SHRINK_START_STEP:
             return
         if (self._step_count - SHRINK_START_STEP) % SHRINK_INTERVAL_STEPS != 0:
             return
@@ -1195,7 +1268,20 @@ class BattleSimulator(
                 )
             return
 
-        new_side_len = max(MIN_SHRUNK_FIELD_SIZE, current_side_len * SHRINK_RATIO)
+        self._shrink_to(current_side_len * SHRINK_RATIO)
+
+    def _staged_shrink(self, layout: SpawnLayout) -> None:
+        """配置形式ごとに決めた時刻に、決めた大きさへ収縮させる."""
+        for step, ratio in SPAWN_LAYOUT_SHRINK_STAGES[layout]:
+            if step == self._step_count:
+                self._shrink_to(self._initial_side_len * ratio)
+
+    def _shrink_to(self, side_len: float) -> None:
+        """エリアを `side_len` まで縮める。下限より小さくはしない."""
+        map_min, map_max = self.map_bounds
+        new_side_len = max(MIN_SHRUNK_FIELD_SIZE, side_len)
+        if new_side_len >= map_max - map_min:
+            return
         new_min = self._map_center - new_side_len / 2.0
         new_max = self._map_center + new_side_len / 2.0
         self.map_bounds = (new_min, new_max)

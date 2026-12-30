@@ -23,6 +23,7 @@ from app.models.models import (
     MasterTheaterCreate,
     MasterTheaterEntry,
     MasterTheaterUpdate,
+    SpawnLayout,
 )
 from app.services.drop_table_service import DropTableService
 
@@ -56,18 +57,23 @@ class TheaterAssignment:
     minovsky_density: float
 
 
+def _default_battlefield() -> BattleField:
+    """戦域が無いときのバトルロイヤルのフィールドを返す."""
+    return BattleField(spawn_layout=SpawnLayout.SCATTERED)
+
+
 @dataclass(frozen=True)
 class BattleConditions:
     """戦闘に適用する戦域の条件.
 
-    既定値は戦域を導入する前の条件（宇宙・濃度0・障害物 MEDIUM）。
+    既定値は、宇宙・濃度0・障害物 MEDIUM・全域に散らす配置。
     """
 
     theater_id: str | None = None
     environment: str = "SPACE"
     environment_profile: EnvironmentProfile | None = None
     minovsky_density: float = 0.0
-    battlefield: BattleField = field(default_factory=BattleField)
+    battlefield: BattleField = field(default_factory=_default_battlefield)
 
     def simulator_kwargs(self) -> dict[str, Any]:
         """`BattleSimulator` に渡すキーワード引数を返す."""
@@ -190,14 +196,19 @@ class TheaterService:
 
     @staticmethod
     def battlefield_for(theater: MasterTheater | None) -> BattleField:
-        """戦域の障害物密度を反映した BattleField を返す.
+        """戦域の障害物密度と配置形式を反映した BattleField を返す.
 
         戦域が密度を指定しないときは obstacle_density を渡さない。
         エンジンが環境タイプの既定値を使う。
         """
-        if theater is None or theater.obstacle_density is None:
-            return BattleField()
-        return BattleField(obstacle_density=theater.obstacle_density)
+        if theater is None:
+            return _default_battlefield()
+        spawn_layout = SpawnLayout(theater.spawn_layout)
+        if theater.obstacle_density is None:
+            return BattleField(spawn_layout=spawn_layout)
+        return BattleField(
+            obstacle_density=theater.obstacle_density, spawn_layout=spawn_layout
+        )
 
     @staticmethod
     def battle_conditions(

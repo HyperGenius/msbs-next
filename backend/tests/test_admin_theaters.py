@@ -54,6 +54,7 @@ def _theater_payload(**overrides: object) -> dict:
         "base_minovsky": 0.5,
         "minovsky_variance": 0.1,
         "obstacle_density": None,
+        "spawn_layout": "CLUSTERED",
         "hint": "ヒント",
         "description": "説明",
         "rotation_order": 30,
@@ -234,6 +235,7 @@ def test_create_theater(client: TestClient, session: Session) -> None:
         {"base_minovsky": 1.1},
         {"minovsky_variance": 0.6},
         {"obstacle_density": "HEAVY"},
+        {"spawn_layout": "RING"},
     ],
 )
 def test_create_theater_rejects_invalid_values(
@@ -276,6 +278,16 @@ def test_update_theater(client: TestClient) -> None:
     assert keep_density["hint"] == "新しいヒント"
     assert reset_density["obstacle_density"] is None
     assert reset_density["name"] == "ソロモン宙域"
+
+
+def test_update_theater_spawn_layout(client: TestClient) -> None:
+    """配置形式を変えられる。null を送っても消えない."""
+    url = f"{THEATERS}/{SOLOMON}"
+    changed = client.put(url, headers=ADMIN_HEADERS, json={"spawn_layout": "CLUSTERED"})
+    kept = client.put(url, headers=ADMIN_HEADERS, json={"spawn_layout": None})
+
+    assert changed.json()["spawn_layout"] == "CLUSTERED"
+    assert kept.json()["spawn_layout"] == "CLUSTERED"
 
 
 def test_update_theater_validates_and_reports_missing(client: TestClient) -> None:
