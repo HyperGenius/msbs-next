@@ -264,6 +264,8 @@ def test_mission_battlefield_has_no_area_shrink_and_uses_layout_field_size() -> 
 
     assert with_size.conditions.battlefield.field_size == 3500
     assert with_size.conditions.battlefield.area_shrink is False
+    assert with_size.conditions.battlefield.spawn_layout is None
+    assert with_size.conditions.battlefield.homes_on_undetected is True
     assert without_size.conditions.battlefield.field_size is None
     assert without_size.conditions.battlefield.area_shrink is False
 

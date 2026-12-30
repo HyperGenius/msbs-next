@@ -50,6 +50,7 @@ def _sim(
     )
     sim.map_bounds = (0.0, 2000.0)
     sim.unit_resources[str(sim.player.id)]["current_action"] = action
+    sim.team_detected_units[sim.player.team_id].add(sim.enemies[0].id)
     return sim
 
 

@@ -260,7 +260,13 @@ def build_mission_battle(
 
     layout = mission.layout_config()
     # エリア収縮はバトルロイヤルで接敵させる仕組みなので、作戦では使わない。
-    battlefield_update: dict = {"area_shrink": False, "field_size": layout.field_size}
+    # 戦域の配置形式もバトルロイヤル用なので外す。
+    battlefield_update: dict = {
+        "area_shrink": False,
+        "field_size": layout.field_size,
+        "spawn_layout": None,
+        "homes_on_undetected": True,
+    }
     if layout.spawn_zones:
         battlefield_update["spawn_zones"] = [
             SpawnZone(

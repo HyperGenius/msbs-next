@@ -16,7 +16,7 @@
 | 変更 | 反映 |
 |---|---|
 | 戦域の追加・削除、`rotation_order`・`is_active`・濃度（`base_minovsky`・`minovsky_variance`） | 次に作成されるルームから。作成済みの OPEN ルーム（今回）の戦域と濃度はルームに保存済みなので変わらない |
-| 戦域の `environment_id`・`obstacle_density` | 次の戦闘から。今回のルームにも反映する（戦闘時に戦域マスターから読むため） |
+| 戦域の `environment_id`・`obstacle_density`・`spawn_layout` | 次の戦闘から。今回のルームにも反映する（戦闘時に戦域マスターから読むため） |
 | 環境タイプの効果パラメータ・既定値 | 次の戦闘から。今回のルームにも反映する（戦闘時に環境タイプマスターから読むため） |
 
 * ローテーションの位置は `(開催日 − THEATER_ROTATION_EPOCH) mod 有効な戦域数` で決まる。戦域を追加・無効化すると、以降の開催日の戦域がずれる
@@ -93,6 +93,7 @@
   "base_minovsky": 0.5,
   "minovsky_variance": 0.1,
   "obstacle_density": null,
+  "spawn_layout": "SCATTERED",
   "hint": "ヒント",
   "description": "説明",
   "rotation_order": 30,
@@ -108,6 +109,7 @@
 | `base_minovsky` | 0〜1 |
 | `minovsky_variance` | 0〜0.5 |
 | `obstacle_density` | `NONE`/`SPARSE`/`MEDIUM`/`DENSE` または null（環境タイプの既定値）。PUT で null を送ると既定値に戻す |
+| `spawn_layout` | `SCATTERED`（全域に散らす）または `CLUSTERED`（複数の小集団）。省略すると `SCATTERED`。PUT で省略・null のときは変えない。編集画面の入力欄は未対応で、API で変える |
 
 | 条件 | ステータス |
 |---|---|

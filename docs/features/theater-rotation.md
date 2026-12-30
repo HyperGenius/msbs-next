@@ -60,6 +60,7 @@ Epic #573「戦域ローテーションと環境効果」の土台で、本ド�
 | `base_minovsky` | float | ミノフスキー濃度の基準値。0〜1 |
 | `minovsky_variance` | float | 揺らぎ幅。0〜0.5 |
 | `obstacle_density` | str \| null | 障害物密度。null なら環境タイプの既定値 |
+| `spawn_layout` | str | バトルロイヤルの配置形式（`SCATTERED`＝全域に散らす／`CLUSTERED`＝複数の小集団）。既定 `SCATTERED`。[battle-engine-feature.md 43章](battle-engine-feature.md#43-バトルロイヤルの配置形式issue-796) |
 | `hint` | str | 予報に出す有利・不利のヒント |
 | `description` | str | フレーバーテキスト |
 | `rotation_order` | int | ローテーション順（昇順） |
@@ -78,7 +79,7 @@ Epic #573「戦域ローテーションと環境効果」の土台で、本ド�
 
 * `theater_id` には外部キーを張らない。戦域マスターを削除しても、過去のルームと結果の戦域IDを残すため（Issue #579）
 
-マイグレーション: `backend/alembic/versions/l6f7a8b9c0d1_add_theaters.py`、`m7a8b9c0d1e2_drop_theater_foreign_keys.py`（外部キーを外す）
+マイグレーション: `backend/alembic/versions/l6f7a8b9c0d1_add_theaters.py`、`m7a8b9c0d1e2_drop_theater_foreign_keys.py`（外部キーを外す）、`s4a5b6c7d8e9_add_spawn_layout_to_master_theaters.py`（配置形式。東南アジア密林だけ `CLUSTERED` にする）
 
 ---
 
@@ -156,14 +157,14 @@ Epic #573「戦域ローテーションと環境効果」の土台で、本ド�
 | `environment` | `environment` | 環境タイプID |
 | `environment_profile` | `environment_profile` | 環境タイプの効果（`TheaterService.environment_profile()`） |
 | `minovsky_density` | `minovsky_density` | `BattleRoom.minovsky_density` |
-| `battlefield` | `battlefield` | `TheaterService.battlefield_for(theater)`。戦域が密度を指定しなければ環境タイプの既定値 |
+| `battlefield` | `battlefield` | `TheaterService.battlefield_for(theater)`。戦域の配置形式を渡す。戦域が密度を指定しなければ環境タイプの既定値 |
 
 `BattleConditions.simulator_kwargs()` が上の4つを返す。
 ソロミッションなど他の経路でも、戦域IDと濃度があれば同じ関数で条件を作れる（ソロミッションへの適用は未対応）。
 
-### 既定の条件（戦域を導入する前と同じ）
+### 既定の条件
 
-次のときは `BattleConditions()`（宇宙・効果なし・濃度0・障害物 `MEDIUM`）で戦う。
+次のときは `BattleConditions()`（宇宙・効果なし・濃度0・障害物 `MEDIUM`・配置形式 `SCATTERED`）で戦う。
 
 | ケース | 警告 |
 |---|---|
