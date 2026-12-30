@@ -837,3 +837,22 @@ def test_update_starter_faction_on_non_trainer_returns_422(client_admin):
         headers=HEADERS,
     )
     assert response.status_code == 422
+
+
+def test_max_speed_is_saved_and_defaults_to_80(client_admin):
+    """最高速度を登録でき、省略すると既定値、0 以下は 422 になること."""
+    url = "/api/admin/mobile-suits"
+    created = client_admin.post(url, json=SAMPLE_MS, headers=HEADERS)
+    assert created.json()["specs"]["max_speed"] == 80.0
+
+    for speed, expected in ((95.0, status.HTTP_200_OK), (0, 422)):
+        response = client_admin.put(
+            f"{url}/test_gm",
+            json={"specs": {**SAMPLE_MS["specs"], "max_speed": speed}},
+            headers=HEADERS,
+        )
+        assert response.status_code == expected
+
+    listed = client_admin.get(url, headers=HEADERS).json()
+    test_gm = next(ms for ms in listed if ms["id"] == "test_gm")
+    assert test_gm["specs"]["max_speed"] == 95.0

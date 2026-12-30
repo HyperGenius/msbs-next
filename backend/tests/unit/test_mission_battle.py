@@ -697,3 +697,30 @@ def test_load_mission_masters_reads_referenced_rows(session) -> None:  # type: i
         mission.enemy_unit_configs()[0], "ENEMY", masters=_masters(mission)
     )
     assert from_db.model_dump(exclude={"id"}) == from_json.model_dump(exclude={"id"})
+
+
+def test_max_speed_comes_from_master_unless_mission_sets_it() -> None:
+    """最高速度は機体マスターの値を使い、作戦で指定した値を優先する."""
+    mission = _mission(
+        enemy_config={
+            "enemies": [
+                {"master_mobile_suit_id": "gouf"},
+                {"master_mobile_suit_id": "gouf", "max_speed": 35},
+                {"ace_id": "ace_char_aznable"},
+            ]
+        }
+    )
+    masters = _masters(mission)
+    gouf = masters.mobile_suits["gouf"]
+    gouf.specs = {**gouf.specs, "max_speed": 95.0}
+    ace = masters.aces["ace_char_aznable"]
+    masters.aces["ace_char_aznable"] = {
+        **ace,
+        "mobile_suit": {**ace["mobile_suit"], "max_speed": 110.0},
+    }
+
+    setup = build_mission_battle(
+        mission, [_player()], BattleConditions(), masters=masters
+    )
+
+    assert [u.max_speed for u in setup.mission_units] == [95.0, 35, 110.0]

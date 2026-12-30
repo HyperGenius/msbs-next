@@ -58,7 +58,7 @@ jobs:
           fi
 
           {
-            echo "## 機体マスター EN 同期"
+            echo "## 機体マスター EN・最高速度の同期"
             echo
             echo "- 実行モード: $mode"
             echo "- master_ids: \`${MASTER_IDS:-（全件）}\`"

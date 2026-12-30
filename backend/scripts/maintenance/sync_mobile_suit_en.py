@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""機体マスターの EN（max_en / en_recovery）を、作成済みの機体へ同期するスクリプト.
+"""機体マスターの EN（max_en / en_recovery）と最高速度（max_speed）を、作成済みの機体へ同期するスクリプト.
 
 既定は読み取りのみで、変わる値を表示する。`--apply` を付けたときだけ書き込む。
 何度実行しても結果は同じで、差分が無ければ何も更新しない。
@@ -59,7 +59,7 @@ def print_report(report: MobileSuitEnSyncReport) -> None:
 def main() -> None:
     """CLI エントリーポイント."""
     parser = argparse.ArgumentParser(
-        description="機体マスターの EN（max_en / en_recovery）を作成済みの機体へ同期する。"
+        description="機体マスターの EN（max_en / en_recovery）と最高速度（max_speed）を作成済みの機体へ同期する。"
     )
     parser.add_argument(
         "--master-id",

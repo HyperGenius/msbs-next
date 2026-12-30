@@ -57,6 +57,8 @@ export interface MasterMobileSuitSpec {
     evasion_bonus: number;
     acceleration_bonus: number;
     turning_bonus: number;
+    /** 最高速度 (m/s) */
+    max_speed: number;
     weapons: Weapon[];
     /** 欠損部位（HEAD/TORSO/RIGHT_ARM/LEFT_ARM/RIGHT_LEG/LEFT_LEG） */
     missing_parts?: string[];
@@ -220,6 +222,8 @@ export interface NpcMobileSuit {
     evasion_bonus: number;
     acceleration_bonus: number;
     turning_bonus: number;
+    /** 最高速度 (m/s) */
+    max_speed: number;
     /** 戦術設定。未設定の機体では空オブジェクトになる */
     tactics: Partial<Tactics>;
     missing_parts: string[];
@@ -322,6 +326,7 @@ export interface NpcMobileSuitUpdate {
     evasion_bonus?: number;
     acceleration_bonus?: number;
     turning_bonus?: number;
+    max_speed?: number;
     tactics?: Tactics;
     missing_parts?: string[];
     weapons?: Weapon[];
@@ -345,6 +350,8 @@ export interface AcePilotMobileSuitSpec {
     physical_resistance: number;
     max_en: number;
     en_recovery: number;
+    /** 最高速度 (m/s) */
+    max_speed: number;
     /** 武器スロット数。未設定（null）の雛形はマッチング時に装備数と2の大きい方になる */
     weapon_slot_count?: number | null;
     /** 取り込んだ機体マスターのID。取り込んでいない雛形は null または未設定 */

@@ -8,7 +8,7 @@ from app.core.auth import get_current_user
 from app.core.gamedata import get_background_by_id, get_starter_kit_by_faction
 from app.core.skills import get_all_skills
 from app.db import get_session
-from app.models.models import MobileSuit, Pilot, Weapon
+from app.models.models import DEFAULT_MAX_SPEED, MobileSuit, Pilot, Weapon
 from app.services.pilot_service import PilotService
 from app.services.user_deletion_service import (
     BattleInProgressError,
@@ -191,6 +191,7 @@ async def register_pilot(
         evasion_bonus=specs.get("evasion_bonus", 0.0),
         acceleration_bonus=specs.get("acceleration_bonus", 1.0),
         turning_bonus=specs.get("turning_bonus", 1.0),
+        max_speed=specs.get("max_speed", DEFAULT_MAX_SPEED),
         weapons=[Weapon(**w) for w in specs["weapons"]],
         missing_parts=specs.get("missing_parts", []),
         side="PLAYER",

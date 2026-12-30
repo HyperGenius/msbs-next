@@ -9,6 +9,9 @@ from sqlalchemy import JSON, CheckConstraint, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Column, Field, SQLModel
 
+# 機体の最高速度の既定値 (m/s)。機体マスターに値が無い機体にも使う。
+DEFAULT_MAX_SPEED: float = 80.0
+
 # --- Component Models (JSONとしてDBに保存される部品) ---
 
 
@@ -236,7 +239,7 @@ class MobileSuit(SQLModel, table=True):
     )
 
     # Physics Parameters for Inertia Model (Phase 3-1)
-    max_speed: float = Field(default=80.0, description="最大速度 (m/s)")
+    max_speed: float = Field(default=DEFAULT_MAX_SPEED, description="最大速度 (m/s)")
     acceleration: float = Field(default=30.0, description="加速度 (m/s²)")
     deceleration: float = Field(default=50.0, description="減速度 (m/s²)")
     max_turn_rate: float = Field(default=360.0, description="最大旋回速度 (deg/s)")
@@ -639,6 +642,9 @@ class MasterMobileSuitSpec(SQLModel):
     evasion_bonus: float = 0.0
     acceleration_bonus: float = 1.0
     turning_bonus: float = 1.0
+    max_speed: float = Field(
+        default=DEFAULT_MAX_SPEED, gt=0, description="最高速度 (m/s)"
+    )
     weapons: list[Weapon]
     missing_parts: list[str] = Field(
         default_factory=list,
@@ -941,6 +947,9 @@ class AcePilotMobileSuitSpec(SQLModel):
     physical_resistance: float = Field(default=0.0, ge=0, le=1)
     max_en: int = Field(default=1000, ge=0)
     en_recovery: int = Field(default=100, ge=0)
+    max_speed: float = Field(
+        default=DEFAULT_MAX_SPEED, gt=0, description="最高速度 (m/s)"
+    )
     weapon_slot_count: int | None = Field(
         default=None,
         ge=1,
@@ -2045,6 +2054,7 @@ class NpcMobileSuitEntry(SQLModel):
     evasion_bonus: float = 0.0
     acceleration_bonus: float = 1.0
     turning_bonus: float = 1.0
+    max_speed: float = DEFAULT_MAX_SPEED
     tactics: dict = Field(default_factory=dict)
     missing_parts: list[str] = Field(default_factory=list)
     weapons: list[Weapon] = Field(default_factory=list)
@@ -2080,6 +2090,7 @@ class NpcMobileSuitUpdate(SQLModel):
     evasion_bonus: float | None = None
     acceleration_bonus: float | None = Field(default=None, gt=0)
     turning_bonus: float | None = Field(default=None, gt=0)
+    max_speed: float | None = Field(default=None, gt=0)
     tactics: dict | None = None
     missing_parts: list[str] | None = None
     weapons: list[Weapon] | None = None

@@ -19,6 +19,7 @@ from app.core.npc_data import (
 )
 from app.engine.constants import MAX_WEAPON_SLOTS
 from app.models.models import (
+    DEFAULT_MAX_SPEED,
     BattleEntry,
     BattleRoom,
     MobileSuit,
@@ -496,6 +497,7 @@ class MatchingService:
             physical_resistance=ms_data["physical_resistance"],
             max_en=ms_data.get("max_en", 1000),
             en_recovery=ms_data.get("en_recovery", 100),
+            max_speed=ms_data.get("max_speed", DEFAULT_MAX_SPEED),
             position=position,
             weapons=weapons_list,
             weapon_slot_count=ms_data.get("weapon_slot_count")

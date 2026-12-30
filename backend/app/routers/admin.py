@@ -15,6 +15,7 @@ from sqlmodel import Session
 from app.core.auth import verify_admin_api_key
 from app.db import get_session
 from app.models.models import (
+    DEFAULT_MAX_SPEED,
     AcePilotCreate,
     AcePilotEntry,
     AcePilotUpdate,
@@ -151,6 +152,7 @@ def _raw_to_entry(raw: dict) -> MasterMobileSuitEntry:
         evasion_bonus=specs_raw.get("evasion_bonus", 0.0),
         acceleration_bonus=specs_raw.get("acceleration_bonus", 1.0),
         turning_bonus=specs_raw.get("turning_bonus", 1.0),
+        max_speed=specs_raw.get("max_speed", DEFAULT_MAX_SPEED),
         weapons=weapons,
         missing_parts=specs_raw.get("missing_parts", []),
         terrain_adaptability=specs_raw.get("terrain_adaptability", {}),

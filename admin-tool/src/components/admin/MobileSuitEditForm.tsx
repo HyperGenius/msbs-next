@@ -20,6 +20,9 @@ import BlueprintSettingsFields, {
 // Zod バリデーションスキーマ
 // ============================================================
 
+/** 最高速度 (m/s) の既定値（backend の DEFAULT_MAX_SPEED と同じ） */
+export const DEFAULT_MAX_SPEED = 80;
+
 export const weaponSchema = z.object({
   id: z.string().min(1, "Weapon ID is required").regex(/^[a-z0-9_]+$/, "Weapon ID must be snake_case alphanumeric"),
   name: z.string().min(1, "Weapon name is required"),
@@ -69,6 +72,7 @@ export const masterMobileSuitSchema = z
       evasion_bonus: z.number({ message: "Must be a number" }),
       acceleration_bonus: z.number({ message: "Must be a number" }).positive(),
       turning_bonus: z.number({ message: "Must be a number" }).positive(),
+      max_speed: z.number({ message: "Must be a number" }).positive("Must be > 0"),
       weapons: z.array(weaponSchema).min(1, "At least one weapon is required"),
       terrain_adaptability: terrainAdaptabilitySchema,
     }),
@@ -166,6 +170,7 @@ const defaultValues: MobileSuitFormValues = {
     evasion_bonus: 0,
     acceleration_bonus: 1.0,
     turning_bonus: 1.0,
+    max_speed: DEFAULT_MAX_SPEED,
     weapons: [{ ...defaultWeapon }],
     terrain_adaptability: {},
   },
@@ -201,6 +206,7 @@ function toFormValues(ms: MasterMobileSuit): MobileSuitFormValues {
       evasion_bonus: ms.specs.evasion_bonus ?? 0,
       acceleration_bonus: ms.specs.acceleration_bonus ?? 1.0,
       turning_bonus: ms.specs.turning_bonus ?? 1.0,
+      max_speed: ms.specs.max_speed ?? DEFAULT_MAX_SPEED,
       weapons: ms.specs.weapons.map((w) => ({
         id: w.id,
         name: w.name,
@@ -416,6 +422,7 @@ export default function MobileSuitEditForm({
               ["specs.evasion_bonus", "回避補正"],
               ["specs.acceleration_bonus", "加速補正"],
               ["specs.turning_bonus", "旋回補正"],
+              ["specs.max_speed", "最高速度 (m/s)"],
             ] as const
           ).map(([name, label]) => (
             <div key={name}>
@@ -430,6 +437,7 @@ export default function MobileSuitEditForm({
                 : name === "specs.accuracy_bonus" ? errors.specs?.accuracy_bonus?.message
                 : name === "specs.evasion_bonus" ? errors.specs?.evasion_bonus?.message
                 : name === "specs.acceleration_bonus" ? errors.specs?.acceleration_bonus?.message
+                : name === "specs.max_speed" ? errors.specs?.max_speed?.message
                 : errors.specs?.turning_bonus?.message
               } />
             </div>

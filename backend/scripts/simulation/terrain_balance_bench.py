@@ -35,7 +35,13 @@ sys.path.append(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 from app.engine.environment import EnvironmentProfile  # noqa: E402
 from app.engine.simulation import BattleSimulator  # noqa: E402
-from app.models.models import BattleField, MobileSuit, Vector3, Weapon  # noqa: E402
+from app.models.models import (  # noqa: E402
+    DEFAULT_MAX_SPEED,
+    BattleField,
+    MobileSuit,
+    Vector3,
+    Weapon,
+)
 from scripts.master_data import (  # noqa: E402
     ENVIRONMENTS,
     MOBILE_SUITS,
@@ -123,6 +129,7 @@ def _build_unit(master: dict, contestant: Contestant, side: str) -> MobileSuit:
         evasion_bonus=specs.get("evasion_bonus", 0.0),
         acceleration_bonus=specs.get("acceleration_bonus", 1.0),
         turning_bonus=specs.get("turning_bonus", 1.0),
+        max_speed=specs.get("max_speed", DEFAULT_MAX_SPEED),
         weapons=[Weapon(**w) for w in specs["weapons"]],
         missing_parts=specs.get("missing_parts", []),
         terrain_adaptability=contestant.terrain_adaptability,

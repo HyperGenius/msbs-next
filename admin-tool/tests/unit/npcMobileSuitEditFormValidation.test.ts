@@ -39,6 +39,7 @@ const npcSuit: NpcMobileSuit = {
   evasion_bonus: 0,
   acceleration_bonus: 1,
   turning_bonus: 1,
+  max_speed: 80,
   tactics: { priority: "WEAKEST", range: "MELEE" },
   missing_parts: [],
   weapons: [
@@ -86,6 +87,7 @@ const master: MasterMobileSuit = {
     physical_resistance: 0.1,
     max_en: 1200,
     en_recovery: 60,
+    max_speed: 95,
     melee_aptitude: 1,
     shooting_aptitude: 1,
     accuracy_bonus: 0,
@@ -167,6 +169,7 @@ describe("masterToSpecValues", () => {
     expect(next.weapon_slot_count).toBe(2);
     expect(next.max_en).toBe(1200);
     expect(next.en_recovery).toBe(60);
+    expect(next.max_speed).toBe(95);
     expect(next.tactics).toEqual(current.tactics);
   });
 });
