@@ -5,6 +5,7 @@
 """
 
 import re
+import shutil
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -19,6 +20,7 @@ ROSTER_SCHEMA_VERSION = 3
 REPO_ROOT = Path(__file__).resolve().parents[4]
 LOCAL_SIM_DIR = REPO_ROOT / "battle_logs" / "local_sim"
 ROSTERS_DIR = LOCAL_SIM_DIR / "rosters"
+ROSTER_BACKUPS_DIR = LOCAL_SIM_DIR / "roster_backups"
 
 ROSTER_NAME_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 
@@ -167,6 +169,24 @@ def save_roster(
         roster.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="\n"
     )
     return path
+
+
+def list_roster_names(rosters_dir: Path = ROSTERS_DIR) -> list[str]:
+    """保存済みのロスター名を名前順に返す."""
+    return sorted(path.stem for path in rosters_dir.glob("*.json"))
+
+
+def backup_roster(
+    name: str,
+    rosters_dir: Path = ROSTERS_DIR,
+    backups_dir: Path = ROSTER_BACKUPS_DIR,
+) -> Path:
+    """ロスターのファイルをそのまま控え、控えのパスを返す."""
+    backups_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    backup = backups_dir / f"{name}_{stamp}.json"
+    shutil.copy2(roster_path(name, rosters_dir), backup)
+    return backup
 
 
 def resolve_roster_path(name_or_path: str, rosters_dir: Path = ROSTERS_DIR) -> Path:

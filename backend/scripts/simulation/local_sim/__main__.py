@@ -3,6 +3,7 @@
 backend/ で実行する:
     python -m scripts.simulation.local_sim fetch --pilot <パイロットID> --npc 7
     python -m scripts.simulation.local_sim fetch --pilot <パイロットID> --mission 4
+    python -m scripts.simulation.local_sim refresh --all
     python -m scripts.simulation.local_sim run --roster <ロスター名> --rounds 20
     python -m scripts.simulation.local_sim roster-save --name <ロスター名> < roster.json
     python -m scripts.simulation.local_sim fetch-log --result <バトル結果ID>
@@ -23,8 +24,12 @@ import signal
 import sys
 import uuid
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Engine
+
+if TYPE_CHECKING:
+    from sqlmodel import Session
 
 # python scripts/simulation/local_sim のようにディレクトリを指定して実行したときも import できるようにする。
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
@@ -44,10 +49,14 @@ from scripts.simulation.local_sim.readonly_db import (  # noqa: E402
     use_readonly_database,
 )
 from scripts.simulation.local_sim.roster import (  # noqa: E402
+    ROSTER_BACKUPS_DIR,
     ROSTERS_DIR,
     Roster,
+    backup_roster,
+    list_roster_names,
     load_roster,
     resolve_roster_path,
+    roster_path,
     save_roster,
 )
 
@@ -118,6 +127,61 @@ def _cmd_fetch(args: argparse.Namespace) -> int:
         )
     print(f"{len(roster.entries)} 機を保存しました: {path}")
     return 0
+
+
+def _cmd_refresh(args: argparse.Namespace) -> int:
+    """保存済みのロスターを更新する。失敗したロスターがあれば 1 を返す."""
+    names = list_roster_names() if args.all else list(dict.fromkeys(args.roster))
+    if not names:
+        print("更新するロスターがありません")
+        return 0
+    engine = _connect_readonly()
+
+    from sqlmodel import Session
+
+    failed: list[str] = []
+    for name in names:
+        print(f"[{name}]")
+        try:
+            # 機体を書き換えて読むため、前のロスターの変更が残らないようにセッションを分ける。
+            with Session(engine, autoflush=False) as session:
+                _refresh_one(session, name, args.units, args.dry_run)
+                session.rollback()
+        except (ValueError, FileNotFoundError) as exc:
+            print(f"  エラー: {exc}", file=sys.stderr)
+            failed.append(name)
+    if failed:
+        print(f"更新できなかったロスター: {', '.join(failed)}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _refresh_one(
+    session: "Session", name: str, include_units: bool, dry_run: bool
+) -> None:
+    from scripts.simulation.local_sim.refresh import refresh_roster
+
+    # 世代に残したロスターのコピーを書き換えないよう、パスではなく名前だけを受け付ける。
+    roster = load_roster(str(roster_path(name)))
+    result = refresh_roster(session, roster, include_units)
+    for change in result.condition_changes:
+        print(f"  条件 {change}")
+    for change in result.unit_changes:
+        print(f"  機体 {change}")
+    if result.masters_changed:
+        print("  エース・作戦の機体のマスターが変わりました")
+    for kept in result.kept_units:
+        print(f"  元のまま {kept}")
+    if not result.changed:
+        print("  変更はありません")
+        return
+    if dry_run:
+        print("  --dry-run のため保存しません")
+        return
+    print(f"  控え: {backup_roster(name)}")
+    # ファイル名と中の名前が違っても、読んだファイルに書き戻す。
+    updated = result.roster.model_copy(update={"name": name})
+    print(f"  更新しました: {save_roster(updated, overwrite=True)}")
 
 
 def _cmd_roster_save(args: argparse.Namespace) -> int:
@@ -543,6 +607,41 @@ def build_parser() -> argparse.ArgumentParser:
         "--force", action="store_true", help="同名のロスターを上書きする"
     )
     fetch.set_defaults(func=_cmd_fetch)
+
+    refresh = sub.add_parser(
+        "refresh",
+        help="保存済みのロスターを本番DBの最新の値で更新する",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=f"""
+既定では戦域の条件だけを更新し、参加機体・ミノフスキー濃度・作戦の定義は変えない。
+手で編集した値も本番DBの値に戻る。元のファイルは {ROSTER_BACKUPS_DIR} に控える。
+
+使用例:
+  python -m scripts.simulation.local_sim refresh --all --dry-run
+  python -m scripts.simulation.local_sim refresh --all
+  python -m scripts.simulation.local_sim refresh --roster jungle --units
+""",
+    )
+    refresh_target = refresh.add_mutually_exclusive_group(required=True)
+    refresh_target.add_argument(
+        "--roster",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="更新するロスター名（複数指定可）",
+    )
+    refresh_target.add_argument(
+        "--all", action="store_true", help="保存済みのロスターをすべて更新する"
+    )
+    refresh.add_argument(
+        "--units",
+        action="store_true",
+        help="機体・エースも読み直す。自動生成の NPC は元の値を残す",
+    )
+    refresh.add_argument(
+        "--dry-run", action="store_true", help="変わる項目を出すだけで保存しない"
+    )
+    refresh.set_defaults(func=_cmd_refresh)
 
     roster_save = sub.add_parser(
         "roster-save",
