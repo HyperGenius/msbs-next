@@ -68,7 +68,7 @@ def compute_result_summary_fields(
     """`BattleResult` に保存する戦果サマリーの項目を返す.
 
     Args:
-        player: 集計する機体。ID・装備武器・耐性だけを使う。
+        player: 集計する機体。ID・装備武器・耐性・最大 HP だけを使う。
         logs: バトルの全ログ
         enemy_count: `enemies_info` の件数。索敵の総数として表示する。
         terrain_grade: 戦った環境での自機の地形適性ランク

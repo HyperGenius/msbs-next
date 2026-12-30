@@ -1,5 +1,5 @@
 /* frontend/src/types/localSim.ts */
-import { BuildDiagnosisStats, DetectionSummary, PartHitSummary, WeaponAccuracyRecord } from "./battleCore";
+import { BuildDiagnosisStats, BuildFinding, DetectionSummary, PartHitSummary, WeaponAccuracyRecord } from "./battleCore";
 import { Obstacle } from "./geometry";
 import { ObjectiveDetail, ObjectiveStatus } from "./mission";
 import { MobileSuit } from "./mobileSuit";
@@ -99,6 +99,7 @@ export interface LocalSimBattle {
     weapon_accuracy_summary?: WeaponAccuracyRecord[] | null;
     detection_summary?: DetectionSummary | null;
     build_diagnosis_stats?: BuildDiagnosisStats | null;
+    build_findings?: BuildFinding[] | null;
     /** 作戦の結果。作戦の無い戦闘と、項目を足す前に保存した世代では null か無い */
     mission_id?: number | null;
     mission_name?: string | null;

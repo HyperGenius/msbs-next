@@ -12,6 +12,7 @@ from typing import Any
 
 from sqlmodel import Session, col, select
 
+from app.engine.build_findings import dump_build_findings
 from app.models.models import BattleResult, Mission
 from app.services.theater_service import TheaterService
 from scripts.simulation.local_sim.analysis import GenerationAnalyzer, write_report
@@ -138,6 +139,7 @@ def build_battle_record(
         weapon_accuracy_summary=result.weapon_accuracy_summary,
         detection_summary=result.detection_summary,
         build_diagnosis_stats=result.build_diagnosis_stats,
+        build_findings=dump_build_findings(result.build_diagnosis_stats),
         mission_id=result.mission_id,
         mission_name=mission_name,
         objective_status=result.objective_status,  # type: ignore[arg-type]

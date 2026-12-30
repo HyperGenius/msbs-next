@@ -1557,6 +1557,46 @@ class BattleResult(SQLModel, table=True):
     )
 
 
+class FindingKind(StrEnum):
+    """出撃ビルドの所見の種別."""
+
+    ENGAGEMENT_RANGE = "ENGAGEMENT_RANGE"
+    BLOCKED_ATTACK = "BLOCKED_ATTACK"
+    DAMAGE_TYPE = "DAMAGE_TYPE"
+    BATTLEFIELD = "BATTLEFIELD"
+
+
+class FindingDirection(StrEnum):
+    """所見の向き. 伸びしろか、持ち味か."""
+
+    IMPROVEMENT = "IMPROVEMENT"
+    STRENGTH = "STRENGTH"
+
+
+class FindingSuggestion(StrEnum):
+    """所見が勧める変更先.
+
+    ターゲット優先度は、多くの値が戦闘に効いていないため入れない。
+    """
+
+    TACTICS_RANGE = "TACTICS_RANGE"
+    TACTICS_WEAPON_SWITCH = "TACTICS_WEAPON_SWITCH"
+    WEAPON = "WEAPON"
+    MOBILE_SUIT = "MOBILE_SUIT"
+    MELEE_BUILD = "MELEE_BUILD"
+
+
+class BuildFinding(SQLModel):
+    """集計から選んだ所見. 文言は画面側で作る."""
+
+    kind: FindingKind
+    direction: FindingDirection
+    evidence: dict = Field(description="根拠の数値。項目は kind ごとに違う")
+    suggestions: list[FindingSuggestion] = Field(
+        description="勧める変更先。勧める順に並ぶ。持ち味では空"
+    )
+
+
 class BattleResultSummary(SQLModel):
     """バトル結果サマリー (logsを含まない軽量レスポンス用)."""
 
@@ -1602,6 +1642,7 @@ class BattleResultSummary(SQLModel):
     weapon_accuracy_summary: list[dict] | None = None
     detection_summary: dict | None = None
     build_diagnosis_stats: dict | None = None
+    build_findings: list[BuildFinding] | None = None
     loot: list[LootItemDetail] | None = None
     objective_status: str | None = None
     objective_progress: int | None = None

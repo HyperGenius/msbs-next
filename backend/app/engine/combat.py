@@ -625,10 +625,14 @@ class CombatMixin:
             round(minovsky_multiplier, 3) if minovsky_multiplier < 1.0 else None
         )
 
+        optimal_hit_chance, _, _ = self._estimate_hit_chance(
+            actor, target, weapon, weapon.optimal_range
+        )
         diagnosis = attack_diagnosis(
             weapon,
             distance,
             hit_chance,
+            optimal_hit_chance * step_multiplier,
             minovsky_multiplier,
             self._get_environment_hit_multiplier(weapon, distance),
         )

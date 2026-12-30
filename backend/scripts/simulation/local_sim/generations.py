@@ -161,6 +161,9 @@ class BattleRecord(BaseModel):
     weapon_accuracy_summary: list[dict[str, Any]] | None = None
     detection_summary: dict[str, Any] | None = None
     build_diagnosis_stats: dict[str, Any] | None = None
+    build_findings: list[dict[str, Any]] | None = Field(
+        default=None, description="保存した時点のしきい値で選んだ、出撃ビルドの所見"
+    )
     # 作戦の結果。作戦の無い戦闘と、項目を足す前に保存した世代では null。
     mission_id: int | None = None
     mission_name: str | None = None

@@ -48,13 +48,18 @@ def attack_diagnosis(
     weapon: Weapon,
     distance: float,
     hit_chance: float,
+    optimal_hit_chance: float,
     minovsky_multiplier: float,
     environment_multiplier: float,
 ) -> dict[str, Any]:
-    """攻撃1回分の `BattleLog.diagnosis` を作る."""
+    """攻撃1回分の `BattleLog.diagnosis` を作る.
+
+    `optimal_hit_chance` は、同じ武器・同じ相手で最適距離にいた場合の命中率 (%)。
+    """
     return {
         "damage_type": get_damage_type(weapon).value,
         "hit_chance": round(hit_chance, 1),
+        "optimal_hit_chance": round(optimal_hit_chance, 1),
         # 正なら最適距離より遠く、負なら近い。
         "distance_gap": round(distance - weapon.optimal_range, 1),
         "minovsky_multiplier": round(minovsky_multiplier, 3),
@@ -89,6 +94,9 @@ def _summarize_weapons(
                 "attempts": len(shots),
                 "hits": sum(log.action_type == "ATTACK" for log in shots),
                 "avg_hit_chance": _mean([v["hit_chance"] for v in values]),
+                "avg_optimal_hit_chance": _mean(
+                    [v["optimal_hit_chance"] for v in values]
+                ),
                 "avg_distance_gap": _mean(gaps),
                 # 遠い攻撃と近い攻撃が打ち消し合うため、差の大きさも残す。
                 "avg_abs_distance_gap": _mean([abs(gap) for gap in gaps]),
@@ -149,7 +157,7 @@ def compute_build_diagnosis_stats(
     """`BattleResult.build_diagnosis_stats` に保存する値を返す.
 
     Args:
-        player: 集計する機体。ID・装備武器・耐性だけを使う。
+        player: 集計する機体。ID・装備武器・耐性・最大 HP だけを使う。
         logs: バトルの全ログ
         terrain_grade: 戦った環境での自機の地形適性ランク
     """
@@ -169,6 +177,7 @@ def compute_build_diagnosis_stats(
         "weapons": _summarize_weapons(player, attempts),
         "blocked_attacks": _summarize_blocked_attacks(player_id, logs),
         "damage_taken": _summarize_damage_taken(player_id, logs),
+        "max_hp": player.max_hp,
         "resistances": {
             DamageType.BEAM.value: player.beam_resistance,
             DamageType.PHYSICAL.value: player.physical_resistance,
