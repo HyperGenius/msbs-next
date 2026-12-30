@@ -113,6 +113,7 @@ export function localSimBattleToResult(
     weapon_accuracy_summary: battle.weapon_accuracy_summary,
     detection_summary: battle.detection_summary,
     build_diagnosis_stats: battle.build_diagnosis_stats,
+    build_findings: battle.build_findings,
     objective_status: battle.objective_status ?? null,
     objective_progress: battle.objective_progress ?? null,
     objective_required: battle.objective_required ?? null,

@@ -146,6 +146,7 @@ def test_run_saves_generation_files(
     assert battle.detection_summary is not None
     assert battle.detection_summary["total"] == 3
     assert battle.build_diagnosis_stats is not None
+    assert battle.build_findings is not None
 
 
 def test_same_seed_reproduces_same_logs(

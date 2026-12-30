@@ -5,6 +5,7 @@ from dataclasses import asdict
 
 from sqlmodel import Session, col, select
 
+from app.engine.build_findings import select_build_findings
 from app.models.models import (
     BattleResult,
     BattleResultSummary,
@@ -76,12 +77,19 @@ class LootService:
     def summaries(
         session: Session, battles: Sequence[BattleResult]
     ) -> list[BattleResultSummary]:
-        """バトル結果を、戦利品と戦域の名前付きのサマリーにして返す."""
+        """バトル結果を、戦利品と戦域の名前・出撃ビルドの所見付きのサマリーにして返す."""
         loots = LootService.with_names(session, [battle.loot for battle in battles])
         labels = TheaterService.labels_for(session, battles)
         return [
             BattleResultSummary.model_validate(
-                battle, update={"loot": loot, **asdict(label)}
+                battle,
+                update={
+                    "loot": loot,
+                    "build_findings": select_build_findings(
+                        battle.build_diagnosis_stats
+                    ),
+                    **asdict(label),
+                },
             )
             for battle, loot, label in zip(battles, loots, labels, strict=True)
         ]

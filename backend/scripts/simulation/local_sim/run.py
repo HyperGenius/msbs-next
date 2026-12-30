@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from app.core.gamedata import ace_pilot_to_data, use_static_ace_pilots
+from app.engine.build_findings import dump_build_findings
 from app.engine.constants import FUZZY_RULES_DIR
 from app.engine.environment import EnvironmentProfile
 from app.engine.result_summary import compute_result_summary_fields
@@ -225,6 +226,12 @@ def run_one_battle(
     entry_unit = snapshot_to_mobile_suit(copy.deepcopy(player_snapshot))
     unit_fields = build_unit_view_fields(entry_unit, [player_unit, *enemy_units])
     labels = roster.conditions
+    summary_fields = compute_result_summary_fields(
+        player_unit,
+        simulator.logs,
+        len(unit_fields["enemies_info"]),
+        simulator.get_terrain_grade(player_unit),
+    )
     return BattleRecord(
         index=index,
         seed=seed,
@@ -242,12 +249,8 @@ def run_one_battle(
         logs=[log.model_dump(mode="json") for log in simulator.logs],
         **unit_fields,
         **build_battlefield_view_fields(simulator),
-        **compute_result_summary_fields(
-            player_unit,
-            simulator.logs,
-            len(unit_fields["enemies_info"]),
-            simulator.get_terrain_grade(player_unit),
-        ),
+        **summary_fields,
+        build_findings=dump_build_findings(summary_fields["build_diagnosis_stats"]),
         **mission_fields,
     )
 

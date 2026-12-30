@@ -428,6 +428,7 @@ battle_logs/local_sim/
 | `enemies_info` | 判定する機体以外の全ユニット（戦闘後の状態） |
 | `obstacles_info` / `map_bounds` | 障害物と、戦闘終了時のフィールド範囲 |
 | `part_hit_summary` / `weapon_accuracy_summary` / `detection_summary` / `build_diagnosis_stats` | 結果画面の戦果サマリー。本番の `BattleResult` と同じ `compute_result_summary_fields()` で集計する。項目を足す前（Issue #633 より前）の世代では null |
+| `build_findings` | [出撃ビルドの所見](battle-history-digest.md#出撃ビルドの所見issue-798)。実行した時点のしきい値で選ぶ |
 | `mission_id` / `mission_name` / `objective_status` / `objective_progress` / `objective_required` / `objective_detail` | 作戦の結果。本番の `BattleResult` と同じ項目・同じ関数（`objective_result_fields()`）で作る。作戦の無い戦闘と、項目を足す前（Issue #699 より前）の世代では null |
 | `logs` | `BattleLog` の一覧。`strip_debug_fields()` を通さず、`fuzzy_scores` などのデバッグ項目を残す |
 

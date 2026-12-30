@@ -112,6 +112,8 @@ export interface BuildDiagnosisStats {
         hits: number;
         /** 計算上の命中率 (%) の平均 */
         avg_hit_chance: number | null;
+        /** 同じ相手を最適距離で撃った場合の命中率 (%) の平均。項目を足す前の結果には無い */
+        avg_optimal_hit_chance?: number | null;
         /** 最適距離との差 (m) の平均。正なら遠く、負なら近い */
         avg_distance_gap: number | null;
         avg_abs_distance_gap: number | null;
@@ -120,6 +122,8 @@ export interface BuildDiagnosisStats {
     blocked_attacks: Record<BlockedReason, { count: number; steps: number }>;
     /** 耐性を引いた後のダメージ */
     damage_taken: Record<DamageType, PartHitStat>;
+    /** 自機の最大 HP。項目を足す前の結果には無い */
+    max_hp?: number;
     /** 自機の耐性 (0〜1) */
     resistances: Record<"BEAM" | "PHYSICAL", number>;
     environment: {
@@ -130,6 +134,78 @@ export interface BuildDiagnosisStats {
         avg_environment_multiplier: number | null;
     };
 }
+
+/** 所見が勧める変更先 */
+export type FindingSuggestion =
+    | "TACTICS_RANGE"
+    | "TACTICS_WEAPON_SWITCH"
+    | "WEAPON"
+    | "MOBILE_SUIT"
+    | "MELEE_BUILD";
+
+interface BuildFindingBase {
+    /** IMPROVEMENT は伸びしろ、STRENGTH は持ち味 */
+    direction: "IMPROVEMENT" | "STRENGTH";
+    /** 勧める順。持ち味では空 */
+    suggestions: FindingSuggestion[];
+}
+
+/** 射撃武器の間合い */
+export interface EngagementRangeFinding extends BuildFindingBase {
+    kind: "ENGAGEMENT_RANGE";
+    evidence: {
+        weapon_id: string;
+        weapon_name: string;
+        attempts: number;
+        optimal_range: number;
+        /** 最適距離との差 (m) の平均。正なら遠く、負なら近い */
+        avg_distance_gap: number;
+        avg_hit_chance: number;
+        avg_optimal_hit_chance: number;
+    };
+}
+
+/** 撃てなかった理由。伸びしろだけ */
+export interface BlockedAttackFinding extends BuildFindingBase {
+    kind: "BLOCKED_ATTACK";
+    evidence: {
+        reason: "EN_SHORTAGE" | "OUT_OF_AMMO" | "WEAPON_SWITCH";
+        count: number;
+        /** 1ステップは0.1秒 */
+        steps: number;
+        attempts: number;
+    };
+}
+
+/** 被ダメージの属性 */
+export interface DamageTypeFinding extends BuildFindingBase {
+    kind: "DAMAGE_TYPE";
+    evidence: {
+        damage_type: "BEAM" | "PHYSICAL";
+        hits: number;
+        /** 耐性を引いた後のダメージ */
+        damage: number;
+        total_damage: number;
+        max_hp: number;
+        /** 自機の耐性 (0〜1) */
+        resistance: number;
+        /** 耐性で防いだダメージ。持ち味だけが持つ */
+        prevented_damage?: number;
+    };
+}
+
+/** 地形適性と、ミノフスキー・環境による射撃の命中率の低下 */
+export interface BattlefieldFinding extends BuildFindingBase {
+    kind: "BATTLEFIELD";
+    evidence: BuildDiagnosisStats["environment"];
+}
+
+/** 出撃ビルドの所見。文言は画面側で作る */
+export type BuildFinding =
+    | EngagementRangeFinding
+    | BlockedAttackFinding
+    | DamageTypeFinding
+    | BattlefieldFinding;
 
 /** バトルで得た戦利品。kind が BLUEPRINT なら設計図 */
 export interface BlueprintLootItem {
@@ -242,6 +318,8 @@ export interface BattleResult {
     detection_summary?: DetectionSummary | null;
     /** 出撃ビルドの診断に使う集計。保存を始める前の結果は null */
     build_diagnosis_stats?: BuildDiagnosisStats | null;
+    /** 集計から選んだ所見。最大3件で、無ければ空配列。集計が無い結果は null */
+    build_findings?: BuildFinding[] | null;
     /** 戦利品の一覧。ドロップなしは空配列、導入前のバトルは null */
     loot?: LootItem[] | null;
     /** 作戦の結果。定期バトルの結果に入る。ソロミッションと導入前のバトルは null */

@@ -10,6 +10,7 @@ import pytest
 from sqlmodel import Session, col, delete, select
 
 from app.core.auth import get_current_user_optional
+from app.engine.build_findings import dump_build_findings
 from app.engine.objectives import AnnihilationObjective, ObjectiveResult
 from app.models.models import (
     BattleEntry,
@@ -539,6 +540,7 @@ def test_simulate_saves_result_summaries(solo_client, session: Session) -> None:
     assert detail["detection_summary"] == result.detection_summary
     assert result.build_diagnosis_stats is not None
     assert detail["build_diagnosis_stats"] == result.build_diagnosis_stats
+    assert detail["build_findings"] == dump_build_findings(result.build_diagnosis_stats)
 
 
 def test_simulate_without_table_records_empty_loot(

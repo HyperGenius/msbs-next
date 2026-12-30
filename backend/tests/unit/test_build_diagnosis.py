@@ -61,6 +61,7 @@ def _shot(gap: float, hit_chance: float = 50.0, **overrides: Any) -> dict[str, A
     return {
         "damage_type": "BEAM",
         "hit_chance": hit_chance,
+        "optimal_hit_chance": hit_chance + 10.0,
         "distance_gap": gap,
         "minovsky_multiplier": 0.8,
         "environment_multiplier": 1.0,
@@ -96,6 +97,7 @@ def test_weapons_are_summarized_in_equipped_order() -> None:
     assert (unused["attempts"], unused["avg_hit_chance"]) == (0, None)
     assert (rifle["attempts"], rifle["hits"]) == (2, 1)
     assert rifle["avg_hit_chance"] == 45.0
+    assert rifle["avg_optimal_hit_chance"] == 55.0
     assert rifle["avg_distance_gap"] == 25.0
     assert rifle["avg_abs_distance_gap"] == 75.0
 
@@ -134,6 +136,7 @@ def test_damage_taken_adds_combo_damage_without_counting_a_hit() -> None:
         "MELEE": {"hits": 1, "damage": 70},
     }
     assert stats["resistances"] == {"BEAM": 0.2, "PHYSICAL": 0.0}
+    assert stats["max_hp"] == 1000
 
 
 def test_environment_multipliers_ignore_melee() -> None:
@@ -199,6 +202,12 @@ def test_engine_records_attack_values(roll: float) -> None:
     assert log.diagnosis is not None
     assert log.diagnosis["damage_type"] == "BEAM"
     assert log.diagnosis["distance_gap"] == -100.0
+    optimal, _, _ = sim._estimate_hit_chance(player, enemy, player.weapons[0], 400.0)
+    # 相手が回避ステップをした攻撃では、最適距離の命中率にも同じ倍率が掛かる。
+    step_multiplier = (log.details or {}).get("step_hit_multiplier", 1.0)
+    assert log.diagnosis["optimal_hit_chance"] == pytest.approx(
+        optimal * step_multiplier, abs=0.1
+    )
     assert log.diagnosis["minovsky_multiplier"] == pytest.approx(0.8)
     assert all("diagnosis" not in line for line in to_replay_logs(sim.logs))
 
