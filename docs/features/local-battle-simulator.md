@@ -14,6 +14,7 @@ Epic #608 で作る。このドキュメントは Sub-Issue 1〜5（Issue #609�
 * `report` / `compare` で世代の勝率・戦闘時間・行動分布などを集計し、2つの世代を比べられる。`/dev/sim` でも比べられ、再生中に AI の判断（ファジィスコア）を確かめられる
 * `log-bench` / `log-compare` で、シード固定の50機の戦闘のログのサイズと端末の負荷を、保存形式ごとに測って比べられる（Epic #631 の計測基準。Issue #632）
 * `replay-fixture` で、旧形式と配信用ログの一致テストに使う戦闘のログを作れる（Issue #634）
+* `refresh` で、保存済みのロスターを本番DBの最新の値にまとめて更新できる（Issue #802）
 * `fetch-log` で、本番の戦闘の解析用ログ（GCS）を取得し、`/dev/sim` でファジィスコア付きで再生できる（Issue #637）
 * `fetch --mission` で作戦（友軍・敵機・ロール・小隊・撤退ポイント・作戦目標）をロスターに入れ、本番の作戦ルームと同じ手順で戦い、`/dev/sim` で撤退ポイントとロールを描いて再生できる（Issue #699）
 * Admin Tool の `/local-sim` から `run` を実行し、世代の一覧・集計を確認できる（Issue #701）
@@ -206,7 +207,7 @@ python -m scripts.simulation.local_sim fetch --pilot user_xxx --npc 9 --theater 
 ```
 
 `battlefield.spawn_layout` が無いロスター（Issue #796 より前に取得したもの）は、以前の円周配置で戦う。
-新しい配置で試すには、ロスターを取得し直すか、`SCATTERED` か `CLUSTERED` を書き足す。
+新しい配置で試すには、[`refresh`](#refresh-ロスターの更新issue-802) で更新する。
 
 | 項目 | 内容 |
 |---|---|
@@ -233,6 +234,42 @@ python -m scripts.simulation.local_sim fetch --pilot user_xxx --npc 9 --theater 
 
 * `tests/unit/test_local_sim_fetch.py`: 機体の選択、DB に書かないこと、戦域条件、ロスターの保存、Read Only の接続文字列
 * ローカルの PostgreSQL に上記の SQL で SELECT 権限だけのロールを作り、`check-readonly` で2つの書き込みが拒否されることと、`fetch` の前後で全テーブルの内容（`pg_dump`）と `pg_stat_user_tables` の書き込み件数が変わらないことを確認した
+
+---
+
+## refresh: ロスターの更新（Issue #802）
+
+戦域や機体の設定を変えた後に、保存済みのロスターを更新する。`fetch` し直すのと違い、参加機体は変わらない。
+
+```bash
+cd backend
+python -m scripts.simulation.local_sim refresh --all --dry-run   # 変わる項目を見る
+python -m scripts.simulation.local_sim refresh --all
+python -m scripts.simulation.local_sim refresh --roster jungle --units
+```
+
+| オプション | 説明 |
+|---|---|
+| `--roster <名前>` | 更新するロスター（複数指定可）。ファイルのパスは使えない |
+| `--all` | 保存済みのロスターをすべて更新する。`--roster` とは併用できない |
+| `--units` | 機体も読み直す |
+| `--dry-run` | 変わる項目を出すだけで保存しない |
+
+| 対象 | 既定 | `--units` |
+|---|---|---|
+| 戦域・環境タイプの効果・障害物密度・配置形式 | 更新 | 更新 |
+| プレイヤー機・本番の NPC | そのまま | 同じ機体IDで読み直す |
+| エース、作戦が参照する機体とエースのマスター | そのまま | マスターから作り直す |
+| 自動生成の NPC、本番DBに無くなった機体 | そのまま | そのまま（一覧に出す） |
+| ミノフスキー濃度、作戦の定義（`mission.master`）、チーム、機体ID | そのまま | そのまま |
+
+* 上書きの前に、元のファイルを `battle_logs/local_sim/roster_backups/<名前>_<日時>.json` に控える。自動では消さない
+* 変わるものが無ければ保存しない。`fetched_at` は `--units` のときだけ新しくする
+* 画面で編集したロスターでは、編集した戦域の条件も本番DBの値に戻る（`--units` では機体の値も）。先に `--dry-run` で確かめる
+* 更新できないロスター（戦域が本番DBに無いなど）は変えずに理由を出し、残りを続ける。最後に終了コード 1 を返す
+* DB は `fetch` と同じ Read Only の接続で読む
+
+テスト: `backend/tests/unit/test_local_sim_refresh.py`
 
 ---
 
