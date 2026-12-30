@@ -328,6 +328,29 @@ SPAWN_INITIAL_SPEED_RATIO: float = (
     0.3  # スポーン時の初速 = 各ユニットの max_speed × この比率
 )
 
+# 全員が単騎で戦うバトルの配置形式の定数
+SPAWN_POINT_RADIUS: float = 50.0  # 1 機ごとのスポーン領域の半径 (m)
+SPAWN_LAYOUT_EDGE_MARGIN: float = 300.0  # マップ端から空ける距離 (m)
+CLUSTER_TARGET_SIZE: int = 3  # 小集団 1 つの機体数の目安
+# 集団内の間隔 = 最大の索敵範囲 + この値。小さいほど早く接敵する。
+# スポーン領域の直径より大きくしないと、開始時に索敵範囲へ入る。
+CLUSTER_DETECTION_MARGIN: float = 150.0
+SPAWN_LAYOUT_CANDIDATES: int = 400  # 集団 1 つの置き場所を選ぶ候補数
+SPAWN_LAYOUT_MAX_ATTEMPTS: int = 30  # 間隔を満たすまで全体を置き直す最大回数
+# 無作為に置くと格子より詰まらないため、必要な辺長に掛ける余裕。
+SPAWN_LAYOUT_FILL_FACTOR: float = 1.2
+SPAWN_LAYOUT_AREA_PER_UNIT: float = 1_280_000.0  # 1 機あたりの面積 (m²)
+# 配置形式ごとの収縮: (経過ステップ数, 開始時の辺長に対する比率)
+SPAWN_LAYOUT_SHRINK_STAGES: dict[str, tuple[tuple[int, float], ...]] = {
+    "SCATTERED": ((400, 0.625), (800, 0.44), (1200, 0.275)),
+    "CLUSTERED": ((300, 0.625), (600, 0.44), (950, 0.275)),
+}
+
+# 敵を発見していないときの行き先の定数
+PATROL_ARRIVAL_RADIUS: float = 200.0  # 巡回地点に着いたとみなす距離 (m)
+PATROL_POINT_MAX_TRIES: int = 20  # 障害物に重ならない巡回地点を探す最大回数
+LAST_KNOWN_ARRIVAL_RADIUS: float = 100.0  # 最終既知座標に着いたとみなす距離 (m)
+
 # フィールドスケーリング定数 (Phase 6-5)
 AREA_PER_UNIT: float = 250_000.0  # 1ユニットあたりの面積 (m²) = 500m × 500m
 MIN_FIELD_SIZE: float = 2000.0  # 最小フィールド辺長 (m)

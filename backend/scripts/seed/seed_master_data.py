@@ -97,6 +97,7 @@ def _validate(data: MasterData) -> None:
     """列挙値と技術Lvの閾値を、DB に書く前に検証する."""
     from app.models.models import (
         ObstacleDensity,
+        SpawnLayout,
         TerrainGrade,
         ViewerPreset,
         validate_level_thresholds,
@@ -111,6 +112,8 @@ def _validate(data: MasterData) -> None:
     for item in data[THEATERS]:
         if item.get("obstacle_density") is not None:
             ObstacleDensity(item["obstacle_density"])
+        if "spawn_layout" in item:
+            SpawnLayout(item["spawn_layout"])
 
 
 def _seed_blueprints(

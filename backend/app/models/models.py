@@ -1031,6 +1031,15 @@ class SpawnZone(SQLModel):
     radius: float  # 領域半径 (m)。ユニットはこの円内にランダム配置される
 
 
+class SpawnLayout(StrEnum):
+    """バトルロイヤルの配置形式."""
+
+    SCATTERED = "SCATTERED"
+    """全域に 1 機ずつ離して置く。"""
+    CLUSTERED = "CLUSTERED"
+    """数機ずつの集団を各所に置く。集団の中でも全員が敵同士。"""
+
+
 class BattleField(SQLModel):
     """バトルフィールド定義 (Phase A — 障害物システム)."""
 
@@ -1046,6 +1055,17 @@ class BattleField(SQLModel):
     )
     area_shrink: bool = Field(
         default=True, description="時間経過でフィールドを縮めるか"
+    )
+    spawn_layout: SpawnLayout | None = Field(
+        default=None,
+        description=(
+            "全員が単騎のときの配置形式。null はチーム数で決まる対称配置。"
+            "spawn_zones を指定したときは使わない"
+        ),
+    )
+    homes_on_undetected: bool = Field(
+        default=False,
+        description="発見していない敵の位置へも向かうか。作戦の難易度の前提にしている",
     )
 
 
@@ -1702,6 +1722,10 @@ class MasterTheater(SQLModel, table=True):
     obstacle_density: str | None = Field(
         default=None, description="障害物密度。null なら環境タイプの既定値"
     )
+    spawn_layout: str = Field(
+        default=SpawnLayout.SCATTERED.value,
+        description="バトルロイヤルの配置形式 (SpawnLayout)",
+    )
     hint: str = Field(default="", description="予報に出す有利・不利のヒント")
     description: str = Field(default="", description="フレーバーテキスト")
     rotation_order: int = Field(default=0, description="ローテーション順 (昇順)")
@@ -1790,6 +1814,7 @@ class MasterTheaterFields(SQLModel):
     obstacle_density: ObstacleDensity | None = Field(
         default=None, description="null なら環境タイプの既定値"
     )
+    spawn_layout: SpawnLayout = SpawnLayout.SCATTERED
     hint: str = ""
     description: str = ""
     rotation_order: int = 0
@@ -1819,6 +1844,7 @@ class MasterTheaterUpdate(SQLModel):
     base_minovsky: float | None = Field(default=None, ge=0, le=1)
     minovsky_variance: float | None = Field(default=None, ge=0, le=0.5)
     obstacle_density: ObstacleDensity | None = None
+    spawn_layout: SpawnLayout | None = None
     hint: str | None = None
     description: str | None = None
     rotation_order: int | None = None

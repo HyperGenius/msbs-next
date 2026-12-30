@@ -315,7 +315,7 @@ async def simulate_battle(
         environment=mission.environment,
         player_pilot_stats=player_pilot_stats,
         npc_pilot_stats=npc_pilot_stats,
-        battlefield=BattleField(),
+        battlefield=BattleField(homes_on_undetected=True),
     )
     spawn_positions = _snapshot_spawn_positions(player, enemies)
 

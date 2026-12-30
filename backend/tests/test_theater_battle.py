@@ -61,6 +61,7 @@ def test_conditions_without_theater_are_legacy(session: Session) -> None:
     assert sim.environment_profile is None
     assert sim.minovsky_density == 0.0
     assert sim.battlefield.obstacle_density == "MEDIUM"
+    assert conditions.battlefield.spawn_layout == "SCATTERED"
 
 
 def test_conditions_of_forest_theater(session: Session) -> None:
@@ -74,6 +75,7 @@ def test_conditions_of_forest_theater(session: Session) -> None:
     assert conditions.minovsky_density == 0.62
     assert conditions.environment_profile is not None
     assert conditions.environment_profile.sensor_range_multiplier == 0.8
+    assert conditions.battlefield.spawn_layout == "CLUSTERED"
 
     sim = BattleSimulator(
         _make_unit("A", "PLAYER"),

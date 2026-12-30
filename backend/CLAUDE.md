@@ -289,6 +289,10 @@ Phase 6-3（`docs/features/battle-engine-feature.md` §14, §21）のデフォ�
 （`obstacle_density="NONE"` のテストだけでは検出できない）。円形配置の間隔保証を書く際は、
 「理想幾何での距離」と「実際にサンプリング/ジッターされた後の距離」が別物であることを常に意識すること。
 
+**`UnitSpatialGrid.nearest()` に「発見済みの敵」のような、該当が 0 機になりうる条件を渡さないこと。**
+該当がいないと全域のセルを 3 次元で調べ尽くし、50 機の 1 戦が 10 分以上終わらなくなった（Issue #796）。
+候補の一覧があるなら、それを直接比べる（`PatrolMixin._nearest_known_enemy()`）。
+
 ## 索敵・ターゲット選定処理のO(N²)対策（Issue #446）と、その先の真のボトルネック
 
 `app/engine/targeting.py` の `_detection_phase()`（索敵）と `_select_target_legacy`/

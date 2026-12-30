@@ -184,7 +184,7 @@ python -m scripts.simulation.local_sim fetch --pilot user_xxx --npc 9 --theater 
     "environment_name": "宇宙",
     "viewer_preset": "SPACE",
     "minovsky_density": 0.6,
-    "battlefield": { "obstacles": [], "spawn_zones": [], "obstacle_density": "MEDIUM" }
+    "battlefield": { "obstacles": [], "spawn_zones": [], "obstacle_density": "MEDIUM", "spawn_layout": "CLUSTERED" }
   },
   "entries": [
     {
@@ -204,6 +204,9 @@ python -m scripts.simulation.local_sim fetch --pilot user_xxx --npc 9 --theater 
   "mission": null
 }
 ```
+
+`battlefield.spawn_layout` が無いロスター（Issue #796 より前に取得したもの）は、以前の円周配置で戦う。
+新しい配置で試すには、ロスターを取得し直すか、`SCATTERED` か `CLUSTERED` を書き足す。
 
 | 項目 | 内容 |
 |---|---|
