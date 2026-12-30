@@ -71,6 +71,7 @@ def test_compute_battle_digest_fields_returns_battle_result_ready_dict():
         steps_used=10,
         max_steps=50,
         enemy_count=2,
+        terrain_grade="A",
     )
 
     assert set(fields.keys()) == {
@@ -87,6 +88,7 @@ def test_compute_battle_digest_fields_returns_battle_result_ready_dict():
         "part_hit_summary",
         "weapon_accuracy_summary",
         "detection_summary",
+        "build_diagnosis_stats",
     }
     assert fields["player_survived"] is True
     assert fields["min_hp_percent"] == 100

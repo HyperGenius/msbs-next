@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from app.engine.battle_utils import is_melee_weapon
+from app.engine.build_diagnosis import BlockedReason, blocked_attack_diagnosis
 from app.engine.constants import MELEE_LUNGE_REACH
 from app.engine.facing import is_unit_backpedaling
 from app.engine.step_move import STEP_LUNGE, StepMotion
@@ -227,6 +228,7 @@ class ActionHandlerMixin:
                     ),
                     position_snapshot=actor.position,
                     velocity_snapshot=Vector3.from_numpy(resources["velocity_vec"]),
+                    diagnosis=blocked_attack_diagnosis(BlockedReason.WEAPON_SWITCH),
                 )
             )
         self._process_movement(  # type: ignore[attr-defined]

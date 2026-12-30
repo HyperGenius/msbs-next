@@ -243,7 +243,10 @@ def run_one_battle(
         **unit_fields,
         **build_battlefield_view_fields(simulator),
         **compute_result_summary_fields(
-            player_unit, simulator.logs, len(unit_fields["enemies_info"])
+            player_unit,
+            simulator.logs,
+            len(unit_fields["enemies_info"]),
+            simulator.get_terrain_grade(player_unit),
         ),
         **mission_fields,
     )

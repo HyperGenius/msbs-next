@@ -191,6 +191,7 @@ def test_process_room_records_theater(
     """バトル結果に環境タイプ・戦域・濃度を記録する."""
     room, entry, unit = _make_room_with_entry(session, theater_id, minovsky_density)
     simulator = MagicMock()
+    simulator.get_terrain_grade.return_value = "A"
     simulator.units = [unit]
     simulator.logs = []
     simulator.obstacles = []

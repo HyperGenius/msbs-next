@@ -56,7 +56,7 @@ def en_log_details(current_en: float) -> dict[str, int]:
 
 # 旧形式のログから除くデバッグ専用フィールドのセット
 _BATTLE_LOG_DEBUG_FIELDS: frozenset[str] = frozenset(
-    {"fuzzy_scores", "minovsky_hit_multiplier"}
+    {"fuzzy_scores", "minovsky_hit_multiplier", "diagnosis"}
 )
 
 

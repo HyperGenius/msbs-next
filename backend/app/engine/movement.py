@@ -937,7 +937,7 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
                 displacement[axis] = max(0.0, map_max - pos_unit[axis])
         return displacement
 
-    def _get_terrain_grade(self, unit: MobileSuit) -> str:
+    def get_terrain_grade(self, unit: MobileSuit) -> str:
         """現在の環境での地形適正ランクを返す.
 
         機体にこの環境のキーが無ければ、環境タイプの既定ランクを使う。
@@ -949,9 +949,7 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
 
     def _get_terrain_modifier(self, unit: MobileSuit) -> float:
         """地形適正による速度の補正係数を取得."""
-        modifier = TERRAIN_ADAPTABILITY_MODIFIERS.get(
-            self._get_terrain_grade(unit), 1.0
-        )
+        modifier = TERRAIN_ADAPTABILITY_MODIFIERS.get(self.get_terrain_grade(unit), 1.0)
 
         # 重力井戸効果: 機動性をさらに低下
         if "GRAVITY_WELL" in self.special_effects:  # type: ignore[attr-defined]

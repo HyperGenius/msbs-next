@@ -8,6 +8,11 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from app.engine.battle_utils import en_log_details
+from app.engine.build_diagnosis import (
+    BlockedReason,
+    attack_diagnosis,
+    blocked_attack_diagnosis,
+)
 from app.engine.calculator import (
     PilotStats,
     calculate_critical_chance,
@@ -343,7 +348,7 @@ class CombatMixin:
 
     def _get_terrain_hit_bonus(self, unit: MobileSuit) -> float:
         """地形適正による命中・回避の補正値 (%) を返す."""
-        grade = self._get_terrain_grade(unit)  # type: ignore[attr-defined]
+        grade = self.get_terrain_grade(unit)  # type: ignore[attr-defined]
         return TERRAIN_ADAPTABILITY_HIT_BONUS.get(grade, 0.0)
 
     def _check_attack_resources(
@@ -516,16 +521,20 @@ class CombatMixin:
     ) -> None:
         """攻撃リソース不足時の待機ログを追記する."""
         details: dict | None = None
+        blocked_reason: BlockedReason | None = None
         actor_name = self._format_actor_name(actor)  # type: ignore[attr-defined]
         weapon_display = f"[{weapon.name}]" if weapon.name else "[格闘]"
         if "弾切れ" in failure_reason:
             wait_message = f"{actor_name}は{weapon_display}の弾薬が尽き、攻撃手段がない"
+            blocked_reason = BlockedReason.OUT_OF_AMMO
         elif "EN不足" in failure_reason:
             wait_message = f"{actor_name}はENが枯渇し、{weapon_display}を使えず待機中"
             details = {"reason_code": EN_SHORTAGE_REASON_CODE}
+            blocked_reason = BlockedReason.EN_SHORTAGE
         elif "クールダウン" in failure_reason:
             remaining_sec = weapon_state.get("cooldown_remaining_sec", 0.0)
             wait_message = f"{actor_name}は{weapon_display}の冷却を待ちながら（残り{remaining_sec:.1f}s）、やむなく待機"
+            blocked_reason = BlockedReason.COOLDOWN
         else:
             wait_message = f"{actor_name}は{failure_reason}のため攻撃できない（待機）"
         self.logs.append(  # type: ignore[attr-defined]
@@ -536,6 +545,9 @@ class CombatMixin:
                 message=wait_message,
                 position_snapshot=snapshot,
                 details=details,
+                diagnosis=(
+                    blocked_attack_diagnosis(blocked_reason) if blocked_reason else None
+                ),
                 velocity_snapshot=Vector3.from_numpy(
                     self.unit_resources[str(actor.id)]["velocity_vec"]  # type: ignore[attr-defined]
                 ),  # type: ignore[attr-defined]
@@ -613,6 +625,14 @@ class CombatMixin:
             round(minovsky_multiplier, 3) if minovsky_multiplier < 1.0 else None
         )
 
+        diagnosis = attack_diagnosis(
+            weapon,
+            distance,
+            hit_chance,
+            minovsky_multiplier,
+            self._get_environment_hit_multiplier(weapon, distance),
+        )
+
         # スキル発動判定: スキルボーナスがあり、それが命中/回避の結果を変えた場合
         # hit_chance はクランプ済みのため、スキルなし命中率も [0, 100] にクランプして近似
         skill_activated = False
@@ -662,6 +682,7 @@ class CombatMixin:
                 distance=distance,
                 log_details=log_details,
                 minovsky_hit_multiplier=minovsky_hit_multiplier,
+                diagnosis=diagnosis,
             )
         else:
             self._process_miss(
@@ -675,6 +696,7 @@ class CombatMixin:
                 skill_activated,
                 log_details=log_details,
                 minovsky_hit_multiplier=minovsky_hit_multiplier,
+                diagnosis=diagnosis,
             )
         self._log_suppression_start(actor, target)  # type: ignore[attr-defined]
         # 格闘コンボと LUK による完全回避を含めるため、HP の差をダメージとする。
@@ -803,6 +825,7 @@ class CombatMixin:
                 velocity_snapshot=Vector3.from_numpy(
                     self.unit_resources[str(actor.id)]["velocity_vec"]  # type: ignore[attr-defined]
                 ),  # type: ignore[attr-defined]
+                diagnosis=blocked_attack_diagnosis(BlockedReason.LOS_BLOCKED),
             )
         )
         return True
@@ -821,11 +844,12 @@ class CombatMixin:
         distance: float = 0.0,
         log_details: dict | None = None,
         minovsky_hit_multiplier: float | None = None,
+        diagnosis: dict | None = None,
     ) -> None:
         """命中時の処理.
 
         `log_details`（EN 残量・相手の制圧値）は ATTACK / MISS ログの `details` にそのまま載せる。
-        `minovsky_hit_multiplier` はデバッグ用フィールドとして ATTACK / MISS ログに載せる。
+        `minovsky_hit_multiplier` と `diagnosis` は、配信用ログに入れない項目として ATTACK / MISS ログに載せる。
         """
         # 命中部位決定 (Issue #505 Phase 4): 命中判定とダメージ計算の間のフック
         hit_part = determine_hit_part(actor, target, weapon, attack_sector, distance)
@@ -879,6 +903,7 @@ class CombatMixin:
                     weapon_id=weapon.id if weapon else None,
                     details=log_details,
                     minovsky_hit_multiplier=minovsky_hit_multiplier,
+                    diagnosis=diagnosis,
                 )
             )
             return
@@ -963,6 +988,7 @@ class CombatMixin:
                 ),  # type: ignore[attr-defined]
                 details=log_details,
                 minovsky_hit_multiplier=minovsky_hit_multiplier,
+                diagnosis=diagnosis,
             )
         )
 
@@ -1223,11 +1249,12 @@ class CombatMixin:
         skill_activated: bool = False,
         log_details: dict | None = None,
         minovsky_hit_multiplier: float | None = None,
+        diagnosis: dict | None = None,
     ) -> None:
         """ミス時の処理.
 
         `log_details`（EN 残量・相手の制圧値）は MISS ログの `details` にそのまま載せる。
-        `minovsky_hit_multiplier` はデバッグ用フィールドとして MISS ログに載せる。
+        `minovsky_hit_multiplier` と `diagnosis` は、配信用ログに入れない項目として MISS ログに載せる。
         """
         # ミス時のセリフ生成
         miss_chatter = self._generate_chatter(actor, "miss")  # type: ignore[attr-defined]
@@ -1255,6 +1282,7 @@ class CombatMixin:
                 weapon_id=weapon.id if weapon else None,
                 details=log_details,
                 minovsky_hit_multiplier=minovsky_hit_multiplier,
+                diagnosis=diagnosis,
             )
         )
 

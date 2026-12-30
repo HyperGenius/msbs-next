@@ -142,6 +142,7 @@ Issue #636 で書き込み経路を切り替えた。バッチ（`scripts/run_ba
 | 項目 | 理由 |
 |---|---|
 | `fuzzy_scores` / `minovsky_hit_multiplier` | デバッグ用。旧形式でも保存時に消している |
+| `diagnosis` | 出撃ビルドの診断の集計に使う（[battle-history-digest.md](battle-history-digest.md#出撃ビルドの診断に使う集計issue-797)）。集計だけを `BattleResult` に保存する |
 | `strategy_mode` / `team_id` | 解析用。ビューアで使っていない。チームの戦略の変化は `STRATEGY_CHANGED` の `details` に残る |
 | `attack_sector` | ビューアで使っていない |
 | `hit_part` / `weapon_slot_role` | 被弾部位の集計にしか使っていない。集計は書き込み時に `BattleResult` に保存する（Issue #633） |

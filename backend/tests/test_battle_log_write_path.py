@@ -211,6 +211,7 @@ def test_batch_saves_replay_logs_and_analysis_log(
         ),
     ]
     simulator = MagicMock()
+    simulator.get_terrain_grade.return_value = "A"
     simulator.units = [unit]
     simulator.logs = engine_logs
 
