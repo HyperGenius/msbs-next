@@ -1,7 +1,6 @@
 /* frontend/src/components/collection/BlueprintCollectionCard.tsx */
 import { BlueprintCollectionItem } from "@/types/battle";
 import { IconFileCertificate } from "@/components/icons/TablerIcons";
-import { LOOT_TARGET_LABELS } from "@/components/loot/LootItemCard";
 import {
   BLUEPRINT_SOURCE_LABELS,
   COLLECTION_STATUS_LABELS,
@@ -50,14 +49,11 @@ export default function BlueprintCollectionCard({ item }: BlueprintCollectionCar
         className={`w-7 h-7 shrink-0 mt-1 ${status === "owned" ? "" : "opacity-40"}`}
       />
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 text-[10px] tracking-widest">
-          <span className="opacity-70">{LOOT_TARGET_LABELS[item.target_type]}</span>
-          {item.faction && (
-            <span className={FACTION_TONES[item.faction] ?? "opacity-70"}>
-              {FACTION_LABELS[item.faction] ?? item.faction}
-            </span>
-          )}
-        </div>
+        {item.faction && (
+          <p className={`text-[10px] tracking-widest ${FACTION_TONES[item.faction] ?? "opacity-70"}`}>
+            {FACTION_LABELS[item.faction] ?? item.faction}
+          </p>
+        )}
         <p
           className={`text-sm sm:text-base font-bold truncate ${
             status === "owned" ? "text-white" : "text-gray-300"
@@ -85,9 +81,7 @@ function BlueprintCollectionDetail({
   item: BlueprintCollectionItem;
   status: CollectionStatus;
 }) {
-  if (status === "standard") {
-    return <p className="text-[11px] opacity-80">設計図なしで購入できます</p>;
-  }
+  if (status === "standard") return null;
 
   if (status === "owned") {
     const unmet = unmetTechRequirements(item.tech_requirements);
@@ -95,7 +89,7 @@ function BlueprintCollectionDetail({
       <>
         <p className="text-[11px] opacity-80">
           {item.acquired_at && (
-            <span>入手日 {new Date(item.acquired_at).toLocaleDateString("ja-JP")}</span>
+            <span>{new Date(item.acquired_at).toLocaleDateString("ja-JP")}</span>
           )}
           {item.source && (
             <span className="ml-2">{BLUEPRINT_SOURCE_LABELS[item.source] ?? item.source}</span>

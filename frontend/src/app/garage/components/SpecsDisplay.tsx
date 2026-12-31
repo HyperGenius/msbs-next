@@ -1,21 +1,32 @@
 /* frontend/src/app/garage/components/SpecsDisplay.tsx */
 "use client";
 
-import { EnrichedMobileSuit } from "@/utils/rankUtils";
+import { EnrichedMobileSuit, TERRAIN_KEYS } from "@/utils/rankUtils";
 import { STATUS_LABELS } from "@/utils/displayUtils";
 
 interface SpecsDisplayProps {
   selectedMs: EnrichedMobileSuit;
 }
 
-const TERRAIN_LIST = ["SPACE", "GROUND", "COLONY", "UNDERWATER"] as const;
-
 export default function SpecsDisplay({ selectedMs }: SpecsDisplayProps) {
   return (
-    <div className="pt-4 border-t border-green-800">
-      <h3 className="text-lg font-bold mb-4 text-green-300">
-        機体スペック (詳細)
-      </h3>
+    <div>
+      {/* Terrain Adaptability */}
+      <div className="mb-4 p-3 bg-gray-900 rounded border border-green-800">
+        <h4 className="text-sm font-bold mb-2 text-green-400">地形適正</h4>
+        <div className="grid grid-cols-5 gap-1 sm:gap-2">
+          {TERRAIN_KEYS.map((env) => {
+            const info = selectedMs.display.terrain[env];
+            return (
+              <div key={env} className="py-2 bg-gray-800 rounded text-center">
+                <info.icon className="w-5 h-5 mx-auto mb-1" />
+                <div className="text-[10px] sm:text-xs text-gray-400 mb-1 whitespace-nowrap">{info.label}</div>
+                <div className={`text-lg font-bold ${info.colorClass}`}>{info.rank}</div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
 
       {/* Combat Aptitude */}
       <div className="mb-4 p-3 bg-gray-900 rounded">
@@ -114,31 +125,6 @@ export default function SpecsDisplay({ selectedMs }: SpecsDisplayProps) {
             </span>
           </div>
         </div>
-      </div>
-
-      {/* Terrain Adaptability */}
-      <div className="mb-4 p-3 bg-gray-900 rounded border border-green-800">
-        <h4 className="text-sm font-bold mb-2 text-green-400">地形適正</h4>
-        <div className="grid grid-cols-4 gap-2 text-xs">
-          {TERRAIN_LIST.map((env) => {
-            const info = selectedMs.display.terrain[env];
-            return (
-              <div key={env} className="p-2 bg-gray-800 rounded text-center">
-                <info.icon className="w-5 h-5 mx-auto mb-1" />
-                <div className="text-xs text-gray-400 mb-1">{info.label}</div>
-                <div className={`text-lg font-bold ${info.colorClass}`}>
-                  {info.rank}
-                </div>
-                <div className="text-xs text-gray-500 mt-1">
-                  {info.modifier}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <p className="text-xs text-green-600 mt-2 opacity-70">
-          地形適正により移動速度が変化します
-        </p>
       </div>
     </div>
   );

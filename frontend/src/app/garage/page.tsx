@@ -1,8 +1,9 @@
 /* frontend/src/app/garage/page.tsx */
 "use client";
 
-import { SciFiHeading, SciFiPanel } from "@/components/ui";
+import { HelpButton, SciFiHeading, SciFiPanel } from "@/components/ui";
 import { useGarageEditor } from "./hooks/useGarageEditor";
+import GarageHelp from "./components/GarageHelp";
 import MobileSuitList from "./components/MobileSuitList";
 import WeaponInventoryList from "./components/WeaponInventoryList";
 import CustomizationModal from "./components/CustomizationModal";
@@ -61,15 +62,11 @@ export default function GaragePage() {
     <div className="h-full overflow-hidden md:h-auto md:min-h-full md:overflow-visible bg-[#050505] text-[#00ff41] px-4 pb-3 sm:p-6 md:p-8 font-mono flex flex-col">
       <div className="max-w-6xl mx-auto w-full flex flex-col flex-1 min-h-0">
         {/* スマホでは見出しとタブを 1 行にまとめ、リストに使える高さを確保する */}
-        <div className="shrink-0 mb-3 sm:mb-8 border-b-2 border-[#00ff41]/30 pb-2 sm:pb-4 flex items-end justify-between gap-2 sm:block">
-          <div className="flex flex-col sm:flex-row gap-4 sm:gap-0 justify-between items-start sm:items-center">
-            <div>
-              <SciFiHeading level={2} className="text-xl sm:text-2xl">GARAGE</SciFiHeading>
-            </div>
-          </div>
+        <div className="shrink-0 mb-3 sm:mb-8 border-b-2 border-[#00ff41]/30 pb-2 sm:pb-4 flex sm:flex-wrap items-center justify-between gap-2">
+          <SciFiHeading level={2} className="text-xl sm:text-2xl">GARAGE</SciFiHeading>
 
-          {/* タブ切り替え: 機体一覧 / 所持武器一覧 */}
-          <div className="flex gap-1 sm:mt-4">
+          {/* タブ切り替え: 機体 / 武器。sm 以上では見出しの下の行に置く */}
+          <div className="flex gap-1 sm:order-last sm:w-full sm:mt-2">
             <button
               type="button"
               aria-pressed={activeTab === "MOBILE_SUITS"}
@@ -80,7 +77,7 @@ export default function GaragePage() {
                   : "text-[#00ff41]/40 hover:text-[#00ff41]/70 hover:bg-[#00ff41]/5"
               }`}
             >
-              機体一覧
+              機体
             </button>
             <button
               type="button"
@@ -92,9 +89,13 @@ export default function GaragePage() {
                   : "text-[#00ff41]/40 hover:text-[#00ff41]/70 hover:bg-[#00ff41]/5"
               }`}
             >
-              所持武器一覧
+              武器
             </button>
           </div>
+
+          <HelpButton title="ガレージの使い方">
+            <GarageHelp />
+          </HelpButton>
         </div>
 
         {isLoading ? (

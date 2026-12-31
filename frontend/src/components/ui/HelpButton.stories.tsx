@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 import HelpButton from "./HelpButton";
 
 const meta: Meta<typeof HelpButton> = {
@@ -20,11 +20,11 @@ export const OpenAndClose: Story = {
     const button = canvas.getByRole("button", { name: "チームの使い方" });
 
     await userEvent.click(button);
-    await expect(canvas.getByRole("dialog", { name: "チームの使い方" })).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "閉じる" })).toHaveFocus();
+    await expect(screen.getByRole("dialog", { name: "チームの使い方" })).toBeVisible();
+    await expect(screen.getByRole("button", { name: "閉じる" })).toHaveFocus();
 
     await userEvent.keyboard("{Escape}");
-    await expect(canvas.queryByRole("dialog")).toBeNull();
+    await expect(screen.queryByRole("dialog")).toBeNull();
     await expect(button).toHaveFocus();
   },
 };

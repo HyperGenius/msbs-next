@@ -4,6 +4,7 @@
 import { MobileSuit, Weapon, WeaponListing, Pilot, PlayerWeapon } from "@/types/battle";
 import { SciFiButton, SciFiCard, SciFiHeading, SciFiPanel } from "@/components/ui";
 import { getRankColor, getWeaponRank } from "@/utils/rankUtils";
+import { getWeaponSlotLabel } from "../constants";
 import { WEAPON_LABELS } from "@/utils/displayUtils";
 import { INLINE_ICON, IconPlayerPlayFilled } from "@/components/icons/TablerIcons";
 
@@ -104,17 +105,11 @@ export default function WeaponChangeModal({
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[70] p-4">
-      <SciFiPanel variant="accent" chiseled={true}>
-        <div className="p-8 max-w-2xl max-h-[85dvh] flex flex-col">
-          <SciFiHeading level={3} className="mb-1" variant="accent">
-            武器変更
+      <SciFiPanel variant="accent" chiseled={true} className="w-full max-w-2xl">
+        <div className="p-5 sm:p-8 max-h-[85dvh] flex flex-col">
+          <SciFiHeading level={3} className="mb-4" variant="accent">
+            武器変更（{getWeaponSlotLabel(selectedWeaponSlot)}）
           </SciFiHeading>
-          <p className="mb-1 text-xs text-green-600">
-            スロット: 【スロット{selectedWeaponSlot + 1}】
-          </p>
-          <p className="mb-4 text-sm text-green-400">
-            武器を選択してプレビューを確認後、装備するボタンを押してください
-          </p>
 
           {/* Preview — fixed height area to prevent layout shift */}
           <div className="mb-4 p-3 bg-gray-900 rounded border border-green-700 min-h-[80px] flex flex-col justify-center">
@@ -123,7 +118,7 @@ export default function WeaponChangeModal({
               return (
                 <>
                   <p className="text-xs font-bold text-green-400 mb-2">
-                    <IconPlayerPlayFilled className={INLINE_ICON} /> 装備変更プレビュー: {pw.name}
+                    <IconPlayerPlayFilled className={INLINE_ICON} /> {pw.name}
                   </p>
                   <div className="grid grid-cols-3 gap-2 text-xs">
                     <div>
@@ -158,7 +153,7 @@ export default function WeaponChangeModal({
               );
             })() : (
               <p className="text-xs text-gray-500 text-center">
-                武器カードをタップして選択してください
+                武器が未選択
               </p>
             )}
           </div>

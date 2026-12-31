@@ -55,7 +55,7 @@ const RANGE_OPTIONS = [
 const WEAPON_SWITCH_POLICY_OPTIONS = [
   { value: "NEVER", label: "NEVER - 持ち替えない", description: "状況に関わらず手持ちの武器を使い続けます" },
   { value: "RACK_ONLY", label: "RACK_ONLY - 使用不能時のみ強制持ち替え", description: "弾切れやクールタイム中になったときだけ持ち替えます" },
-  { value: "BALANCED", label: "BALANCED - おまかせ（期待効果で判断）", description: "持ち替えの効果が隙のコストに見合うときだけ持ち替えます" },
+  { value: "BALANCED", label: "BALANCED - おまかせ", description: "持ち替えの効果が隙のコストに見合うときだけ持ち替えます" },
   { value: "AGGRESSIVE", label: "AGGRESSIVE - 積極的に持ち替える", description: "隙のコストを気にせず、より適した武装があれば毎回持ち替えます" },
 ];
 
@@ -64,15 +64,10 @@ export default function TacticsSelector({
   onChange,
 }: TacticsSelectorProps) {
   return (
-    <div className="pt-4 border-t border-green-800">
-      <h3 className="text-lg font-bold mb-4 text-green-300">
-        戦術設定 (Tactics)
-      </h3>
-
+    <div>
       <div className="mb-4">
         <SciFiSelect
-          label="ターゲット優先度"
-          helpText="攻撃対象の選択方法を設定します"
+          label="狙う敵"
           variant="accent"
           value={tactics.priority}
           onChange={(v) =>
@@ -87,7 +82,7 @@ export default function TacticsSelector({
 
       <div className="mb-4">
         <SciFiSelect
-          label="交戦距離設定"
+          label="間合い"
           variant="accent"
           value={tactics.range}
           onChange={(v) =>
@@ -102,8 +97,7 @@ export default function TacticsSelector({
 
       <div>
         <SciFiSelect
-          label="武装持ち替えポリシー"
-          helpText="複数武装を所持する場合の持ち替え判断方法を設定します"
+          label="武器の持ち替え"
           variant="accent"
           value={tactics.weapon_switch_policy}
           onChange={(v) =>

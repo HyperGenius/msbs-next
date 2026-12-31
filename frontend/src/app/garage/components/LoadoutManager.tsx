@@ -19,9 +19,6 @@ export default function LoadoutManager({
   const weaponSlots = getWeaponSlots(selectedMs.weapon_slot_count);
   return (
     <div className="p-3 bg-gray-900 rounded border border-green-800">
-      <h4 className="text-sm font-bold mb-3 text-green-500">
-        装備換装 (Loadout)
-      </h4>
       <div className="space-y-3">
         {weaponSlots.map((slot) => {
           const equippedWeapon = selectedMs.weapons?.[slot.index];
