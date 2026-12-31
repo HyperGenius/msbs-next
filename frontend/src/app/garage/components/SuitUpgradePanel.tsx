@@ -3,12 +3,12 @@
 import { useState, useMemo, useCallback } from "react";
 import { MobileSuit, Pilot } from "@/types/battle";
 import { bulkUpgradeMobileSuit } from "@/services/api";
-import { SciFiBlockIndicator } from "@/components/ui";
 import { MobileSuitSilhouette } from "@/components/silhouette/Silhouette";
-import HoldSciFiButton from "@/components/ui/HoldSciFiButton";
-import { getRankColor, getRank } from "@/utils/rankUtils";
+import { getRank } from "@/utils/rankUtils";
 import { STATUS_LABELS } from "@/utils/displayUtils";
 import { STAT_CAPS } from "@/utils/statCaps";
+import UpgradeFooter from "./UpgradeFooter";
+import UpgradeStatRow from "./UpgradeStatRow";
 
 type StatType =
   | "hp"
@@ -143,9 +143,6 @@ const STAT_TYPES: StatInfo[] = [
     rankStatName: "turning_bonus",
   },
 ];
-
-const STEPPER_BUTTON_CLASS =
-  "shrink-0 touch-manipulation w-11 h-11 font-mono font-bold text-base border border-[#00ff41]/40 text-[#00ff41] bg-[#050505] hover:bg-[#00ff41]/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors";
 
 /** バックエンドと同じコスト計算式 */
 function calcStepCost(stat: StatInfo, value: number): number {
@@ -285,98 +282,37 @@ export default function SuitUpgradePanel({ mobileSuit, pilot, onUpgraded }: Suit
             const maxAffordable = pilot
               ? calcMaxAffordableSteps(stat, currentValue, pilot.credits - (totalPendingCost - stepsCost))
               : 0;
-            const isAtCap = finalValue >= stat.cap;
             const rank = getRankString(stat, finalValue);
-            const isRankUp = rank !== getRankString(stat, currentValue);
 
             return (
-              <li key={stat.key} className="flex items-center gap-1.5 md:gap-4 h-[45px] md:h-14">
-                <div className="shrink-0 w-[60px] md:w-24 leading-tight">
-                  <p className="text-[13px] md:text-sm font-bold text-[#00ff41] whitespace-nowrap">{stat.label}</p>
-                  <p className="text-xs text-[#ffb000] whitespace-nowrap">
-                    {isAtCap ? "MAX" : `${calcStepCost(stat, finalValue).toLocaleString()} CR`}
-                  </p>
-                </div>
-                <span
-                  className={`shrink-0 flex items-center justify-center w-6 h-[26px] text-[15px] font-bold font-mono border ${getRankColor(rank)} ${
-                    isRankUp ? "border-current shadow-[0_0_8px_currentColor]" : "border-current/40"
-                  }`}
-                >
-                  {rank}
-                </span>
-                <SciFiBlockIndicator
-                  currentValue={currentValue}
-                  cap={stat.cap}
-                  pendingSteps={steps}
-                  increment={stat.increment}
-                  className="flex-1 min-w-0"
-                />
-                <button
-                  type="button"
-                  onClick={() => setSteps(stat.key, Math.max(0, steps - 1))}
-                  disabled={steps === 0 || isApplying}
-                  className={STEPPER_BUTTON_CLASS}
-                  aria-label={`${stat.label} ステップを1減らす`}
-                >
-                  −
-                </button>
-                <span
-                  className={`shrink-0 w-5 text-center text-sm font-mono ${
-                    steps > 0 ? "font-bold text-[#ffb000]" : "text-[#00ff41]/70"
-                  }`}
-                >
-                  {steps}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setSteps(stat.key, Math.min(maxAffordable, steps + 1))}
-                  disabled={steps >= maxAffordable || isApplying}
-                  className={STEPPER_BUTTON_CLASS}
-                  aria-label={`${stat.label} ステップを1増やす`}
-                >
-                  ＋
-                </button>
-              </li>
+              <UpgradeStatRow
+                key={stat.key}
+                label={stat.label}
+                nextStepCost={finalValue >= stat.cap ? null : calcStepCost(stat, finalValue)}
+                rank={rank}
+                isRankUp={rank !== getRankString(stat, currentValue)}
+                currentValue={currentValue}
+                cap={stat.cap}
+                increment={stat.increment}
+                steps={steps}
+                maxSteps={maxAffordable}
+                isBusy={isApplying}
+                onChange={(next) => setSteps(stat.key, next)}
+              />
             );
           })}
         </ul>
       </div>
 
-      <div className="shrink-0 px-4 py-2.5 sm:px-6 sm:py-4 border-t border-[#00f0ff]/30">
-        {message && (
-          <p
-            role="status"
-            className={`mb-2 text-sm ${message.startsWith("✓") ? "text-[#00ff41]" : "text-red-300"}`}
-          >
-            {message}
-          </p>
-        )}
-        <div className="flex items-center justify-between gap-3">
-          {/* 所持金（現在 → 確定後） */}
-          {pilot && (
-            <div className="min-w-0 text-[#ffb000]">
-              <p className="text-xs md:text-sm">所持クレジット</p>
-              <p className="flex flex-wrap gap-x-1.5 text-base md:text-xl leading-tight font-bold">
-                <span>{pilot.credits.toLocaleString()}</span>
-                {hasPendingUpgrades && (
-                  <span className={canAffordAll ? "text-[#00f0ff]" : "text-red-400"}>
-                    → {(pilot.credits - totalPendingCost).toLocaleString()}
-                  </span>
-                )}
-              </p>
-            </div>
-          )}
-          <div className="shrink-0 ml-auto w-[160px] sm:w-80">
-            <HoldSciFiButton
-              onHoldComplete={handleApplyAll}
-              disabled={!hasPendingUpgrades || !canAffordAll}
-              loading={isApplying}
-              loadingLabel="強化中..."
-              className="h-[52px]"
-            />
-          </div>
-        </div>
-      </div>
+      <UpgradeFooter
+        credits={pilot?.credits}
+        totalCost={totalPendingCost}
+        isApplying={isApplying}
+        loadingLabel="強化中..."
+        message={message}
+        borderClass="border-[#00f0ff]/30"
+        onApply={handleApplyAll}
+      />
     </>
   );
 }
