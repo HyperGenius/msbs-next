@@ -1,7 +1,7 @@
 /* frontend/src/components/history/DebriefingPanel.tsx */
 import { Operator } from "@/types/operator";
 import { Debriefing } from "@/utils/operatorReport";
-import OperatorMessage from "./OperatorMessage";
+import OperatorMessage from "@/components/operator/OperatorMessage";
 
 const HEADINGS = {
   IMPROVEMENT: { label: "伸びしろ", className: "text-amber-400" },
