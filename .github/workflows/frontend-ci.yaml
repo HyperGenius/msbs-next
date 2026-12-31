@@ -33,16 +33,17 @@ jobs:
         uses: dorny/paths-filter@v3
         id: filter
         with:
+          # '!**/*.md' を足すと、.md 以外の全ファイルに一致してしまう。そのため拡張子はパターンの中で除く
           filters: |
             frontend:
-              - 'frontend/**'
+              - 'frontend/**/!(*.md)'
               - '.github/workflows/frontend-ci.yaml'
               - '.nvmrc'
               # フロントのテストがバックエンドと同じデータを読む
               - 'backend/tests/fixtures/result_summary_parity.json'
               - 'backend/tests/fixtures/replay_log_parity.json.gz'
             admin_tool:
-              - 'admin-tool/**'
+              - 'admin-tool/**/!(*.md)'
               - '.github/workflows/frontend-ci.yaml'
               - '.nvmrc'
 

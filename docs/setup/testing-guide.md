@@ -52,7 +52,7 @@ CI が必須の関門です。pre-commit は `--no-verify` で飛ばせるため
 | admin-tool | `frontend-ci.yaml`: ESLint（エラーのみ失敗）、`tsc --noEmit`、Vitest | ESLint（ステージしたファイル、エラーのみ失敗） |
 | backend | `backend-ci.yaml`: Ruff、mypy、pytest | Ruff、mypy |
 
-* `frontend-ci.yaml` は PR ごとに常に起動します。変更の無いディレクトリのジョブはスキップされ、成功として扱われます（Branch protection で必須チェックにしても、対象外の PR が止まらないようにするため）。
+* `frontend-ci.yaml` は PR ごとに常に起動します。変更の無いディレクトリと、`.md` だけを変えたディレクトリのジョブはスキップされ、成功として扱われます（Branch protection で必須チェックにしても、対象外の PR が止まらないようにするため）。
 * admin-tool は、react-hook-form の `watch()` で `react-hooks/incompatible-library` の警告が残っているため、警告では失敗にしません。
 * frontend の Vitest の `storybook` プロジェクトはブラウザ（Playwright）が要るため、CI では実行しません。
 
