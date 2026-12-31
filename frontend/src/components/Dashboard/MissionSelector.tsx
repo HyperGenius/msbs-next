@@ -1,18 +1,11 @@
 /* frontend/src/components/Dashboard/MissionSelector.tsx */
 "use client";
 
-import { AvailableMission, TheaterForecast } from "@/types/battle";
+import { AvailableMission } from "@/types/battle";
 import { describeObjective } from "@/utils/missionName";
-import {
-  formatMinovskyDensity,
-  getEnvironmentVisual,
-} from "@/utils/theater";
-import { INLINE_ICON } from "@/components/icons/TablerIcons";
 
 interface MissionSelectorProps {
   missions: AvailableMission[];
-  /** 今回の開催の戦域。作戦は全てこの戦域で戦う */
-  theater: TheaterForecast | null;
   /** 選択中の作戦ID。null はデイリーバトルロイヤル */
   selectedMissionId: number | null;
   onSelect: (missionId: number | null) => void;
@@ -27,19 +20,14 @@ function OptionCard({
   title,
   badge,
   objective,
-  description,
-  theater,
 }: {
   selected: boolean;
   disabled?: boolean;
   onClick: () => void;
   title: string;
-  badge: string;
+  badge?: string;
   objective: string;
-  description: string;
-  theater: TheaterForecast | null;
 }) {
-  const visual = theater ? getEnvironmentVisual(theater.environment_id) : null;
   return (
     <button
       type="button"
@@ -57,20 +45,13 @@ function OptionCard({
           {selected ? "◉ " : "○ "}
           {title}
         </span>
-        <span className="shrink-0 text-[10px] text-[#00ff41]/60 border border-[#00ff41]/30 px-1.5 py-0.5">
-          {badge}
-        </span>
+        {badge && (
+          <span className="shrink-0 text-[10px] text-[#00ff41]/60 border border-[#00ff41]/30 px-1.5 py-0.5">
+            {badge}
+          </span>
+        )}
       </div>
-      <p className="mt-1 text-xs text-[#ffb000]/90">目的: {objective}</p>
-      <p className="mt-1 text-xs text-[#00ff41]/60">{description}</p>
-      {theater && visual && (
-        <p className="mt-2 pt-2 border-t border-[#00ff41]/10 text-xs text-[#00ff41]/70">
-          <visual.icon className={`${INLINE_ICON} ${visual.textClass}`} />{" "}
-          <span className={visual.textClass}>{theater.theater_name}</span>
-          （{theater.environment_name}・ミノフスキー{" "}
-          {formatMinovskyDensity(theater.minovsky_density)}）
-        </p>
-      )}
+      <p className="mt-1 text-xs text-[#ffb000]/90">{objective}</p>
     </button>
   );
 }
@@ -81,7 +62,6 @@ function OptionCard({
  */
 export default function MissionSelector({
   missions,
-  theater,
   selectedMissionId,
   onSelect,
   disabled,
@@ -91,16 +71,13 @@ export default function MissionSelector({
 
   return (
     <div className="space-y-2 text-left">
-      <p className="text-xs text-[#00ff41]/50 font-mono tracking-widest">出撃先を選択</p>
+      <p className="text-xs text-[#00ff41]/50 font-mono tracking-widest">出撃先</p>
       <OptionCard
         selected={selectedMissionId === null}
         disabled={disabled}
         onClick={() => onSelect(null)}
         title="デイリーバトルロイヤル"
-        badge="BATTLE ROYALE"
         objective="最後まで生き残り、敵を撃破する"
-        description="他のプレイヤーと同じフィールドで戦う定期バトル"
-        theater={theater}
       />
       {missions.map((mission) => (
         <OptionCard
@@ -111,8 +88,6 @@ export default function MissionSelector({
           title={mission.name}
           badge={`作戦 ★${mission.difficulty}`}
           objective={describeObjective(mission)}
-          description={mission.description}
-          theater={theater}
         />
       ))}
     </div>

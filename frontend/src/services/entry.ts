@@ -1,7 +1,7 @@
 import useSWR from "swr";
 import { useAuth } from "@clerk/nextjs";
 import { EntryStatusResponse, BattleEntry } from "@/types/battle";
-import { API_BASE_URL, getAuthToken, fetcher, useAuthFetcher, authKey } from "./auth";
+import { API_BASE_URL, getAuthToken, useAuthFetcher, authKey } from "./auth";
 
 /** 自分のエントリー状況（エントリー済みか・次回バトルルーム情報）を取得するSWRフック */
 export function useEntryStatus() {
@@ -15,22 +15,6 @@ export function useEntryStatus() {
   return {
     entryStatus: data,
     isLoading: !isLoaded || isLoading,
-    isError: error,
-    mutate,
-  };
-}
-
-/** 現在のエントリー総数を10秒ごとに自動更新するSWRフック（ロビー画面の待機人数表示に使用） */
-export function useEntryCount() {
-  const { data, error, isLoading, mutate } = useSWR<{ count: number }>(
-    `${API_BASE_URL}/api/entries/count`,
-    fetcher,
-    { refreshInterval: 10000 }
-  );
-
-  return {
-    entryCount: data?.count ?? 0,
-    isLoading,
     isError: error,
     mutate,
   };

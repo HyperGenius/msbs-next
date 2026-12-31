@@ -28,9 +28,6 @@ export default function EntrySelectionModal({
             <SciFiHeading level={2} variant="primary" className="text-2xl mb-2">
               出撃機体選択
             </SciFiHeading>
-            <p className="text-sm text-[#00ff41]/60">
-              バトルに出撃させる機体を選択してください
-            </p>
             {destinationLabel && (
               <p className="text-sm text-[#ffb000] mt-1">出撃先: {destinationLabel}</p>
             )}

@@ -19,13 +19,11 @@
 エントリー状況を表示し、エントリー/キャンセル操作を行うダッシュボードコンポーネント。
 
 **機能:**
-- 未エントリー時: エントリーボタンと参加者数の表示
-- エントリー済み時: 確認ステータス、使用機体情報、キャンセルボタンの表示
-- リアルタイムの参加者数表示（10秒ごとに自動更新）
+- 未エントリー時: 出撃先の選択と、エントリーボタンの表示
+- エントリー済み時: 出撃先の戦域・機体・地形適正と、キャンセルボタンの表示。機体名を押すと、ランクをモーダルで表示
 
 **Props:**
 - `isEntered: boolean` - エントリー済みかどうか
-- `entryCount: number` - 現在の参加者数
 - `mobileSuit?: MobileSuit` - エントリーに使用する機体情報
 - `onEntry: () => void` - エントリーボタンクリック時のハンドラ
 - `onCancel: () => void` - キャンセルボタンクリック時のハンドラ
@@ -59,7 +57,6 @@ import BattleResultModal from "@/components/Dashboard/BattleResultModal";
 // EntryDashboard
 <EntryDashboard
   isEntered={false}
-  entryCount={42}
   onEntry={() => console.log("Entry")}
   onCancel={() => console.log("Cancel")}
   isLoading={false}

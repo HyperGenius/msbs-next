@@ -8,3 +8,5 @@ export { default as SciFiProgress } from "./SciFiProgress";
 export { default as SciFiBlockIndicator } from "./SciFiBlockIndicator";
 export { default as HoldSciFiButton } from "./HoldSciFiButton";
 export { default as HelpButton } from "./HelpButton";
+export { default as TitledModal } from "./TitledModal";
+export { default as HelpSteps } from "./HelpSteps";

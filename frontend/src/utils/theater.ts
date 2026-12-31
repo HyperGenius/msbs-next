@@ -96,23 +96,3 @@ export function getTerrainGradeFor(
     forecast.default_terrain_grade
   );
 }
-
-const UNSUITABLE_TERRAIN_GRADES = new Set(["C", "D"]);
-
-/** 開催予定時刻を JST の「10/2(金)」の形式にする。開催日は JST で決まるため。 */
-export function formatForecastDate(scheduledAt: string): string {
-  const parts = new Intl.DateTimeFormat("ja-JP", {
-    timeZone: "Asia/Tokyo",
-    month: "numeric",
-    day: "numeric",
-    weekday: "short",
-  }).formatToParts(new Date(scheduledAt));
-  const get = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((p) => p.type === type)?.value ?? "";
-  return `${get("month")}/${get("day")}(${get("weekday")})`;
-}
-
-/** 地形適正がその戦域に不向きなランク（C 以下）か */
-export function isUnsuitableTerrainGrade(grade: string): boolean {
-  return UNSUITABLE_TERRAIN_GRADES.has(grade);
-}

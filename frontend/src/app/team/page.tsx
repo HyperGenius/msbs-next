@@ -13,7 +13,7 @@ import {
   leaveTeam,
   teamEntry,
 } from "@/services/api";
-import { HelpButton, SciFiPanel, SciFiHeading, SciFiButton, SciFiInput } from "@/components/ui";
+import { HelpButton, HelpSteps, SciFiPanel, SciFiHeading, SciFiButton, SciFiInput } from "@/components/ui";
 import { INLINE_ICON, IconCrown } from "@/components/icons/TablerIcons";
 import { getEntryBlockReason, getInviteBlockReason, TEAM_MAX_MEMBERS } from "@/utils/teamStatus";
 
@@ -139,17 +139,7 @@ export default function TeamPage() {
         <div className="mb-6 flex items-center justify-between gap-3">
           <SciFiHeading level={1}>Team Console</SciFiHeading>
           <HelpButton title="チームの使い方">
-            <ol>
-              {HOW_TO_STEPS.map(({ label, desc }, i) => (
-                <li key={label} className="flex gap-4 py-3 border-t border-[#00f0ff]/20">
-                  <span className="text-lg leading-tight font-bold text-[#00f0ff]">{i + 1}</span>
-                  <div>
-                    <p className="font-bold text-[#00f0ff]">{label}</p>
-                    <p>{desc}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <HelpSteps steps={HOW_TO_STEPS} />
           </HelpButton>
         </div>
 
