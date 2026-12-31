@@ -100,7 +100,7 @@ export const GEAR = {
 export type GearId = keyof typeof GEAR;
 
 // 武器名 → 形。上から順に探す。
-const WEAPON_NAME_PATTERNS: readonly [RegExp, GearId][] = [
+export const WEAPON_NAME_PATTERNS: readonly [RegExp, GearId][] = [
     [/hawk|\baxe|ホーク|アックス/i, "axe"],
     [/\brod\b|whip|ロッド|ウィップ/i, "rod"],
     [/saber|sword|blade|knife|naginata|サーベル|ソード|ブレード|ナイフ|ナギナタ|剣/i, "saber"],

@@ -44,6 +44,8 @@ jobs:
               - 'backend/tests/fixtures/replay_log_parity.json.gz'
             admin_tool:
               - 'admin-tool/**/!(*.md)'
+              # admin-tool のテストが、3D モデルの登録内容との一致を確かめる
+              - 'frontend/src/components/BattleViewer/models/**'
               - '.github/workflows/frontend-ci.yaml'
               - '.nvmrc'
 

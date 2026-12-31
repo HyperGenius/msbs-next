@@ -396,6 +396,7 @@ admin-tool/src/
 │   │   ├── MobileSuitTable.tsx    # 機体一覧テーブル（ソート・フィルタ付き）
 │   │   ├── MobileSuitEditForm.tsx # 全パラメータ編集フォーム（Zod バリデーション）
 │   │   ├── BlueprintSettingsFields.tsx # 設計図設定の入力欄・一覧用バッジ・絞り込み（Issue #554）
+│   │   ├── MissingModelIcon.tsx   # 3Dモデルなしのアイコン（武器マスターと共用）
 │   │   ├── TerrainAdaptabilityFields.tsx # 環境タイプごとの地形適正の入力欄（Issue #579）
 │   │   ├── MobileSuitRadarChart.tsx # バランス比較レーダーチャート（recharts）
 │   │   ├── CombatSimulationPanel.tsx # ダメージ・命中率シミュレーションパネル（Issue #381）
@@ -417,6 +418,7 @@ admin-tool/src/
 - テキストフィルタ（name / name_ja / model_number / id / faction で絞り込み、Issue #383 で name_ja / model_number を追加）
 - 設計図の種別（すべて / 標準配備のみ / 要設計図のみ）で絞り込み（Issue #554）。練習機は設計図を持たないため「すべて」のときだけ出る
 - 名前の横に練習機のバッジ（配る勢力があれば「練習機・連邦に配布」など）を表示し、種別（すべて / ショップ機体のみ / 練習機のみ）で絞り込める。練習機の設計図・換金額列は「—」（Issue #680）
+- バトルビューアの 3D モデルが無い機体は、名前の先頭に取り消し線付きの「3D」を表示する。判定は機体マスターの ID で行う（`src/lib/battleModel.ts`）
 - 編集中の機体は行がハイライト表示
 
 #### 詳細編集フォーム (`MobileSuitEditForm`)
@@ -598,6 +600,8 @@ npx vitest run tests/unit/
 - 新規作成時の初期値、楽観的更新での設定の重ね合わせ、標準配備・要設計図の絞り込み
 
 テスト内容 (`tests/unit/enRecovery.test.ts`, Issue #835): EN 回復量の 100 秒あたりの表示と、不正な値で表示しないこと
+
+テスト内容 (`tests/unit/battleModel.test.ts`): 3Dモデルの有無の判定と、frontend の登録内容との一致
 
 ---
 

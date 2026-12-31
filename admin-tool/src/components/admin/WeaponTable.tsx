@@ -4,8 +4,10 @@
 import { useState } from "react";
 import { MasterWeapon } from "@/types/admin";
 import { BlueprintFilter, matchesBlueprintFilter } from "@/lib/blueprint";
+import { getMissingWeaponModelNote } from "@/lib/battleModel";
 import { getWeaponWarnings } from "@/lib/weaponWarnings";
 import { BlueprintBadge, BlueprintFilterSelect } from "./BlueprintSettingsFields";
+import { MissingModelIcon } from "./MissingModelIcon";
 
 interface WeaponTableProps {
   weapons: MasterWeapon[];
@@ -146,7 +148,10 @@ export default function WeaponTable({
                   }`}
                 >
                   <td className={`${tdClass} font-bold ${isSelected ? "text-[#ffb000]" : ""}`}>
-                    <div>{w.name}</div>
+                    <div>
+                      <MissingModelIcon note={getMissingWeaponModelNote(w.name, w.weapon)} />
+                      {w.name}
+                    </div>
                     <div className="text-xs text-[#00ff41]/40 font-normal">{w.id}</div>
                     {getWeaponWarnings(w.weapon).length > 0 && (
                       <div className="mt-1 flex gap-1">
