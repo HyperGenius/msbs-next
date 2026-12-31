@@ -1,5 +1,5 @@
-import type { Friend, Team } from "@/types/battle";
-import { defineShots } from "../../tools/ui-shots/kit";
+import type { Friend, MobileSuit, Team } from "@/types/battle";
+import { defineShots, waitUntilVisible } from "../../tools/ui-shots/kit";
 
 /** チーム画面。リーダーの印と準備状況を出す。 */
 
@@ -14,7 +14,25 @@ const TEAM: Team = {
   ],
   created_at: "2026-12-28T00:00:00Z",
 };
+const READY_TEAM: Team = {
+  ...TEAM,
+  status: "READY",
+  members: TEAM.members.map((member) => ({ ...member, is_ready: true })),
+};
 const FRIENDS: Friend[] = [];
+const ZAKU: MobileSuit = {
+  id: "ms-1",
+  user_id: "user_ui_shots",
+  name: "Zaku II",
+  max_hp: 800,
+  current_hp: 800,
+  armor: 50,
+  mobility: 1,
+  position: { x: 0, y: 0, z: 0 },
+  weapons: [],
+  side: "PLAYER",
+  tactics: { priority: "CLOSEST", range: "BALANCED" },
+};
 
 defineShots({
   screen: "team",
@@ -38,8 +56,26 @@ defineShots({
       title: "チーム未所属",
       path: "/team",
       api: { "/api/teams/current": null },
-      ready: (page) => page.getByText("チームを作成").first(),
+      ready: (page) => page.getByText("新規チーム作成"),
       fullPage: true,
+    },
+    {
+      id: "all-ready",
+      title: "全員 READY（機体は未選択）",
+      path: "/team",
+      api: { "/api/teams/current": READY_TEAM, "/api/mobile_suits": [ZAKU] },
+      ready: (page) => page.getByText("ALL READY").first(),
+      fullPage: true,
+    },
+    {
+      id: "help",
+      title: "ヘルプを開いた",
+      path: "/team",
+      ready: (page) => page.getByText("user_friend_1").first(),
+      prepare: async (page) => {
+        await page.getByRole("button", { name: "チームの使い方" }).click();
+        await waitUntilVisible(page, page.getByRole("dialog"));
+      },
     },
   ],
 });

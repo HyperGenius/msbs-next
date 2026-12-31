@@ -282,6 +282,11 @@ luk: number;
 - `SciFiCard` の `onClick` は `() => void`（イベント引数を受け取らない）。`(e) => e.stopPropagation()` のような使い方はできない。カード内のボタンでカードのクリックを止めたい場合は、そのボタン自身の `onClick` で `e.stopPropagation()` を呼ぶ
 - `SciFiCard` は既定で `p-6` を持つ。`className="p-3"` を渡しても `p-6` が勝って余白が変わらない（`SciFiSelect` の `w-full` と同じ理由）。余白を詰めるときは `!p-3` のように important 修飾子を付ける
 
+## 画面の説明文はヘルプに置く
+
+仕組みや手順の説明を、画面に常に出さない。見出しの横に `HelpButton`（`components/ui/HelpButton.tsx`）を1つ置き、その中に書く。
+画面に残すのは、エラー・入力の条件・操作できない理由など、その場で必要な情報だけ。分け方は `docs/features/ui-help-modal.md` を参照。
+
 ## 強化・改造系モーダルのUI規約（Issue #413）
 
 機体強化（`StatusTab.tsx`、`CustomizationModal` の STATUS タブ）と武器改造（`WeaponUpgradeModal.tsx` の「改造」タブ = `WeaponUpgradePanel.tsx`）は、レイアウト・操作感を統一している。新しく強化・改造系のUI（ステータスを段階的に上げる操作）を追加する場合は、この2つを参考に同じパターンに揃えること。
