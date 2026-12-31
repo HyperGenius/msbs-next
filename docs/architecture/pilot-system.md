@@ -122,7 +122,7 @@ class Pilot(SQLModel, table=True):
 
 #### 1. ヘッダー表示
 
-`Header.tsx` でパイロットのステータスを常に表示：
+`Header.tsx` でパイロットのステータスを常に表示（PC のみ。スマートフォンにはヘッダーが無い）：
 
 ```tsx
 <div>Lv. {pilot.level}</div>

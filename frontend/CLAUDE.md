@@ -334,7 +334,9 @@ luk: number;
 文章の行に置くアイコンには `INLINE_ICON`、`SciFiButton` の文字の左に置くアイコンには `icon` を使う。環境（宇宙・地上など）のアイコンは `utils/environmentIcons.ts` にまとめている。
 
 - 単一コンポーネント内でしか使わない一時的なアイコン: そのファイル内にローカル関数として定義する（例: `WeaponInventoryList.tsx` の `FilterIcon` / `TypeIcon` / `SortIcon` / `EmptyBoxIcon`）
-- 複数コンポーネントで共有するアイコン: `frontend/src/components/icons/TablerIcons.tsx` に集約する。Header/BottomNav等のグローバルUIは[Tabler Icons](https://tabler.io/icons)（outline, MIT License）のSVGパスをここに複製して使う。**新しいグローバルアイコンが必要になった場合も、このファイルに追記し、他のアイコンセットと混在させないこと**（`BottomNav.tsx`, `Avatar.tsx` が利用例）
+- 複数コンポーネントで共有するアイコン: `frontend/src/components/icons/TablerIcons.tsx` に集約する。[Tabler Icons](https://tabler.io/icons)（outline, MIT License）のSVGパスをここに複製して使う。**新しいグローバルアイコンが必要になった場合も、このファイルに追記し、他のアイコンセットと混在させないこと**（`navItems.ts`, `Avatar.tsx` が利用例）
+- 自作のアイコン: 世界観に合うものが Tabler に無いときだけ作り、`frontend/src/components/icons/OriginalIcons.tsx` に置く。並べたときにそろうよう、`outlineIconProps`（24x24・線の太さ 2・端と角は `round`）を使う
+- ナビの行き先（URL・名前・アイコン）は `components/navItems.ts` にまとめ、`Header.tsx` と `BottomNav.tsx` で共用する。仕様は `docs/features/nav-avatar-ui-unification.md`
 
 ## BattleViewer（3Dビューア）の配色パレット
 
@@ -402,15 +404,15 @@ luk: number;
     {children}
   </main>
   {/* BottomNavはfixed配置のためflowから外れる。mainの高さをその分だけ事前に縮めておくためのスペーサー */}
-  <div className="h-16 shrink-0 md:hidden" aria-hidden="true" />
+  <div className="h-[58px] shrink-0 md:hidden" aria-hidden="true" />
   <BottomNav />
 </body>
 ```
 
-- モバイル幅では `body` が `h-[100dvh] overflow-hidden` で画面高さに固定され、`main` が `flex-1 overflow-y-auto` でスクロール領域になる。`BottomNav`（`fixed bottom-0 h-16 md:hidden`）はflowから外れるため、`main` と `BottomNav` の間に高さ `h-16` のスペーサーを兄弟として置くことで `main` の実高さ（`flex-1` の配分結果）をあらかじめBottomNav分だけ縮めてある。
+- モバイル幅では `body` が `h-[100dvh] overflow-hidden` で画面高さに固定され、`main` が `flex-1 overflow-y-auto` でスクロール領域になる。`BottomNav`（`fixed bottom-0 h-[58px] md:hidden`）はflowから外れるため、`main` と `BottomNav` の間に同じ高さ `h-[58px]` のスペーサーを兄弟として置くことで `main` の実高さ（`flex-1` の配分結果）をあらかじめBottomNav分だけ縮めてある。
 - **`main` 自体（`overflow-y-auto` が設定されたスクロールコンテナ）に `padding-bottom` を足してBottomNav分の余白を作ってはいけない。** `overflow-y-auto` 要素の `padding-bottom` は `box-sizing` に関わらず常に `scrollHeight` に加算されるため、`children` の実コンテンツが短くてもスクロールが発生してしまう回帰を招く（一度この実装で規約違反をやってしまった経緯があるため要注意）。BottomNav分のスペース確保は必ず上記のflexスペーサー方式で行う。
 - 各ページ（`src/app/**/page.tsx`）のルート要素は、この `<main>` に**ネストされる**ことを前提に書くこと。
-  - `min-h-screen`（`min-height: 100vh`）を指定しない。親の `<main>` の実高さ（＝ビューポート − Header − BottomNavスペーサー）を最小値にしたい場合は `min-h-full` を使う。`min-h-screen` を使うと、コンテンツが無い/短いページでも常にビューポート全体以上の高さが強制され、外側 `main` の `scrollHeight` が `clientHeight` を上回って不要な縦スクロールが発生する。
+  - `min-h-screen`（`min-height: 100vh`）を指定しない。親の `<main>` の実高さ（＝ビューポート − BottomNavスペーサー。`Header` はモバイル幅では出ない）を最小値にしたい場合は `min-h-full` を使う。`min-h-screen` を使うと、コンテンツが無い/短いページでも常にビューポート全体以上の高さが強制され、外側 `main` の `scrollHeight` が `clientHeight` を上回って不要な縦スクロールが発生する。
   - ルート要素に `<main>` タグを使わない。`layout.tsx` 側で既に `<main>` があるため、ページ側でも使うと `<main>` が二重にネストされる（landmarkの重複）。`<div>` を使う。
 
 詳細な経緯は `docs/features/layout-bottomnav-spacing.md` を参照。
@@ -425,7 +427,7 @@ luk: number;
 | `vi.mock` が hoisting されない | `vi.mock(...)` はファイル先頭の `import` より前に動作する（Vitest が自動 hoist） |
 | SSR で `getAuthToken` が null を返す | 正常動作。`window.Clerk` はクライアントサイドのみ存在する |
 | `types/battle.ts` の名前衝突 | バトル実装型は `battleCore.ts` に置く。`battle.ts` はバレル専用 |
-| モーダルが BottomNav の裏に隠れる | `BottomNav` は `z-50 h-16 fixed bottom-0 md:hidden`。モーダルは `z-[60]` 以上にすること。また `items-center p-4` で上下均等マージンを確保すること。可能なら独自に `fixed inset-0` を書かず共通コンポーネント `components/ui/SciFiModal.tsx`（`z-[60]` 固定、`max-h-[85dvh]` + `overflow-y-auto`、Esc/オーバーレイクリックで閉じる実装済み）を使う。過去に `CustomizationModal.tsx`（`z-40`）と、その上に重ねて開く `WeaponChangeModal.tsx`（`z-50`）が `SciFiModal` 導入前の実装のまま取り残され、この規約を満たしておらずBottomNavの裏に隠れる不具合になったことがある（Issue #413で `z-[60]`/`z-[70]` に修正）。`BattleDetailModal.tsx`（`history/`配下、独自に `fixed inset-0` を書いている）でも同じ理由で `z-50` のまま取り残されていたため `z-[60]` に修正した（Issue #423）。モーダルの上にさらにモーダルを重ねる場合は、外側より高い `z-index`（例: `z-[70]`）にすること |
+| モーダルが BottomNav の裏に隠れる | `BottomNav` は `z-50 h-[58px] fixed bottom-0 md:hidden`。モーダルは `z-[60]` 以上にすること。また `items-center p-4` で上下均等マージンを確保すること。可能なら独自に `fixed inset-0` を書かず共通コンポーネント `components/ui/SciFiModal.tsx`（`z-[60]` 固定、`max-h-[85dvh]` + `overflow-y-auto`、Esc/オーバーレイクリックで閉じる実装済み）を使う。過去に `CustomizationModal.tsx`（`z-40`）と、その上に重ねて開く `WeaponChangeModal.tsx`（`z-50`）が `SciFiModal` 導入前の実装のまま取り残され、この規約を満たしておらずBottomNavの裏に隠れる不具合になったことがある（Issue #413で `z-[60]`/`z-[70]` に修正）。`BattleDetailModal.tsx`（`history/`配下、独自に `fixed inset-0` を書いている）でも同じ理由で `z-50` のまま取り残されていたため `z-[60]` に修正した（Issue #423）。モーダルの上にさらにモーダルを重ねる場合は、外側より高い `z-index`（例: `z-[70]`）にすること |
 | Battle History一覧（`/history`）でページ全体とRecordsカード内部の2箇所が同時にスクロールする | `frontend/src/app/history/page.tsx` のページルート要素を `min-h-full` のまま `BattleList.tsx` 側に固定 `max-h-[800px] overflow-y-auto` を持たせていたため、モバイル幅（`main` が `h-[100dvh]` で高さ固定される範囲）では `main` 自体のスクロールとRecordsカード内部のスクロールが二重に発生していた。修正では、ページルート要素を `h-full overflow-hidden md:h-auto md:overflow-visible flex flex-col` にして `main`（モバイル時は高さ固定）にぴったり合わせ、`BattleList.tsx` 側は固定 `max-h` をやめて `flex-1 min-h-0 overflow-y-auto` に変更した。これによりモバイルではRecordsカードのみがスクロールし（ページ自体はスクロール不要になる）、デスクトップ幅（`md:overflow-visible` でmainの高さ固定が外れる）では逆にRecordsカードは伸びるだけでスクロールせず、ウィンドウ側のスクロールのみが機能する（＝どちらの幅でもスクロール領域は常に1箇所）。新しく「一覧+詳細」系のページを作る際、内側に `max-h-[...]px` の固定値でスクロール領域を作ると、ページ側の高さが伸縮する限り同じ二重スクロールを再発する可能性があるため注意（Issue #423, PR #424） |
 | モバイルでコンテンツ末尾が BottomNav の裏に隠れる／逆にコンテンツが無いのに縦スクロールできる | `frontend/CLAUDE.md`「ルートレイアウトとページルート要素の規約」参照。`main`（`overflow-y-auto`）自体に `padding-bottom` を足すと `scrollHeight` が常に加算されズレる。BottomNav分のスペースは `layout.tsx` 側のflexスペーサーで確保済みなので、ページ側は `min-h-screen` を使わない |
 | `SciFiSelect` の幅・paddingが `className` で変わらない | base クラスに `w-full`/`px-4 py-2` が先に入っているため、`!w-auto` のように important修飾子を付けて上書きする |

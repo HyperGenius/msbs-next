@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { SciFiPanel, SciFiHeading, SciFiInput, SciFiButton } from "@/components/ui";
+import GameTitle from "@/components/GameTitle";
 import { ErrorBanner } from "@/app/onboarding/_components/ErrorBanner";
 import { useSignInFlow } from "./_hooks/useSignInFlow";
 
@@ -32,7 +33,8 @@ export default function SignInPage() {
   }
 
   return (
-    <div className="min-h-full bg-[#050505] flex items-center justify-center px-4 py-12 font-mono">
+    <div className="min-h-full bg-[#050505] flex flex-col items-center justify-center gap-8 px-4 py-12 font-mono">
+      <GameTitle />
       <SciFiPanel variant="primary" className="max-w-md w-full p-8">
         <div className="mb-6 text-center">
           <SciFiHeading level={2} variant="accent" className="border-l-0 pl-0 text-center">

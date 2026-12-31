@@ -93,8 +93,8 @@ API・戦域の表示の変換は `blueprint-system.md` の「設計図コレク
 
 | 場所 | 導線 |
 |---|---|
-| BottomNav（モバイル）のメニュー | 「Collection」（アイコンは設計図と同じ `IconFileCertificate`） |
-| Header（デスクトップ）のナビゲーション | 「Collection」ボタン |
+| BottomNav（モバイル）のメニュー | 「図鑑」（アイコンは設計図と同じ `IconFileCertificate`） |
+| Header（デスクトップ）のナビゲーション | 「図鑑」 |
 | ショップの詳細パネル（機体・武器） | 未解放のアイテムの「未解放 (LOCKED)」の下に「図鑑で入手先を確認する」（Issue #569 で技術断片も対象にしたため「設計図図鑑」から変更） |
 
 ---

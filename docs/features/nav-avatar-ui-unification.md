@@ -1,44 +1,61 @@
-# アバター/ボトムナビ UI統一
+# ナビゲーションとアカウントの表示
 
-**バージョン**: 1.0.0
-**作成日**: 2026-08-02
-**最終更新**: 2026-08-02
-**ステータス**: 実装済み（Issue #406）
-**対象ファイル**: `frontend/src/components/Header.tsx`, `frontend/src/components/Avatar.tsx`, `frontend/src/components/BottomNav.tsx`, `frontend/src/components/icons/TablerIcons.tsx`
+**ステータス**: 実装済み（Issue #406、#827）
 
----
+全ページに出るナビの仕様。スマートフォンは下部ナビだけ、PC は上部の1行のナビだけを出す。
 
-## 1. 概要と目的
+## 1. 画面の幅ごとの表示
 
-ヘッダーのアバター表示とボトムナビゲーションの見た目に一貫性がなかった問題を解消する。
+| 幅 | 出すもの | 部品 |
+|---|---|---|
+| `md` 未満（スマートフォン） | アイコンだけの下部ナビ。ヘッダーは出さない | `BottomNav.tsx` |
+| `md` 以上（タブレット・PC） | アイコンと文字のナビ、レベル・SP・クレジット、アカウントを1行に並べる | `Header.tsx` |
 
-- アバターはClerkの`UserButton`に依存しており、画像未設定時はClerk側のデフォルト生成アバター（グラデーション背景のイニシャル画像）がそのまま表示されていた
-- ボトムナビはアイコンが絵文字で、アクティブ項目（Garage）のみ視覚的な強調ルールが他と揃っておらず中途半端に見えていた
+ゲーム名は常には出さない。起動画面（`SystemBootScreen.tsx`）とログイン画面に `GameTitle.tsx` で出す。
 
-これらを「装飾」ではなく「ステータス表示の一部」として、緑モノクロ基調のルールに統一した。
+## 2. 行き先
 
-## 2. 変更内容
+一覧は `components/navItems.ts` にまとめ、PC とスマートフォンで共用する。行き先を足すときは、このファイルだけを直す。
 
-### 2.1 共有アイコンセット（`frontend/src/components/icons/TablerIcons.tsx`）
+| 行き先 | アイコン | スマートフォン | PC |
+|---|---|---|---|
+| 出撃（`/`） | `IconCatapult`（自作） | 下部ナビ | ナビ |
+| ガレージ（`/garage`） | `IconMobileSuitHead`（自作） | 下部ナビ | ナビ |
+| ショップ（`/shop`） | `IconBox` | 下部ナビ | ナビ |
+| 戦績（`/history`） | `IconBattleRecord`（自作） | 下部ナビ | ナビ |
+| チーム（`/team`） | `IconUsers` | メニュー | ナビ |
+| 図鑑（`/collection`） | `IconFileCertificate` | メニュー | ナビ |
+| パイロット（`/pilot`） | `IconUser` | メニュー | レベル・SP・クレジットの表示を押す |
+| アカウント／ログイン | `IconUser` | メニュー | 右端 |
 
-[Tabler Icons](https://tabler.io/icons)（outline, MIT License）のSVGパスをローカルに複製し、`IconHome` / `IconTool` / `IconShoppingCart` / `IconHistory` / `IconUsers` / `IconUser` / `IconMenu2` として集約。Header・BottomNavなど複数コンポーネントで共有するグローバルアイコンは、以後このファイルに追記して同一セットのみを使う（`frontend/CLAUDE.md`「アイコンの扱い」参照）。
+- 剣・カート・家・レンチのアイコンは、世界観に合わないので使わない
+- Tabler に合うものが無いアイコンは `components/icons/OriginalIcons.tsx` に自作する
 
-### 2.2 アバター（`Avatar.tsx`）
+## 3. 下部ナビ（スマートフォン）
 
-- `UserButton`の`appearance`で`avatarBox`を線幅1pxの緑アウトライン円（`border border-[#00ff41] bg-transparent`）に変更
-- `useUser()`の`hasImage`フラグでユーザーが独自の画像をアップロード済みかを判定
-  - 未設定時: Clerkのデフォルト生成アバター（`avatarImage`）を`opacity-0`で非表示にし、代わりに`IconUser`（緑モノクロ）を`pointer-events-none`でオーバーレイ表示
-  - 設定済み時: そのままユーザーの画像を表示
-- グラデーションは一切使用しない
+- 高さ 58px、アイコン 27px。高さを変えるときは `layout.tsx` のスペーサーも合わせる（`layout-bottomnav-spacing.md`）
+- 文字は出さない。行き先の名前は `aria-label` で伝える
+- 今いるページは、色・下線・薄い背景で示し、`aria-current="page"` を付ける。`/garage/engineering` のような下の階層も含める
+- メニューの中のページにいるときは、メニューのボタンを同じ見た目にする
+- メニューは、外側を押すか Esc で閉じる。中の項目はアイコンと文字の両方を出す
 
-### 2.3 ボトムナビ（`BottomNav.tsx`）
+## 4. アカウント
 
-- アイコンを絵文字からTabler outlineアイコンに統一
-- 「アクティブ=塗り、非アクティブ=線画」の強弱ルールを廃止し、全項目を線画（outline）で統一
-- アクティブ状態は「文字色を明るい緑（`text-[#00ff41]`）にする＋下線インジケータ（`border-b-2 border-[#00ff41]`）」のみで表現。非アクティブは`text-[#00ff41]/40`＋透明ボーダー（レイアウトシフト防止）
-- ラベルの有無・フォントサイズは変更前と同一
+Clerk の `UserButton` を使う。押すと、アカウントの管理とログアウトのメニューが開く。
 
-## 3. 既知の制約
+| 部品（`Avatar.tsx`） | 使う場所 | 見た目 |
+|---|---|---|
+| `Avatar` | PC の右端 | 緑の輪郭の円。画像が未設定なら `IconUser` を重ねる |
+| `AccountMenuButton` | スマートフォンのメニュー | アイコンと「アカウント」の1行。`UserButton` のトリガーを透明にして行全体に広げている |
 
-- Clerkの`UserButton`はメニュー（アカウント管理・サインアウト）機能をそのまま利用しているため、トリガー部分の見た目のみをオーバーレイで差し替えている。Clerk側の内部DOM構造が変わった場合、オーバーレイの位置がずれる可能性がある
-- ログイン状態でのアバター表示の目視確認は、リポジトリにClerkテストトークンを使ったE2E環境がないため未実施（`tsc` / `vitest` / 未ログイン時のブラウザ確認のみ）
+- 見た目は `appearance.elements` に CSS のオブジェクトを渡して変える。クラス名では Clerk のスタイルに負ける
+- トリガーの読み上げ用の名前は、`layout.tsx` の `ClerkProvider` の `localization` で「アカウント」にしている
+- 未ログインのときは、代わりに「ログイン」（`/sign-in`）を出す
+
+## 5. 開発用のリセット
+
+`[SYS_RESET]` は、トップページの開発用パネル（`DevSimulationPanel.tsx`）にある。開発環境だけに出る。
+
+## 6. 既知の制約
+
+- Clerk にログインする E2E の仕組みが無い。撮影と Storybook の `UserButton` はモックなので、ログアウトの動作は実際にログインして確かめる
