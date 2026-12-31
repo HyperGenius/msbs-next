@@ -22,6 +22,8 @@ describe("resolveWeaponGear", () => {
     it.each([
         ["Beam Rifle (Gelgoog)", "rifle"],
         ["ビームライフル", "rifle"],
+        ["スナイパーライフル", "sniperRifle"],
+        ["Sniper Rifle", "sniperRifle"],
         ["Beam Spray Gun(Trainer)", "sprayGun"],
         ["High Mobility Zaku Machine Gun", "machineGun"],
         ["ザクマシンガン改", "machineGun"],
@@ -69,6 +71,16 @@ describe("buildLoadout", () => {
         ]);
         expect(describeGear(buildLoadout(GELGOOG_MODEL, { weapons, missing_parts: ["RIGHT_ARM", "LEFT_ARM"] }))).toEqual([
             ["gelgoogShield", "TORSO"],
+        ]);
+    });
+
+    it("右腕が両手持ちなら、2 番目から背中へ付ける", () => {
+        const sniper = weapon("スナイパーライフル", { is_two_handed: true });
+        const gear = buildLoadout(DEFAULT_MODEL, { weapons: [sniper, RIFLE, MACHINE_GUN, BAZOOKA] });
+        expect(describeGear(gear)).toEqual([
+            ["sniperRifle", "RIGHT_ARM"],
+            ["rifle", "TORSO"],
+            ["machineGun", "TORSO"],
         ]);
     });
 

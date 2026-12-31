@@ -5,6 +5,8 @@ import { MobileSuit } from "@/types/battle";
 import { getWeaponSlots } from "../constants";
 import { SciFiButton } from "@/components/ui";
 import { WeaponSilhouette } from "@/components/silhouette/Silhouette";
+import { usesBothHands } from "@/utils/weaponSlots";
+import TwoHandedBadge from "./TwoHandedBadge";
 import { getRankColor, getWeaponRank } from "@/utils/rankUtils";
 
 interface LoadoutManagerProps {
@@ -16,7 +18,7 @@ export default function LoadoutManager({
   selectedMs,
   onOpenWeaponModal,
 }: LoadoutManagerProps) {
-  const weaponSlots = getWeaponSlots(selectedMs.weapon_slot_count);
+  const weaponSlots = getWeaponSlots(selectedMs.weapon_slot_count, usesBothHands(selectedMs.weapons));
   return (
     <div className="p-3 bg-gray-900 rounded border border-green-800">
       <div className="space-y-3">
@@ -61,6 +63,11 @@ export default function LoadoutManager({
                       >
                         {equippedWeapon.type || "PHYSICAL"}
                       </span>
+                      {equippedWeapon.is_two_handed && (
+                        <span className="ml-1.5">
+                          <TwoHandedBadge />
+                        </span>
+                      )}
                     </div>
                     <div>
                       <span className="text-gray-400">威力:</span>

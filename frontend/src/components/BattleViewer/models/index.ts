@@ -5,6 +5,7 @@ import { DEFAULT_MODEL } from "./default";
 import { DOM_MODEL } from "./dom";
 import { GELGOOG_MODEL } from "./gelgoog";
 import { GM_MODEL } from "./gm";
+import { GM_SNIPER_CUSTOM_MODEL } from "./gm_sniper_custom";
 import { GOUF_MODEL } from "./gouf";
 import { GUNDAM_MODEL } from "./gundam";
 import { GYAN_MODEL } from "./gyan";
@@ -17,6 +18,7 @@ export const MODELS_BY_MASTER_ID: Record<string, MobileSuitModel> = {
     gundam: GUNDAM_MODEL,
     gm: GM_MODEL,
     gm_trainer: GM_MODEL,
+    gm_sniper_custom: GM_SNIPER_CUSTOM_MODEL,
     zaku_ii: ZAKU_II_MODEL,
     zaku_ii_trainer: ZAKU_II_MODEL,
     gouf: GOUF_MODEL,
@@ -34,6 +36,8 @@ const MASTER_ID_BY_NAME: Record<string, string> = {
     "ガンダム": "gundam",
     "RGM-79 GM": "gm",
     "RGM-79T GM Trainer": "gm_trainer",
+    "GM Sniper Custom": "gm_sniper_custom",
+    "ジムスナイパーカスタム": "gm_sniper_custom",
     "Zaku II": "zaku_ii",
     "ザクII": "zaku_ii",
     "MS-06T Zaku II Trainer": "zaku_ii_trainer",

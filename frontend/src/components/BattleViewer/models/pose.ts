@@ -29,6 +29,8 @@ export interface MotionState {
     /** 歩行の周期の中の位置（ラジアン）。 */
     phase: number;
     actions: readonly PoseAction[];
+    /** 両手で武器を持つか。左手を銃に添える。 */
+    holdsWithBothHands?: boolean;
 }
 
 export interface Pose {
@@ -48,6 +50,11 @@ const WALK_SIDE_SWING_DEG = 10;
 const LEG_LENGTH = 0.48;
 // 動きを抑えるときは、足を開いたまま止めて歩行だと分かるようにする。
 const REDUCED_WALK_SWING = 0.6;
+
+// 両手で銃を抱える角度。腕は曲がらないので、左手が銃身に届くよう銃を斜めにする。
+const TWO_HANDED_CARRY = { rightYawDeg: 50, leftArm: [0, -20, 49] satisfies Vec3 };
+// 撃つときは半身になり、左肩を前へ出す。左腕の角度は抱えるときと同じで届く。
+const TWO_HANDED_AIM_TORSO_DEG = -50;
 
 /** 動きの始まりと終わり（秒）。この範囲の外では姿勢に影響しない。 */
 export const ACTION_WINDOW_S = { before: 0.4, after: 0.9 };
@@ -104,19 +111,30 @@ function applyStep(pose: Pose, { forward, side }: MotionState) {
     pose.thrustDeg = THREE.MathUtils.radToDeg(Math.atan2(side, forward));
 }
 
-function applyShoot({ rotations }: Pose, { elapsed, arm }: PoseAction, gait: Gait, isReduced: boolean) {
+function applyTwoHandedCarry({ rotations }: Pose) {
+    rotations.RIGHT_ARM = [0, TWO_HANDED_CARRY.rightYawDeg, 0];
+    rotations.LEFT_ARM = [...TWO_HANDED_CARRY.leftArm];
+}
+
+function applyShoot(
+    { rotations }: Pose,
+    { elapsed, arm }: PoseAction,
+    { gait, holdsWithBothHands }: MotionState,
+    isReduced: boolean,
+) {
     const weight = ramp(-0.3, -0.05, elapsed) * (1 - ramp(0.5, ACTION_WINDOW_S.after, elapsed));
     // 射線は撃った時刻の銃口から出る。反動はその後に始める
     const kick = isReduced || elapsed <= 0 ? 0 : Math.exp(-elapsed * 6);
     const armSide = arm === "RIGHT_ARM" ? 1 : -1;
     const { TORSO: torso, [arm]: weaponArm } = rotations;
 
-    torso[1] = THREE.MathUtils.lerp(torso[1], 24 * armSide, weight);
+    torso[1] = THREE.MathUtils.lerp(torso[1], holdsWithBothHands ? TWO_HANDED_AIM_TORSO_DEG : 24 * armSide, weight);
     // 胴の傾きとひねりを腕で打ち消し、銃を正面へ水平に向ける
-    weaponArm[1] -= torso[1] * weight;
+    weaponArm[1] = THREE.MathUtils.lerp(weaponArm[1], -torso[1], weight);
     weaponArm[2] = THREE.MathUtils.lerp(weaponArm[2], -torso[2], weight) + 18 * kick;
     torso[2] += 9 * kick;
-    if (arm === "RIGHT_ARM") rotations.LEFT_ARM[2] = THREE.MathUtils.lerp(rotations.LEFT_ARM[2], 58, weight);
+    if (holdsWithBothHands) rotations.LEFT_ARM[2] += 18 * kick;
+    else if (arm === "RIGHT_ARM") rotations.LEFT_ARM[2] = THREE.MathUtils.lerp(rotations.LEFT_ARM[2], 58, weight);
     if (gait === "idle") {
         rotations.RIGHT_LEG[2] -= 14 * armSide * weight;
         rotations.LEFT_LEG[2] += 14 * armSide * weight;
@@ -168,10 +186,14 @@ export function computePose(state: MotionState, isReduced = false): Pose {
     if (state.gait === "boost") applyBoost(pose, state);
     if (state.gait === "step") applyStep(pose, state);
 
+    // 格闘では片手を離して振るため、抱える姿勢にしない
+    const holdsWithBothHands = state.holdsWithBothHands && !state.actions.some(({ kind }) => kind === "melee");
+    if (holdsWithBothHands) applyTwoHandedCarry(pose);
+
     // 頭は胴に付いて動く。移動と構えでは、顔を正面に残す
     const travelPitch = pose.rotations.TORSO[2];
     for (const action of state.actions) {
-        if (action.kind === "shoot") applyShoot(pose, action, state.gait, isReduced);
+        if (action.kind === "shoot") applyShoot(pose, action, { ...state, holdsWithBothHands }, isReduced);
         if (action.kind === "melee") applyMelee(pose, action, isReduced);
         if (action.kind === "hit" && !isReduced) applyHit(pose, action);
     }

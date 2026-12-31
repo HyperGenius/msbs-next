@@ -1,6 +1,7 @@
 /* frontend/src/components/BattleViewer/utils/unitMotion.ts */
 
-import type { BattleLog, MobileSuit, PartName, Vector3 } from "@/types/battle";
+import type { BattleLog, MobileSuit, PartName, Vector3, Weapon } from "@/types/battle";
+import { usesBothHands } from "@/utils/weaponSlots";
 import { resolveWeaponGear, type GearId } from "../models/gear";
 import { findWeaponSlot, LEFT_HAND_SLOT } from "../models/loadout";
 import { ACTION_WINDOW_S, type AttackArm, type Gait, type MotionState, type PoseAction } from "../models/pose";
@@ -16,6 +17,7 @@ const MIN_MOVING_SPEED_MPS = 5;
 const MELEE_GEAR: ReadonlySet<GearId> = new Set<GearId>(["saber", "axe", "rod"]);
 const FLOATING_ENVIRONMENTS: ReadonlySet<string> = new Set(["SPACE", "UNDERWATER"]);
 const LEGS: readonly PartName[] = ["RIGHT_LEG", "LEFT_LEG"];
+const ARMS: readonly PartName[] = ["RIGHT_ARM", "LEFT_ARM"];
 
 /** 1 機が攻撃した、または被弾した時刻。 */
 export interface UnitAction {
@@ -33,7 +35,7 @@ function toAttack(unit: MobileSuit | undefined, timestamp: number, weaponRef: We
     return {
         timestamp,
         kind: isMelee || usesMeleeWeapon ? "melee" : "shoot",
-        arm: slot === LEFT_HAND_SLOT ? "LEFT_ARM" : "RIGHT_ARM",
+        arm: slot === LEFT_HAND_SLOT && !usesBothHands(unit?.weapons) ? "LEFT_ARM" : "RIGHT_ARM",
     };
 }
 
@@ -89,6 +91,7 @@ export function getUnitMotion({
     state,
     model,
     missingParts,
+    weapons,
     environment,
     actions = [],
     currentTimestamp,
@@ -96,6 +99,7 @@ export function getUnitMotion({
     state: { velocity?: Vector3; heading?: number; isBoosting: boolean; isStepping?: boolean; travelledM: number };
     model: MobileSuitModel;
     missingParts?: readonly PartName[];
+    weapons?: readonly Weapon[];
     environment: string;
     actions?: readonly UnitAction[];
     currentTimestamp: number;
@@ -125,5 +129,6 @@ export function getUnitMotion({
         side,
         phase: (travelledM / WALK_CYCLE_M) * Math.PI * 2,
         actions: pickActions(actions, currentTimestamp),
+        holdsWithBothHands: usesBothHands(weapons) && !ARMS.some((arm) => missingParts?.includes(arm)),
     };
 }

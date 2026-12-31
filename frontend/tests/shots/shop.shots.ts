@@ -66,6 +66,25 @@ const BEAM_RIFLE: WeaponListing = {
   ...UNLOCKED,
 };
 
+const SNIPER_RIFLE: WeaponListing = {
+  ...BEAM_RIFLE,
+  id: "sniper_rifle",
+  name: "スナイパーライフル",
+  price: 1600,
+  flavor_text: "「見つけたときには、もう狙われている」——一発に全てを懸ける、長砲身の狙撃銃。",
+  weapon: {
+    ...RIFLE,
+    id: "sniper_rifle",
+    name: "スナイパーライフル",
+    power: 480,
+    range: 1100,
+    accuracy: 90,
+    optimal_range: 850,
+    required_beam_generator_lv: 3,
+    is_two_handed: true,
+  },
+};
+
 type State = Parameters<typeof defineShots>[0]["states"][number];
 
 const MODAL_VIEWPORTS: State["viewports"] = ["phone", "phoneShort"];
@@ -142,6 +161,20 @@ defineShots({
       prepare: async (page) => {
         await page.getByRole("button", { name: "Weapons" }).click();
         await page.getByText("Beam Rifle").first().click();
+        await page.getByRole("button", { name: "閉じる" }).waitFor();
+        await settle(page);
+      },
+      viewports: MODAL_VIEWPORTS,
+    },
+    {
+      id: "weapon-modal-two-handed",
+      title: "武器の詳細（両手持ち）",
+      path: "/shop",
+      ready: MS_MODAL.ready,
+      api: { "/api/shop/weapons": [SNIPER_RIFLE] },
+      prepare: async (page) => {
+        await page.getByRole("button", { name: "Weapons" }).click();
+        await page.getByText("スナイパーライフル").first().click();
         await page.getByRole("button", { name: "閉じる" }).waitFor();
         await settle(page);
       },

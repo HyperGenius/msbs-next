@@ -20,6 +20,16 @@ export const GEAR = {
         ],
         muzzle: [0.48, 0.02, 0],
     },
+    sniperRifle: {
+        parts: [
+            { shape: "box", size: [0.36, 0.075, 0.05], pos: [0.06, 0.01, 0], tone: WEAPON_TONE },
+            { shape: "box", size: [0.14, 0.1, 0.045], pos: [-0.17, -0.01, 0], taper: 0.8, tone: JOINT_TONE },
+            { shape: "cylinder", size: [0.035, 0.52, 0.035], pos: [0.49, 0.02, 0], rot: [0, 0, 90], tone: WEAPON_TONE },
+            { shape: "box", size: [0.09, 0.055, 0.055], pos: [0.74, 0.02, 0], tone: JOINT_TONE },
+            { shape: "cylinder", size: [0.045, 0.18, 0.045], pos: [0.05, 0.068, 0], rot: [0, 0, 90], tone: JOINT_TONE },
+        ],
+        muzzle: [0.79, 0.02, 0],
+    },
     sprayGun: {
         parts: [
             { shape: "box", size: [0.24, 0.08, 0.045], pos: [0.1, 0.01, 0], tone: WEAPON_TONE },
@@ -107,6 +117,7 @@ export const WEAPON_NAME_PATTERNS: readonly [RegExp, GearId][] = [
     [/bazooka|cannon|launcher|バズーカ|バズ|キャノン|ランチャー|砲/i, "bazooka"],
     [/spray|pistol|スプレー|ピストル/i, "sprayGun"],
     [/machine ?gun|gatling|マシンガン|ガトリング/i, "machineGun"],
+    [/snip(?:er|ing)|スナイパー|狙撃/i, "sniperRifle"],
     [/rifle|ライフル/i, "rifle"],
 ];
 

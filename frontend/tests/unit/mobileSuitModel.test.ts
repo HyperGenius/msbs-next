@@ -12,6 +12,7 @@ import { DEFAULT_MODEL } from "@/components/BattleViewer/models/default";
 import { DOM_MODEL } from "@/components/BattleViewer/models/dom";
 import { GELGOOG_MODEL } from "@/components/BattleViewer/models/gelgoog";
 import { GM_MODEL } from "@/components/BattleViewer/models/gm";
+import { GM_SNIPER_CUSTOM_MODEL } from "@/components/BattleViewer/models/gm_sniper_custom";
 import { GOUF_MODEL } from "@/components/BattleViewer/models/gouf";
 import { GUNDAM_MODEL } from "@/components/BattleViewer/models/gundam";
 import { GYAN_MODEL } from "@/components/BattleViewer/models/gyan";
@@ -50,6 +51,7 @@ function skinnedMeshOf(model: MobileSuitModel): THREE.SkinnedMesh {
 
 describe.each([
     ["gm", GM_MODEL],
+    ["gm_sniper_custom", GM_SNIPER_CUSTOM_MODEL],
     ["dom", DOM_MODEL],
     ["zaku_ii", ZAKU_II_MODEL],
     ["gouf", GOUF_MODEL],
@@ -178,6 +180,7 @@ describe("resolveMobileSuitModel", () => {
         ["acguy", "Acguy", ACGUY_MODEL],
         ["z_gok", "Z'Gok", Z_GOK_MODEL],
         ["gyan", "Gyan", GYAN_MODEL],
+        ["gm_sniper_custom", "GM Sniper Custom", GM_SNIPER_CUSTOM_MODEL],
     ])("%s は、ID が無い NPC と同じ形になる", (masterId, name, model) => {
         expect(resolveMobileSuitModel({ name: `${name} (NPC)`, master_mobile_suit_id: masterId })).toBe(model);
         expect(resolveMobileSuitModel({ name: `${name} (NPC)`, master_mobile_suit_id: null })).toBe(model);

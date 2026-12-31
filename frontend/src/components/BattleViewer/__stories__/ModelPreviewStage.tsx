@@ -7,6 +7,7 @@ import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import type { MountedGear } from "../models/loadout";
+import { PART_ROTATION_ORDER, type Pose } from "../models/pose";
 import type { MobileSuitModel } from "../models/types";
 import { MobileSuitModelMesh } from "../scene/MobileSuitModelMesh";
 
@@ -48,20 +49,36 @@ function SwungLimbs({ swingDeg, children }: { swingDeg: number; children: ReactN
     return <group ref={ref}>{children}</group>;
 }
 
+/** 子の機体に、戦闘中と同じ姿勢を取らせる。 */
+function PosedLimbs({ pose, children }: { pose: Pose; children: ReactNode }) {
+    const ref = useRef<THREE.Group>(null);
+    useLayoutEffect(() => {
+        for (const [part, angles] of Object.entries(pose.rotations)) {
+            const [x, y, z] = angles.map(THREE.MathUtils.degToRad);
+            ref.current?.getObjectByName(part)?.rotation.set(x, y, z, PART_ROTATION_ORDER);
+        }
+    });
+    return <group ref={ref}>{children}</group>;
+}
+
 /** 指定した向きと見下ろし角でモデルを置く。yawDeg が 0 のとき正面がカメラを向く。 */
 function PosedModel({
     yawDeg,
     pitchDeg,
     swingDeg = 0,
+    pose,
     ...preview
-}: PreviewProps & { yawDeg: number; pitchDeg: number; swingDeg?: number }) {
+}: PreviewProps & { yawDeg: number; pitchDeg: number; swingDeg?: number; pose?: Pose }) {
+    const mesh = <MobileSuitModelMesh {...preview} />;
     return (
         <group rotation={[THREE.MathUtils.degToRad(pitchDeg), 0, 0]}>
             <group rotation={[0, THREE.MathUtils.degToRad(yawDeg - 90), 0]}>
                 <group position={[0, -0.5, 0]}>
-                    <SwungLimbs swingDeg={swingDeg}>
-                        <MobileSuitModelMesh {...preview} />
-                    </SwungLimbs>
+                    {pose ? (
+                        <PosedLimbs pose={pose}>{mesh}</PosedLimbs>
+                    ) : (
+                        <SwungLimbs swingDeg={swingDeg}>{mesh}</SwungLimbs>
+                    )}
                 </group>
             </group>
         </group>
@@ -103,8 +120,8 @@ const VIEWS = [
 const VIEW_CELL_PX = 280;
 const VIEW_MODEL_PX = 230;
 
-/** 4 方向から並べて見る。`swingDeg` で手足を付け根から振る。 */
-export function ModelViews(preview: PreviewProps & { swingDeg?: number }) {
+/** 4 方向から並べて見る。`swingDeg` で手足を付け根から振る。`pose` を渡すと、その姿勢にする。 */
+export function ModelViews(preview: PreviewProps & { swingDeg?: number; pose?: Pose }) {
     const width = VIEW_CELL_PX * VIEWS.length;
     return (
         <div className="p-4 overflow-x-auto text-sm text-gray-200">
@@ -114,9 +131,9 @@ export function ModelViews(preview: PreviewProps & { swingDeg?: number }) {
                 ))}
             </div>
             <PixelCanvas width={width} height={300}>
-                {VIEWS.map(({ label, ...pose }, i) => (
+                {VIEWS.map(({ label, ...angle }, i) => (
                     <group key={label} position={[(i + 0.5) * VIEW_CELL_PX - width / 2, 0, 0]} scale={VIEW_MODEL_PX}>
-                        <PosedModel {...preview} {...pose} />
+                        <PosedModel {...preview} {...angle} />
                     </group>
                 ))}
             </PixelCanvas>

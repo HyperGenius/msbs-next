@@ -6,16 +6,19 @@ import { DEFAULT_MODEL } from "./models/default";
 import { DOM_MODEL } from "./models/dom";
 import { GELGOOG_MODEL } from "./models/gelgoog";
 import { GM_MODEL } from "./models/gm";
+import { GM_SNIPER_CUSTOM_MODEL } from "./models/gm_sniper_custom";
 import { GOUF_MODEL } from "./models/gouf";
 import { GUNDAM_MODEL } from "./models/gundam";
 import { GYAN_MODEL } from "./models/gyan";
 import { buildLoadout } from "./models/loadout";
+import { computePose } from "./models/pose";
 import { Z_GOK_MODEL } from "./models/z_gok";
 import { ZAKU_II_MODEL } from "./models/zaku_ii";
 import { getHpColor } from "./utils";
 
 const MODELS = {
     gm: GM_MODEL,
+    gm_sniper_custom: GM_SNIPER_CUSTOM_MODEL,
     zaku_ii: ZAKU_II_MODEL,
     gundam: GUNDAM_MODEL,
     gouf: GOUF_MODEL,
@@ -32,6 +35,7 @@ type ModelId = keyof typeof MODELS;
 /** 機体マスターが初めから持つ武器。 */
 const STANDARD_WEAPONS: Record<ModelId, WeaponKey[]> = {
     gm: ["SPRAY_GUN"],
+    gm_sniper_custom: ["SNIPER_RIFLE", "SPRAY_GUN"],
     zaku_ii: ["MACHINE_GUN"],
     gundam: ["BEAM_RIFLE"],
     gouf: ["HEAT_ROD"],
@@ -50,6 +54,7 @@ const LOADOUTS: Record<string, WeaponKey[]> = {
     "ホーク＋マシンガン": ["HEAT_HAWK", "MACHINE_GUN"],
     "サーベル＋バズーカ": ["BEAM_SABER", "GIANT_BAZOOKA"],
     "ロッド": ["HEAT_ROD"],
+    "両手持ちの狙撃銃＋スプレーガン": ["SNIPER_RIFLE", "SPRAY_GUN"],
     "背中にバズーカとライフル": ["MACHINE_GUN", "HEAT_HAWK", "GIANT_BAZOOKA", "BEAM_RIFLE"],
 };
 
@@ -67,10 +72,25 @@ interface ModelStoryArgs {
     hpPercent: number;
     /** 発光の強さ。通常は 0.3、ターゲット中は 0.7 */
     emissiveIntensity: number;
-    view: "turntable" | "views" | "sizes" | "comparison" | "loadouts";
+    view: "turntable" | "views" | "twoHanded" | "sizes" | "comparison" | "loadouts";
     autoRotate: boolean;
     /** 手足を付け根から振る角度（度） */
     swingDeg: number;
+}
+
+const STANDING = { gait: "idle", forward: 0, side: 0, phase: 0, holdsWithBothHands: true } as const;
+
+/** 両手持ちの銃を抱えた姿勢と、撃つ瞬間の姿勢を上下に並べる。 */
+function TwoHandedPoses(preview: Omit<Parameters<typeof ModelViews>[0], "swingDeg" | "pose">) {
+    return (
+        <>
+            <ModelViews {...preview} pose={computePose({ ...STANDING, actions: [] })} />
+            <ModelViews
+                {...preview}
+                pose={computePose({ ...STANDING, actions: [{ kind: "shoot", elapsed: 0, arm: "RIGHT_ARM" }] })}
+            />
+        </>
+    );
 }
 
 /** 機体モデルを、形・向き・大きさの 3 つの見方で確かめる。 */
@@ -89,6 +109,7 @@ function ModelStory({ modelId, isArmed, hpPercent, emissiveIntensity, view, auto
         return <ModelLoadouts loadouts={loadouts} {...look} />;
     }
     const preview = { ...equipStandard(modelId), ...look };
+    if (view === "twoHanded") return <TwoHandedPoses {...preview} />;
     if (view === "views") return <ModelViews {...preview} swingDeg={swingDeg} />;
     if (view === "sizes") return <ModelSizes {...preview} />;
     return <ModelTurntable {...preview} autoRotate={autoRotate} />;
@@ -140,6 +161,9 @@ export const FourViews: Story = { args: { view: "views" } };
 
 /** 手足を付け根から振り、軸の位置がずれていないかを確かめる */
 export const Joints: Story = { args: { view: "views", swingDeg: 35 } };
+
+/** 両手持ちの銃に、左手が添っているかを確かめる */
+export const TwoHanded: Story = { args: { view: "twoHanded", modelId: "gm_sniper_custom" } };
 
 /** 戦闘中の大きさで 8 方向を並べる */
 export const BattleSizes: Story = { args: { view: "sizes" } };
