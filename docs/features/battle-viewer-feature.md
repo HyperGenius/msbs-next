@@ -1114,7 +1114,7 @@ BattleDetailModal
 | `frontend/src/data/operators.ts` | オペレーターの定義。今は全員共通の `MINA_CRAWFORD`（ミナ・クロフォード）だけ |
 | `frontend/src/hooks/useOperator.ts` | どのオペレーターを使うかを決める唯一の場所 |
 | `frontend/src/utils/operatorReport.ts` | 所見と勝敗から、セリフと根拠の文を作る |
-| `frontend/src/components/history/OperatorMessage.tsx`・`DebriefingPanel.tsx` | 表示。定義を受け取るだけで、特定のオペレーターを知らない |
+| `frontend/src/components/operator/OperatorMessage.tsx`・`history/DebriefingPanel.tsx` | 表示。定義を受け取るだけで、特定のオペレーターを知らない |
 
 - **定義は JSON にできる値だけで書く。** 後から DB と Admin Tool に移せるようにするため。アイコンも SVG のパスの文字列で持つ
 - **オペレーターを足す:** `data/operators.ts` に定義を足し、`useOperator()` で選ぶ。セリフが足りないと型エラーになる
@@ -1299,9 +1299,28 @@ BattleDetailModal
 - 上限は `TurnController` の `maxTimestamp` として渡す。再生はそこで止まり、スライダーもそれより先へ動かせない。履歴リプレイでは上限より後のチャプターを `ChapterTrack` に出さない。
 - `BattleViewer` 自身も、渡された `currentTimestamp` を上限で丸める。呼び出し側が上限を渡し忘れても、撃破後は描画しない。
 - 撃破時刻に達すると、自機の機体を消して `DestroyedExplosion`（`scene/`）で爆発を1回再生し、画面を少し暗くする。
-- 爆発が終わる頃（`EXPLOSION_DURATION_MS`）に `PlayerDestroyedBanner` がウィンドウを開き、「撃破されました」を表示する。2秒後に「戦闘終了」と獲得EXP・獲得クレジットへ切り替える。獲得量は `BattleViewer` の `rewards` で渡し、無いときは「戦闘終了」だけを出す（ホームは `rewards`、履歴リプレイは `battle.exp_gained` / `credits_gained`）。
+- 爆発が終わる頃（`EXPLOSION_DURATION_MS`）に `BattleEndingWindow` がウィンドウを開き、「撃破されました」を表示する。2秒後に結果の表示へ切り替える（次の「終了演出」）。
 - 撃破のないバトルは従来どおりログ末尾まで再生できる。ログのストリーミング中でも、撃破を見つけた時点で続きのログを待たずに上限が確定する。
 - Storybook の `BattleViewer/Scenario` の `PlayerDestroyed` で確認できる（撃破は5.0秒、上限は8.0秒）。
+
+### 終了演出（Issue #674）
+
+再生の終わりに、バトルの種類ごとの結果・オペレーターのセリフ・獲得EXPと獲得クレジットを、1つのウィンドウ（`ui/BattleEndingWindow.tsx`）で出す。画面も少し暗くする。
+
+| 種類 | 条件 | 結果 |
+|---|---|---|
+| バトルロイヤル | 自機が撃破されていない（引き分けを含む） | 生還 |
+| バトルロイヤル | 自機が撃破された | 撤退 |
+| 作戦（撤退支援） | `objective_status` が `SUCCESS` | 成功 |
+| 作戦（撤退支援） | それ以外 | 失敗 |
+
+- 作戦は、自機が撃破されても友軍が逃げ切れば成功になる。このため作戦の結果だけで決める。`mission_id` か `objective_status` が無いバトルは、バトルロイヤルと同じに扱う（`getObjectiveSummary()`）。
+- セリフは結果と自機の生死で選ぶ（`types/operator.ts` の `ENDING_*`）。作戦のセリフは友軍の離脱に触れているので、撤退支援以外の作戦を足すときは見直す。
+- 生存時は、再生位置がログの末尾に達したら出す。撃破時は撃破の時刻から始め、爆発と「撃破されました」の後に結果を出す。
+- ログが揃うまで（読み込み中と、読み込みに失敗したとき）は、生存時の演出を出さない。呼び出し側が `BattleViewer` の `isLogsComplete` で伝える。既定は false。
+- 巻き戻すと消え、再び達すると最初から出る。獲得量（`rewards`）が無いときは、獲得量だけを省く。
+- ウィンドウではオペレーターの名前を画面に出さない（`OperatorMessage` の `compact`）。読み上げ用には残す。
+- 判定は `utils/battleEnding.ts`、テストは `tests/unit/battleEnding.test.ts`。Storybook の `BattleViewer/Scenario` の `Ending*` と `PlayerDestroyed` で確認できる。
 
 ### 削除・整理したもの
 

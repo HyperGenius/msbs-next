@@ -22,6 +22,13 @@ export const MINA_CRAWFORD: Operator = {
     SUMMARY_LOSE: "お疲れさまでした。厳しい戦況の中、{kills}機撃墜は確かな戦果です。",
     SUMMARY_LOSE_NO_KILLS: "お疲れさまでした。厳しい戦いでしたね。次の出撃に備えましょう。",
     SUMMARY_DRAW: "お疲れさまでした。互角の戦いでしたね。",
+    ENDING_SURVIVED: "戦闘終了です。無事の生還、何よりです。",
+    ENDING_WITHDRAWN: "機体の反応が途絶えました。戦線を離脱してください。必ず回収します。",
+    ENDING_SUCCESS: "作戦成功です。友軍の離脱を確認しました。お見事です。",
+    ENDING_SUCCESS_DESTROYED:
+      "友軍は無事に離脱しました。あなたが稼いだ時間のおかげです。すぐに回収へ向かいます。",
+    ENDING_FAILURE: "作戦終了です。友軍の離脱は叶いませんでした。まずは帰還してください。",
+    ENDING_FAILURE_DESTROYED: "作戦は失敗です。今はご自身の無事を優先してください。すぐに回収へ向かいます。",
     DEBRIEFING_OPENING: "お疲れさまでした。次の出撃に向けて、気づいた点をお伝えします。",
     DEBRIEFING_NO_FINDINGS: "お疲れさまでした。今回のビルドに、気になる点は見当たりません。次の出撃も、この構成でよさそうです。",
     RANGE_TOO_FAR:

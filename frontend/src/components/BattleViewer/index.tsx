@@ -3,7 +3,9 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { BattleLog, MobileSuit, Obstacle, RetreatPointView } from "@/types/battle";
+import { BattleLog, MobileSuit, ObjectiveSummary, Obstacle, RetreatPointView } from "@/types/battle";
+import { useOperator } from "@/hooks/useOperator";
+import { speak } from "@/utils/operatorReport";
 import { getBattleSnapshot, getDetectedUnits, SnapshotCache } from "./hooks/useBattleSnapshot";
 import { hasDisengageLog, useBattleEvents } from "./hooks/useBattleEvents";
 import { useBattleChatter } from "./hooks/useBattleChatter";
@@ -11,12 +13,13 @@ import { BattleScene } from "./scene/BattleScene";
 import { BattleOverlay } from "./ui/BattleOverlay";
 import { CommEffect, useCommEffect } from "./ui/CommEffect";
 import { MinovskyHaze } from "./ui/MinovskyHaze";
-import { PlayerDestroyedBanner, PlayerDestroyedRewards } from "./ui/PlayerDestroyedBanner";
+import { BattleEndingWindow, BattleEndingRewards } from "./ui/BattleEndingWindow";
 import { getEnvironmentColor, SIMULATION_STEP_S, toSupportedEnvironment } from "./utils";
 import { hasLos } from "./utils/losUtils";
 import { collectUnitActions } from "./utils/unitMotion";
 import { getRecentRetreatNotices, getRetreatedUnitIds } from "./utils/retreat";
 import { findPlayerDestroyedAt, getPlaybackLimit } from "./utils/playerDestruction";
+import { getEndingLineKey, hasReachedLogEnd, resolveBattleOutcome } from "./utils/battleEnding";
 
 interface BattleViewerProps {
     logs: BattleLog[];
@@ -33,8 +36,12 @@ interface BattleViewerProps {
     minovskyDensity?: number | null;
     /** チャプタージャンプ時のみ増分されるトークン。カメラターゲットの再センタリングをトリガーする（Issue #524） */
     recenterToken?: number;
-    /** 自機撃破の表示に出す獲得量。無いときは表示しない。 */
-    rewards?: PlayerDestroyedRewards | null;
+    /** 終了演出に出す獲得量。無いときは表示しない。 */
+    rewards?: BattleEndingRewards | null;
+    /** 作戦の結果。バトルロイヤルは null・未指定。 */
+    objectiveStatus?: ObjectiveSummary["status"] | null;
+    /** logs が最後まで揃っているか。false の間は、末尾に達しても終了演出を出さない。 */
+    isLogsComplete?: boolean;
     /** 撤退ポイント（作戦のみ）。 */
     retreatPoints?: RetreatPointView[] | null;
     /** ユニット ID → ロール。WITHDRAW の友軍に「撤退中」と出す。 */
@@ -53,6 +60,8 @@ export default function BattleViewer({
     minovskyDensity,
     recenterToken,
     rewards,
+    objectiveStatus,
+    isLogsComplete = false,
     retreatPoints,
     unitRoles,
 }: BattleViewerProps) {
@@ -60,6 +69,9 @@ export default function BattleViewer({
     const playerDestroyedAt = useMemo(() => findPlayerDestroyedAt(logs, player.id), [logs, player.id]);
     const currentTimestamp = Math.min(requestedTimestamp, getPlaybackLimit(Infinity, playerDestroyedAt));
     const isPlayerDestroyed = playerDestroyedAt !== null && currentTimestamp >= playerDestroyedAt;
+    const isEnded = isPlayerDestroyed || hasReachedLogEnd(logs, currentTimestamp, isLogsComplete);
+    const operator = useOperator();
+    const outcome = resolveBattleOutcome(objectiveStatus, isPlayerDestroyed);
 
     // LOS 表示のトグルステート（デフォルト: OFF）
     const [showLos, setShowLos] = useState(false);
@@ -222,13 +234,12 @@ export default function BattleViewer({
 
             <MinovskyHaze density={minovskyDensity} />
 
-            {/* 撃破後は画面を少し暗くして、バトルが終わったことを示す */}
+            {/* 終了後は画面を少し暗くして、バトルが終わったことを示す */}
             <div
                 className={`absolute inset-0 bg-black/40 pointer-events-none transition-opacity duration-700 ${
-                    isPlayerDestroyed ? "opacity-100" : "opacity-0"
+                    isEnded ? "opacity-100" : "opacity-0"
                 }`}
             />
-            {isPlayerDestroyed && <PlayerDestroyedBanner rewards={rewards} />}
 
             {latestChatter && (
                 <CommEffect
@@ -252,6 +263,17 @@ export default function BattleViewer({
                 commLines={commLines}
                 latestCommRef={latestCommRef}
             />
+
+            {/* 狭い画面で HUD がウィンドウに被らないよう、最後に重ねる */}
+            {isEnded && (
+                <BattleEndingWindow
+                    outcome={outcome}
+                    isPlayerDestroyed={isPlayerDestroyed}
+                    operator={operator}
+                    message={speak(operator, getEndingLineKey(outcome, isPlayerDestroyed), {})}
+                    rewards={rewards}
+                />
+            )}
         </div>
     );
 }

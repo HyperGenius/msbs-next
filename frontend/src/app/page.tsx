@@ -219,6 +219,7 @@ export default function Home() {
               mapBounds={mapBounds}
               currentTimestamp={currentTimestamp}
               environment={currentEnvironment}
+              isLogsComplete
               rewards={rewards ? { exp: rewards.exp_gained, credits: rewards.credits_gained } : null}
             />
             <TurnController
