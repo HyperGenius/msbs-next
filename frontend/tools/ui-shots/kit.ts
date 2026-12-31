@@ -255,7 +255,7 @@ async function mockNetwork(page: Page, mocks: ApiMocks): Promise<Set<string>> {
       return route.fulfill({ json: [] });
     }
     const mock = mocks[url.pathname];
-    const body = typeof mock === "function" ? mock(url) : mock;
+    const body = await (typeof mock === "function" ? mock(url) : mock);
     if (body instanceof Ndjson) {
       return route.fulfill({
         contentType: "application/x-ndjson",

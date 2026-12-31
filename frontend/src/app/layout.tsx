@@ -20,13 +20,21 @@ export const metadata: Metadata = {
   description: "MSBS-Next Simulator: Mobile Suit Battle Simulator",
 };
 
+/** アカウントのボタンは絵だけで文字が無いため、読み上げ用の名前を日本語にする */
+const CLERK_LOCALIZATION = {
+  userButton: {
+    action__openUserMenu: "アカウント",
+    action__closeUserMenu: "アカウントを閉じる",
+  },
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider>
+    <ClerkProvider localization={CLERK_LOCALIZATION}>
       <html lang="ja">
         <body
           className={`${geistSans.variable} ${geistMono.variable} antialiased bg-[#050505] text-[#00ff41] flex flex-col h-[100dvh] overflow-hidden md:h-auto md:min-h-screen md:overflow-visible`}
@@ -36,7 +44,7 @@ export default function RootLayout({
             {children}
           </main>
           {/* BottomNavはfixed配置のためflowから外れる。mainの高さをその分だけ事前に縮めておくためのスペーサー */}
-          <div className="h-16 shrink-0 md:hidden" aria-hidden="true" />
+          <div className="h-[58px] shrink-0 md:hidden" aria-hidden="true" />
           <BottomNav />
         </body>
       </html>

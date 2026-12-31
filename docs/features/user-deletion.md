@@ -7,7 +7,7 @@
 | API | 消すもの | 用途 |
 |---|---|---|
 | `DELETE /api/users/me` | DB のデータと Clerk のユーザー | アカウントの削除 |
-| `DELETE /api/pilots/me` | DB のデータだけ | 初期状態へのリセット。開発環境の `[SYS_RESET]` ボタンが使う |
+| `DELETE /api/pilots/me` | DB のデータだけ | 初期状態へのリセット。開発環境のトップページの開発用パネルにある `[SYS_RESET]` ボタンが使う |
 
 どちらもログイン中の本人だけが対象で、DB の削除は `UserDeletionService.delete_user_data()` を共用する。
 

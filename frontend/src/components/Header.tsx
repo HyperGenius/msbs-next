@@ -1,118 +1,75 @@
 /* frontend/src/components/Header.tsx */
 "use client";
 
-import { useCallback } from "react";
 import { SignedIn, SignedOut } from "@clerk/nextjs";
 import Link from "next/link";
-import { usePilot, resetAccount } from "@/services/api";
-import { SciFiButton, SciFiHeading } from "@/components/ui";
+import { usePathname } from "next/navigation";
+import { usePilot } from "@/services/api";
 import Avatar from "@/components/Avatar";
-import { ONBOARDING_COMPLETED_KEY } from "@/constants";
+import { HEADER_NAV_ITEMS, isCurrentPage } from "@/components/navItems";
+import { IconUser } from "@/components/icons/TablerIcons";
 
-const navLinks = [
-  { href: "/team", label: "Team", variant: "accent" as const },
-  { href: "/history", label: "History", variant: "secondary" as const },
-  { href: "/shop", label: "Shop", variant: "accent" as const },
-  { href: "/collection", label: "Collection", variant: "secondary" as const },
-  { href: "/garage", label: "Hangar", variant: "primary" as const },
-];
+const ITEM_CLASS =
+  "flex items-center gap-1.5 lg:gap-2 h-full px-2 lg:px-4 text-xs lg:text-sm whitespace-nowrap border-b-[3px] transition-colors";
 
-/*
- * ヘッダーコンポーネント
- * - サイトタイトルとサブタイトルを表示
-*/
+/** PC 用の1行のナビ。スマートフォンには出さず、BottomNav を使う */
 export default function Header() {
+  const pathname = usePathname();
   const { pilot } = usePilot();
-  const isDev = process.env.NODE_ENV === "development";
-
-  const handleResetAccount = useCallback(async () => {
-    if (!confirm("【デバッグ】アカウントを初期状態にリセットします。パイロット、機体、戦績が全て削除されます。よろしいですか？")) {
-      return;
-    }
-    try {
-      await resetAccount();
-      localStorage.removeItem(ONBOARDING_COMPLETED_KEY);
-      window.location.reload();
-    } catch (e) {
-      alert(`リセットに失敗しました: ${e instanceof Error ? e.message : String(e)}`);
-    }
-  }, []);
 
   return (
-    <header className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pt-4 sm:pt-6 md:pt-8 mb-8 border-b-2 border-[#00ff41]/30 pb-4 sf-scanline font-mono">
-      <div className="flex justify-between items-center">
-        <div>
-          <Link href="/">
-            <SciFiHeading level={1} className="text-2xl">
-              MSBS-Next Simulator
-            </SciFiHeading>
-          </Link>
-          {/* サブタイトル: デスクトップのみ表示 */}
-          <p className="hidden md:block text-sm text-[#00ff41]/60 font-mono ml-5">
-            Phase 1: Prototype Environment
-          </p>
-          {/* デバッグボタン */}
-          {isDev && (
-            <button
-              onClick={handleResetAccount}
-              className="mb-1 px-2 py-0.5 text-xs bg-red-900/50 text-red-400 border border-red-500/50 hover:bg-red-900 transition-colors"
+    <header className="hidden md:flex shrink-0 items-center justify-between gap-2 h-[60px] px-3 lg:px-8 bg-[#050505] border-b-2 border-[#00ff41]/30 font-mono">
+      <nav aria-label="メインナビゲーション" className="flex h-full">
+        {HEADER_NAV_ITEMS.map(({ href, label, Icon }) => {
+          const isCurrent = isCurrentPage(pathname, href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={isCurrent ? "page" : undefined}
+              className={`${ITEM_CLASS} ${
+                isCurrent
+                  ? "text-[#00ff41] border-[#00ff41] bg-[#00ff41]/[0.08]"
+                  : "text-[#00ff41]/70 border-transparent hover:text-[#00ff41]"
+              }`}
             >
-              [SYS_RESET]
-            </button>
+              <Icon className="w-5 h-5 lg:w-[23px] lg:h-[23px] shrink-0" />
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="flex h-full items-center gap-2 lg:gap-4">
+        <SignedIn>
+          {pilot && (
+            <Link
+              href="/pilot"
+              aria-current={isCurrentPage(pathname, "/pilot") ? "page" : undefined}
+              className="flex items-center gap-2 lg:gap-3.5 text-xs lg:text-sm whitespace-nowrap text-[#00ff41] hover:underline underline-offset-4"
+            >
+              <span>
+                LV. <b className="text-[#ffb000]">{pilot.level}</b>
+              </span>
+              <span>
+                SP <b className="text-[#ffb000]">{pilot.skill_points}</b>
+              </span>
+              <span>
+                {/* タブレットの幅では1行に収まらないため、略して出す */}
+                <span className="hidden lg:inline">CREDITS</span>
+                <span className="lg:hidden">CR</span>{" "}
+                <b className="text-[#ffb000]">{pilot.credits.toLocaleString()}</b>
+              </span>
+            </Link>
           )}
-        </div>
-
-        {/* Desktop Navigation */}
-        <div className="hidden md:flex items-center gap-3">
-          <SignedIn>
-            {pilot && (
-              <Link
-                href="/pilot"
-                className="px-4 py-2 bg-[#0a0a0a] border-2 border-[#00ff41]/50 hover:border-[#00ff41] hover:sf-border-glow-green transition-all font-mono text-sm"
-              >
-                <div className="flex gap-4">
-                  <div>
-                    <span className="text-[#00ff41]/60">LV.</span>
-                    <span className="text-[#ffb000] font-bold ml-1">{pilot.level}</span>
-                  </div>
-                  <div className="border-l-2 border-[#00ff41]/30 pl-4">
-                    <span className="text-[#00ff41]/60">SP:</span>
-                    <span className="text-[#00f0ff] font-bold ml-1">{pilot.skill_points}</span>
-                  </div>
-                  <div className="border-l-2 border-[#00ff41]/30 pl-4">
-                    <span className="text-[#00ff41]/60">CREDITS:</span>
-                    <span className="text-[#00ff41] font-bold ml-1">{pilot.credits.toLocaleString()}</span>
-                  </div>
-                </div>
-              </Link>
-            )}
-          </SignedIn>
-          {navLinks.map(({ href, label, variant }) => (
-            <Link key={href} href={href}>
-              <SciFiButton variant={variant} size="sm">{label}</SciFiButton>
-            </Link>
-          ))}
-          <SignedOut>
-            <Link href="/sign-in">
-              <SciFiButton variant="accent" size="sm">Sign In</SciFiButton>
-            </Link>
-          </SignedOut>
-          <SignedIn>
-            <Avatar />
-          </SignedIn>
-        </div>
-
-        {/* Mobile: Profile/Sign In only (navigation is in BottomNav) */}
-        <div className="flex items-center gap-3 md:hidden">
-          <SignedOut>
-            <Link href="/sign-in">
-              <SciFiButton variant="accent" size="sm">Sign In</SciFiButton>
-            </Link>
-          </SignedOut>
-          <SignedIn>
-            <Avatar />
-          </SignedIn>
-        </div>
+          <Avatar sizePx={36} />
+        </SignedIn>
+        <SignedOut>
+          <Link href="/sign-in" className={`${ITEM_CLASS} border-transparent text-[#00f0ff] hover:text-[#00f0ff]/80`}>
+            <IconUser className="w-5 h-5 shrink-0" />
+            ログイン
+          </Link>
+        </SignedOut>
       </div>
     </header>
   );

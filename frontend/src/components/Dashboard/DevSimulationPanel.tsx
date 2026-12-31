@@ -6,6 +6,8 @@ import { useState } from "react";
 import { BattleLog, Mission, MobileSuit } from "@/types/battle";
 import { SciFiPanel, SciFiButton, SciFiHeading } from "@/components/ui";
 import { formatBattleLog } from "@/utils/logFormatter";
+import { resetAccount } from "@/services/api";
+import { ONBOARDING_COMPLETED_KEY } from "@/constants";
 
 interface DevSimulationPanelProps {
   missions: Mission[] | undefined;
@@ -19,6 +21,20 @@ interface DevSimulationPanelProps {
   logs: BattleLog[];
   currentTimestamp: number;
   winner: string | null;
+}
+
+/** アカウントを初期状態に戻して、最初から遊び直せるようにする */
+async function handleResetAccount() {
+  if (!confirm("【デバッグ】アカウントを初期状態にリセットします。パイロット、機体、戦績が全て削除されます。よろしいですか？")) {
+    return;
+  }
+  try {
+    await resetAccount();
+    localStorage.removeItem(ONBOARDING_COMPLETED_KEY);
+    window.location.reload();
+  } catch (e) {
+    alert(`リセットに失敗しました: ${e instanceof Error ? e.message : String(e)}`);
+  }
 }
 
 export default function DevSimulationPanel({
@@ -50,6 +66,13 @@ export default function DevSimulationPanel({
           即時シミュレーション（テスト機能）
         </SciFiHeading>
         <p className="text-xs sm:text-sm text-[#ffb000]/60 mb-4">※ 開発用の即時バトルシミュレーション機能です</p>
+        <button
+          type="button"
+          onClick={handleResetAccount}
+          className="mb-4 px-3 text-xs bg-red-900/50 text-red-400 border border-red-500/50 hover:bg-red-900 transition-colors"
+        >
+          [SYS_RESET]
+        </button>
 
         {missionsLoading ? (
           <p className="text-[#00ff41]/60">Loading missions...</p>
