@@ -45,6 +45,8 @@ from app.models.models import (
     MasterWeaponSpec,
     MasterWeaponUpdate,
     MobileSuit,
+    MobileSuitSyncChange,
+    MobileSuitSyncResult,
     NpcMobileSuitCreate,
     NpcMobileSuitEntry,
     NpcMobileSuitUpdate,
@@ -60,6 +62,10 @@ from app.services.ace_pilot_service import AcePilotService
 from app.services.combat_simulation_service import CombatSimulationService
 from app.services.drop_service import DropScope
 from app.services.drop_table_service import DropTableService
+from app.services.mobile_suit_en_sync_service import (
+    TARGET_PLAYER,
+    sync_mobile_suit_en,
+)
 from app.services.mobile_suit_service import MobileSuitService
 from app.services.pilot_service import PilotService
 from app.services.technology_service import TechnologyService
@@ -233,6 +239,49 @@ def update_master_mobile_suit(
             detail=f"Master mobile suit '{ms_id}' not found.",
         )
     return _raw_to_entry(result)
+
+
+def _sync_owned_mobile_suits(session: Session, ms_id: str) -> MobileSuitSyncResult:
+    try:
+        report = sync_mobile_suit_en(session, [ms_id])
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Master mobile suit '{ms_id}' not found.",
+        ) from e
+    return MobileSuitSyncResult(
+        changes=[
+            MobileSuitSyncChange(field=name, old=old, new=new, count=count)
+            for (target, _, name, old, new), count in sorted(report.changes.items())
+            if target == TARGET_PLAYER
+        ],
+        updated_count=report.updated_rows[TARGET_PLAYER],
+    )
+
+
+@router.get("/{ms_id}/sync-preview", response_model=MobileSuitSyncResult)
+def preview_mobile_suit_sync(
+    ms_id: str,
+    session: Session = Depends(get_session),
+) -> MobileSuitSyncResult:
+    """機体マスターの値を作成済みのプレイヤー機へ反映したときの差分を返す. 書き込まない."""
+    result = _sync_owned_mobile_suits(session, ms_id)
+    session.rollback()
+    return result
+
+
+@router.post("/{ms_id}/sync", response_model=MobileSuitSyncResult)
+def apply_mobile_suit_sync(
+    ms_id: str,
+    session: Session = Depends(get_session),
+) -> MobileSuitSyncResult:
+    """機体マスターの EN・最高速度・索敵範囲を、作成済みのプレイヤー機へ反映する.
+
+    NPC 機とエース機は変えない。
+    """
+    result = _sync_owned_mobile_suits(session, ms_id)
+    session.commit()
+    return result
 
 
 @router.delete("/{ms_id}", status_code=status.HTTP_204_NO_CONTENT)

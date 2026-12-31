@@ -9,6 +9,7 @@ import { MasterMobileSuit, StarterFaction } from "@/types/admin";
 import { defaultBlueprintSettings } from "@/lib/blueprint";
 import { firstErrorMessage } from "@/lib/technology";
 import { terrainAdaptabilitySchema } from "@/lib/theater";
+import EnRecoveryHint from "./EnRecoveryHint";
 import TerrainAdaptabilityFields from "./TerrainAdaptabilityFields";
 import BlueprintSettingsFields, {
   blueprintFormSchema,
@@ -124,7 +125,10 @@ interface MobileSuitEditFormProps {
   lockId?: boolean;
   onSubmit: (values: MobileSuitSubmitValues) => Promise<void>;
   onCancel: () => void;
+  /** 保存済みの値を作成済みの機体へ反映する。渡さなければボタンを出さない */
+  onSyncOwned?: () => void;
   isSubmitting?: boolean;
+  isSyncLoading?: boolean;
 }
 
 const defaultWeapon: MobileSuitFormValues["specs"]["weapons"][0] = {
@@ -254,7 +258,9 @@ export default function MobileSuitEditForm({
   lockId = false,
   onSubmit,
   onCancel,
+  onSyncOwned,
   isSubmitting = false,
+  isSyncLoading = false,
 }: MobileSuitEditFormProps) {
   "use no memo";
   const {
@@ -263,7 +269,7 @@ export default function MobileSuitEditForm({
     control,
     reset,
     watch,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<MobileSuitFormValues>({
     resolver: zodResolver(masterMobileSuitSchema),
     defaultValues: initialData ? toFormValues(initialData) : defaultValues,
@@ -272,6 +278,7 @@ export default function MobileSuitEditForm({
   const { fields, append, remove } = useFieldArray({ control, name: "specs.weapons" });
   const price = watch("price");
   const isTrainer = watch("is_trainer");
+  const enRecovery = watch("specs.en_recovery");
 
   useEffect(() => {
     reset(initialData ? toFormValues(initialData) : defaultValues);
@@ -402,6 +409,7 @@ export default function MobileSuitEditForm({
             <div key={name}>
               <Label>{label}</Label>
               <Input type="number" {...register(name, { valueAsNumber: true })} />
+              {name === "specs.en_recovery" && <EnRecoveryHint value={enRecovery} />}
               <FieldError msg={
                 name === "specs.max_hp" ? errors.specs?.max_hp?.message
                 : name === "specs.armor" ? errors.specs?.armor?.message
@@ -657,6 +665,20 @@ export default function MobileSuitEditForm({
           キャンセル
         </button>
       </div>
+      {onSyncOwned && (
+        <button
+          type="button"
+          onClick={onSyncOwned}
+          disabled={isDirty || isSubmitting || isSyncLoading}
+          className="w-full border border-[#00f0ff]/60 text-[#00f0ff] py-2 text-sm hover:bg-[#00f0ff]/10 disabled:opacity-50 disabled:hover:bg-transparent transition-colors"
+        >
+          {isDirty
+            ? "保存すると、作成済みの機体にも反映できます"
+            : isSyncLoading
+              ? "差分を確認中..."
+              : "作成済みの機体にも反映"}
+        </button>
+      )}
     </form>
   );
 }
