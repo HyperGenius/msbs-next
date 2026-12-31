@@ -41,7 +41,7 @@ export default function WeaponEquipPanel({
             <p className="text-[#00ff41]/80">
               {equippedMs.name}の
               {getWeaponSlotLabel(playerWeapon.equipped_slot ?? 0)}に装備中です。
-              付け替えは機体の LOADOUT タブから行えます。
+              付け替えは機体の「武装」から行えます。
             </p>
           ) : (
             <p className="font-bold text-[#ffb000]">装備先: 不明な機体</p>

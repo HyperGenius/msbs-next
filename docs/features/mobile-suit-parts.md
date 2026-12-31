@@ -191,7 +191,7 @@ def determine_hit_part(attacker, target, weapon, attack_sector, distance) -> str
 - `backend/app/engine/simulation.py` — `unit_resources` への `active_weapon_id`/`weapon_switch_lock_remaining_sec` 追加、`_weapon_score_cache`（Issue #506）
 - `backend/app/core/skills.py` — 将来のスキル軽減用フックポイントのコメント（Issue #506）
 - `backend/tests/unit/test_weapon_switch_lock.py`（Issue #506）
-- `frontend/src/app/garage/components/TacticsSelector.tsx` / `CustomizationModal.tsx` — 持ち替えポリシー選択UI（Issue #506）
+- `frontend/src/app/garage/components/TacticsSelector.tsx` / `TacticsForm.tsx` — 持ち替えポリシー選択UI（Issue #506）
 - `frontend/src/app/garage/hooks/useGarageEditor.ts` / `frontend/src/types/weapon.ts` — `weapon_switch_policy` の状態管理・型定義（Issue #506）
 
 ## 今後の拡張（別Issue）

@@ -87,10 +87,10 @@ const PLAYER_WEAPONS = WEAPONS.map((weapon, slot): PlayerWeapon => {
 
 type State = Parameters<typeof defineShots>[0]["states"][number];
 
-/** Gundam の詳細モーダルを開く */
-const openGundam = async (page: Page) => {
-  await page.getByRole("button", { name: "整備する" }).click();
-  await waitUntilVisible(page, page.getByText("✕ CLOSE"));
+/** Gundam の整備のモーダルを開く */
+const openGundam = async (page: Page, name: "改造" | "武装" | "戦術" | "詳細") => {
+  await page.getByRole("button", { name, exact: true }).click();
+  await waitUntilVisible(page, page.getByRole("dialog"));
 };
 
 /** 機体の絵は遅れて読み込むので、描けるまで待つ */
@@ -154,49 +154,43 @@ defineShots({
     {
       ...MODAL,
       id: "status",
-      title: "STATUS タブ",
-      prepare: async (page) => {
-        await openGundam(page);
-        await waitUntilVisible(page, page.getByAltText("Gundamのシルエット").last());
-      },
+      title: "改造",
+      viewports: ["pc", "phone", "phoneShort"],
+      prepare: (page) => openGundam(page, "改造"),
     },
     {
       ...MODAL,
       id: "loadout",
-      title: "LOADOUT タブ",
+      title: "武装",
       prepare: async (page) => {
-        await openGundam(page);
-        await page.getByRole("button", { name: "LOADOUT" }).click();
+        await openGundam(page, "武装");
         await waitUntilVisible(page, page.getByAltText("Hyper Bazookaのシルエット"));
       },
     },
     {
       ...MODAL,
       id: "upgrade",
-      title: "STATUS タブ（強化を選んだ）",
+      title: "改造（強化を選んだ）",
+      viewports: ["pc", "phone", "phoneShort"],
       prepare: async (page) => {
-        await openGundam(page);
-        await waitUntilVisible(page, page.getByAltText("Gundamのシルエット").last());
-        await page.getByRole("button", { name: /ステップを1増やす/ }).first().click();
+        await openGundam(page, "改造");
+        // 1段階だけの項目と、ランクが上がる項目を作る
+        await page.getByRole("button", { name: "最大耐久 ステップを1増やす" }).click();
+        for (let k = 0; k < 4; k++) await page.getByRole("button", { name: "射撃適性 ステップを1増やす" }).click();
       },
     },
     {
       ...MODAL,
-      id: "terrain",
-      title: "TERRAIN タブ",
-      prepare: async (page) => {
-        await openGundam(page);
-        await page.getByRole("button", { name: "TERRAIN" }).click();
-        await waitUntilVisible(page, page.getByText("地形適正", { exact: true }));
-      },
+      id: "details",
+      title: "詳細",
+      prepare: (page) => openGundam(page, "詳細"),
     },
     {
       ...MODAL,
       id: "tactics",
-      title: "TACTICS タブ",
+      title: "戦術",
       prepare: async (page) => {
-        await openGundam(page);
-        await page.getByRole("button", { name: "TACTICS" }).click();
+        await openGundam(page, "戦術");
         await waitUntilVisible(page, page.getByRole("button", { name: "戦術を保存" }));
       },
     },
@@ -205,8 +199,7 @@ defineShots({
       id: "weapon-change",
       title: "武器の変更",
       prepare: async (page) => {
-        await openGundam(page);
-        await page.getByRole("button", { name: "LOADOUT" }).click();
+        await openGundam(page, "武装");
         await page.getByRole("button", { name: "変更" }).first().click();
         await waitUntilVisible(page, page.getByText("武器変更"));
       },

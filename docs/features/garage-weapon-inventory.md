@@ -50,7 +50,7 @@ Garageページ（`frontend/src/app/garage/page.tsx`）にタブ切り替えを�
 ### 一覧からの操作
 
 - **カード本体のクリック（すべての行が対象）**: 武器改造モーダル（`WeaponUpgradeModal`）を「改造」タブで開く（Issue #413）。装備中・未装備どちらの武器も改造可能
-- **装備中の武器の行**: 装備先MS名・スロット番号を含む一体化ボタン「→ {MS名}へ移動（スロットN）」を、カード幅いっぱいの独自ボタン（`SciFiButton` は使わず素の `<button>`）として設置し、押すと装備先MSの `CustomizationModal` を開く（`useGarageEditor.handleNavigateToEquippedMs`）。カードの主目的アクションであるため、下線リンクではなくボタンとして視覚的な重みを持たせている。配色は新色を追加せず既存パレットの範囲内（`#00ff41`）に収め、通常時は1pxボーダー+透明背景、hover/active時のみ緑背景+黒文字に反転する構成にして、常時は主張しすぎない見た目にしている。武器変更モーダルへは自動遷移させず、ユーザーが次のアクション（LOADOUTタブ操作など）を自分で選べるようにする
+- **装備中の武器の行**: 装備先MS名・スロット番号を含む一体化ボタン「→ {MS名}へ移動（スロットN）」を、カード幅いっぱいの独自ボタン（`SciFiButton` は使わず素の `<button>`）として設置し、押すと装備先MSの「武装」のモーダルを開く（`useGarageEditor.handleNavigateToEquippedMs`）。カードの主目的アクションであるため、下線リンクではなくボタンとして視覚的な重みを持たせている。配色は新色を追加せず既存パレットの範囲内（`#00ff41`）に収め、通常時は1pxボーダー+透明背景、hover/active時のみ緑背景+黒文字に反転する構成にして、常時は主張しすぎない見た目にしている。武器変更モーダルへは自動遷移させず、ユーザーが次のアクション（スロットの選択など）を自分で選べるようにする
 - **未装備の武器の行**: 「装備する」ボタンを押すと、改造モーダルを「装備」タブで開く。装備先の機体とスロットはモーダル内で選ぶ（Issue #665）
   - 以前はカード内に機体・スロットの2つのセレクトと装備ボタンを並べていたが、スマホでは2〜3行に折り返し、未装備の武器が多いと1画面に入るカードが少なかった。また、セレクトの近くの余白を押すと改造モーダルが誤って開いた。カード内の操作をボタン1つにして、両方を解消した
 - カード内のボタンはカード本体のクリックとは別の操作なので、各ボタンの `onClick` で `e.stopPropagation()` を呼び、改造モーダルが誤って開かないようにしている
@@ -71,7 +71,7 @@ Garageページ（`frontend/src/app/garage/page.tsx`）にタブ切り替えを�
 
 ヘッダー（武器名・属性・弾数・EN消費・閉じるボタン）の下に「改造」「狙う部位」「装備」の3タブを置く（Issue #665）。以前は「武器改造」と「狙う部位配分」を1画面に縦に並べていて、スマホではスクロールしないと操作できなかった。
 
-- モーダルは `SciFiModal` に `fixedHeightClass="h-[min(85dvh,40rem)]"` を渡して高さを固定する。タブごとに中身の量が違っても、ヘッダーとタブの位置が変わらない（タブ付きモーダルの規約。下記 `CustomizationModal` の項を参照）。`40rem` の上限は、デスクトップで中身の少ないタブが間延びしないため
+- モーダルは `SciFiModal` に `fixedHeightClass="h-[min(85dvh,40rem)]"` を渡して高さを固定する。タブごとに中身の量が違っても、ヘッダーとタブの位置が変わらない（タブ付きモーダルの規約。`frontend/CLAUDE.md` を参照）。`40rem` の上限は、デスクトップで中身の少ないタブが間延びしないため
 - 各タブは「`flex-1 min-h-0 overflow-y-auto` の中身 + `shrink-0` のフッター」で組み、確定ボタン（改造の `HoldSciFiButton`、部位配分の「配分を適用」、装備の「装備する」）をフッターに固定する。中身をスクロールしなくても押せる
 - 非表示のタブはアンマウントせず `hidden` クラスで隠す（`panelClass`）。確定前の改造ステップや部位配分の入力が、タブを切り替えても消えないようにするため
 - 375×667 の画面で、3タブとも中身をスクロールせずに収まる（武器名はスマホで `text-base` にして1行に収める）。320×568 のようなさらに小さい画面では中身がスクロールするが、確定ボタンはフッターに残る
@@ -79,16 +79,16 @@ Garageページ（`frontend/src/app/garage/page.tsx`）にタブ切り替えを�
 
 #### 「改造」タブ（`WeaponUpgradePanel.tsx`）
 
-MS強化タブ（`CustomizationModal` の `StatusTab.tsx`）とレイアウト・操作感を統一するため、`StatusTab.tsx` と同じ構成要素を配置している: 所持金（現在 ➔ 変更後）表示、ステータスごとの行（ランクバッジ + `SciFiBlockIndicator` + `[-]`/`[+]` ステッパー + 1ステップ分のコスト）、末尾の `HoldSciFiButton` 一括確定ボタン。
+機体の改造（`SuitUpgradePanel.tsx`）と同じ構成要素を配置している。ただし、クレジットの表示と「RANK UP!」は Issue #846 より前の形のまま: 所持金（現在 ➔ 変更後）表示、ステータスごとの行（ランクバッジ + `SciFiBlockIndicator` + `[-]`/`[+]` ステッパー + 1ステップ分のコスト）、末尾の `HoldSciFiButton` 一括確定ボタン。
 
-- `power_bonus`（威力） / `accuracy_bonus`（命中率）の2ステータスを、`StatusTab.tsx` の `STAT_TYPES` と同型の `WeaponStatInfo` 配列（`WEAPON_UPGRADE_STATS`、`app/garage/weaponUpgrade.ts`）で定義する。コスト計算式（`baseCost * (1 + bonus / costDivisor)`）・上限（実効値が `base × capMultiplier` に達するまで）は `WeaponEngineeringService`（バックエンド）の定数値をクライアント側にも複製している（`StatusTab.tsx` が `EngineeringService` の式を複製しているのと同じパターン）。一覧の「改+N」も同じ定義の増分を使うため、モジュールに切り出している
+- `power_bonus`（威力） / `accuracy_bonus`（命中率）の2ステータスを、`SuitUpgradePanel.tsx` の `STAT_TYPES` と同型の `WeaponStatInfo` 配列（`WEAPON_UPGRADE_STATS`、`app/garage/weaponUpgrade.ts`）で定義する。コスト計算式（`baseCost * (1 + bonus / costDivisor)`）・上限（実効値が `base × capMultiplier` に達するまで）は `WeaponEngineeringService`（バックエンド）の定数値をクライアント側にも複製している（`SuitUpgradePanel.tsx` が `EngineeringService` の式を複製しているのと同じパターン）。一覧の「改+N」も同じ定義の増分を使うため、モジュールに切り出している
 - `[-]`/`[+]` ボタンで各ステータスのペンディングステップ数を増減し、`SciFiBlockIndicator` に現在値（緑）・今回追加予定（黄）・残り（黒）を表示する。ステップ数はクライアント側で `simulateSteps` によりコスト・改造後の実効値をシミュレーションし、リアルタイムにプレビューする
 - `[-]`/`[+]` ボタンは指で押しやすいよう 44px（`w-11 h-11`）にしている（Issue #665）。スマホ幅ではインジケーターと同じ行に収まらないため、ステッパーは次の行の右端に折り返す。そのぶん「RANK UP!」はランクバッジの横ではなくラベル行に置いている
-- 威力・命中率とも「200」「85.0%」のような生の数値は表示せず、ランクバッジとブロックインジケーターのみで現在値・改造後の変化を表現する（`StatusTab.tsx` も同様に生値ではなくランク・インジケーター中心の表示にしている）
+- 威力・命中率とも「200」「85.0%」のような生の数値は表示せず、ランクバッジとブロックインジケーターのみで現在値・改造後の変化を表現する（`SuitUpgradePanel.tsx` も同様に生値ではなくランク・インジケーター中心の表示にしている）
 - フッターの `HoldSciFiButton`（長押し確定、誤タップ防止）を押すと、ペンディングステップが入っているステータスごとに `POST /api/player-weapons/{pw_id}/upgrade` を順次呼び出す（武器改造には bulk エンドポイントが無いため、同一 `player_weapon_id` への逐次呼び出しで対応。後続の呼び出しは先の更新を含んだ `PlayerWeapon` を返すため、最後のレスポンスが最終状態になる）
 - 改造後の実効値からランク（`getWeaponRank("weapon_power" | "weapon_accuracy", value)`）を計算し、ランクアップする場合は現在ランクの代わりに改造後ランクを表示して「RANK UP!」を添える
 - 改造成功時は最後のレスポンスの `player_weapon` を `onUpgraded` で呼び出し元（`WeaponInventoryList`）に渡し、一覧側の `resolveWeaponSpec`（`base_snapshot + custom_stats` をマージして実効スペックを計算）がランクバッジに即座に反映する。同時に `usePlayerWeapons` のSWRキャッシュとパイロットのクレジット残高（`usePilot`）も再検証する（`useGarageEditor.handleWeaponUpgraded`）
-- `GET /api/player-weapons/{pw_id}/upgrade-preview/{stat_type}`（バックエンド実装済み）はこのUIからは呼び出していない。`StatusTab.tsx` が機体強化側の `GET /api/engineering/preview/...` を使わずクライアント計算のみで完結させているのと同じ判断で、コスト計算をクライアント側で完結させてAPI往復を減らしている
+- `GET /api/player-weapons/{pw_id}/upgrade-preview/{stat_type}`（バックエンド実装済み）はこのUIからは呼び出していない。`SuitUpgradePanel.tsx` が機体強化側の `GET /api/engineering/preview/...` を使わずクライアント計算のみで完結させているのと同じ判断で、コスト計算をクライアント側で完結させてAPI往復を減らしている
 
 #### 「狙う部位」タブ（`AimDistributionEditor.tsx`、Issue #505）
 
@@ -105,22 +105,16 @@ MS強化タブ（`CustomizationModal` の `StatusTab.tsx`）とレイアウト�
     - BEAM武器で `required_beam_generator_lv` が機体の `beam_generator_lv` を超える場合は、理由を表示して「装備する」を無効にする
     - スロットに武器が入っている場合は選択肢に「右腕（Beam Rifle）」のように表示し、装備すると外れることを注記する。空きスロットがあれば、それを初期選択にする
   - スロットに入っている武器名は `PlayerWeapon`（装備状態の正）から引く。ただし機体の初期装備は `PlayerWeapon` を持たないため、`PlayerWeapon` が無いスロットだけ `MobileSuit.weapons` の名前で補う。全件の `usePlayerWeapons()` は Garage と同じ SWR キーなので、追加のリクエストは発生しない
-- 装備中の武器: 装備先とスロットを表示し、フッターに「→ {MS名}へ移動」を置く。押すとこのモーダルを閉じてから装備先の `CustomizationModal` を開く（両モーダルは同じ `z-[60]` なので、重ねずに切り替える）
+- 装備中の武器: 装備先とスロットを表示し、フッターに「→ {MS名}へ移動」を置く。押すとこのモーダルを閉じてから装備先の「武装」のモーダルを開く（両モーダルは同じ `z-[60]` なので、重ねずに切り替える）
 
-### MS改造モーダル（`CustomizationModal.tsx`）の `z-index` 不具合修正（Issue #413）
+### 武器変更モーダルの `z-index`（Issue #413）
 
-本Issueの作業中に、MS改造モーダル（`CustomizationModal.tsx`）と、その上に開く武器変更モーダル（`WeaponChangeModal.tsx`）がモバイルで `BottomNav`（`z-50 fixed bottom-0 h-16 md:hidden`）の裏に回り込み、下端が隠れる不具合を確認した。両モーダルは `SciFiModal` 導入以前からの実装で `z-40` / `z-50` のままになっており、`frontend/CLAUDE.md`「よくあるハマりポイント」に明記されている「モーダルは `z-[60]` 以上にすること」のルールを満たしていなかった。
+武器変更モーダル（`WeaponChangeModal.tsx`）は「武装」のモーダル（`z-[60]`）の上に重ねて開くので、`z-[70]` にする。機体の整備のモーダルの仕様は [garage-hangar.md](garage-hangar.md) を参照。
 
-- `CustomizationModal.tsx`: `z-40` → `z-[60]`
-- `WeaponChangeModal.tsx`（`CustomizationModal` の上に重ねて開く）: `z-50` → `z-[70]`（`CustomizationModal` よりさらに前面に出す必要があるため）
-- 合わせて `vh` 指定を `dvh`（モバイルブラウザのアドレスバー等による表示領域変動に追従）に更新し、外側コンテナに `p-4` を付けて上下左右の余白を均等に確保した（`CustomizationModal.tsx` 側の重複していた `mx-4` は削除）
-  - `WeaponChangeModal.tsx`（タブ無し・単一ビュー）は `max-h-[85dvh]` + 内部 `overflow-y-auto`（他のモーダルと同じくコンテンツ量に応じて高さが変わる）
-  - `CustomizationModal.tsx`（STATUS/TERRAIN/LOADOUT/TACTICS のタブ切り替えあり）は `h-[85dvh]` **固定**にしている。`max-h` にしてしまうとタブごとのコンテンツ量の違いでモーダル自体の高さが伸縮し、タブ切り替えのたびにヘッダー・タブバーの表示位置がずれてユーザーが混乱する不具合になったため（Issue #413で `max-h-[85dvh]` → `h-[85dvh]` に修正）。タブ切り替えUIを持つモーダルを新規に作る場合は、このモーダルに限らず固定高さ + 内部 `overflow-y-auto` を使うこと
+### 機体の整備のモーダルのシルエット（Issue #773）
 
-### MS改造モーダルのシルエット（Issue #773）
-
-- STATUS タブ: 装備中の武器を付けた機体のシルエットを、所持金・装備の一覧と一緒に出す。スマートフォンでは上に横並び、`md` 以上では左の列に固定し、強化の一覧だけをスクロールさせる
-- LOADOUT タブ: スロット名と「変更」ボタンの間に、武器のシルエットを出す。武器名と同じ `MobileSuit.weapons` から選ぶ。未装備のスロットには出さない
+- 改造: 装備中の武器を付けた機体のシルエットを、`md` 以上でだけ左の列に出す（Issue #846）
+- 武装: スロット名と「変更」ボタンの間に、武器のシルエットを出す。武器名と同じ `MobileSuit.weapons` から選ぶ。未装備のスロットには出さない
 - 機体の形は `master_mobile_suit_id`（`GET /api/mobile_suits`）で選ぶ。ID の無い古い機体は、機体名で選ぶ
 
 描き方は `battle-viewer-feature.md` の「ガレージとショップでの表示」を参照。

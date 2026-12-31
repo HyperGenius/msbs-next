@@ -15,6 +15,9 @@ import { MobileSuit } from "@/types/battle";
 import { getGarageState } from "@/utils/garageBriefing";
 import { EnrichedMobileSuit, enrichMobileSuit } from "@/utils/rankUtils";
 
+/** 機体の整備で開くモーダル */
+export type MaintenanceKind = "UPGRADE" | "LOADOUT" | "TACTICS" | "DETAILS";
+
 /**
  * ガレージ編集画面の状態管理・API呼び出しをまとめたカスタムフック
  */
@@ -28,7 +31,8 @@ export function useGarageEditor() {
   const [selectedMs, setSelectedMs] = useState<EnrichedMobileSuit | null>(null);
   // 格納庫で主役にしている機体（null ならまだ選んでいない）
   const [focusedMsId, setFocusedMsId] = useState<string | null>(null);
-  const [showCustomizationModal, setShowCustomizationModal] = useState(false);
+  // 開いている整備のモーダル（null なら閉じている）
+  const [maintenance, setMaintenance] = useState<MaintenanceKind | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showWeaponModal, setShowWeaponModal] = useState(false);
@@ -61,8 +65,8 @@ export function useGarageEditor() {
     },
   });
 
-  // 機体選択時の処理（モーダルを開く）
-  const handleSelectMs = (ms: EnrichedMobileSuit) => {
+  // 整備のモーダルを開く
+  const handleOpenMaintenance = (ms: EnrichedMobileSuit, kind: MaintenanceKind) => {
     setSelectedMs(ms);
     setFocusedMsId(ms.id);
     setFormData({
@@ -80,12 +84,12 @@ export function useGarageEditor() {
       },
     });
     setSuccessMessage(null);
-    setShowCustomizationModal(true);
+    setMaintenance(kind);
   };
 
-  // カスタマイズモーダルを閉じる
-  const handleCloseCustomizationModal = () => {
-    setShowCustomizationModal(false);
+  // 整備のモーダルを閉じる
+  const handleCloseMaintenance = () => {
+    setMaintenance(null);
     setSuccessMessage(null);
   };
 
@@ -156,12 +160,12 @@ export function useGarageEditor() {
     }
   };
 
-  // 所持武器一覧の「装備しているMSへ移動」操作: 対象機体のカスタマイズモーダルを開く
+  // 所持武器一覧の「装備しているMSへ移動」操作: 対象機体の「武装」を開く
   // （どのスロットを操作するかはユーザー自身に選ばせるため、武器変更モーダルまでは自動遷移しない）
   const handleNavigateToEquippedMs = (msId: string) => {
     const ms = mobileSuits?.find((m) => m.id === msId);
     if (!ms) return;
-    handleSelectMs(ms);
+    handleOpenMaintenance(ms, "LOADOUT");
   };
 
   // 武器改造モーダルでの改造完了時: パイロットのクレジット残高を再検証する
@@ -217,7 +221,7 @@ export function useGarageEditor() {
     weaponListings,
     playerWeapons,
     selectedMs,
-    showCustomizationModal,
+    maintenance,
     isSaving,
     successMessage,
     showWeaponModal,
@@ -232,8 +236,8 @@ export function useGarageEditor() {
     setActiveTab,
     // handlers
     reloadMobileSuits: () => mutate(),
-    handleSelectMs,
-    handleCloseCustomizationModal,
+    handleOpenMaintenance,
+    handleCloseMaintenance,
     handleUpgraded,
     handleSubmit,
     handleOpenWeaponModal,

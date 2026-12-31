@@ -15,7 +15,7 @@ defineShots({
       ready: (page) => page.getByText("TUNE PARAMETERS"),
       prepare: async (page) => {
         await page.getByText("DEVELOP SKILLS").click();
-        await waitUntilVisible(page, page.getByText("CLOSE"));
+        await waitUntilVisible(page, page.getByRole("button", { name: "閉じる" }));
       },
     },
   ],

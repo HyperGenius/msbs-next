@@ -2,6 +2,7 @@
 
 import { Pilot } from "@/types/battle";
 import { KeyedMutator } from "swr";
+import { CloseButton } from "@/components/ui";
 import SciFiModal from "@/components/ui/SciFiModal";
 import ParameterTuningPanel from "./ParameterTuningPanel";
 
@@ -20,13 +21,7 @@ export default function ParameterTuningModal({ pilot, mutatePilot, onClose }: Pa
     <SciFiModal isOpen onClose={onClose} variant="secondary" maxWidthClass="max-w-3xl">
       <div className="relative">
         {/* 閉じるボタン */}
-        <button
-          onClick={onClose}
-          className="absolute top-3 right-3 z-10 text-gray-400 hover:text-[#ffb000] transition-colors font-mono text-sm"
-          aria-label="閉じる"
-        >
-          ✕ CLOSE
-        </button>
+        <CloseButton onClick={onClose} className="absolute top-3 right-3 z-10" />
 
         <ParameterTuningPanel pilot={pilot} mutatePilot={mutatePilot} />
       </div>

@@ -303,20 +303,23 @@ luk: number;
 
 ## 強化・改造系モーダルのUI規約（Issue #413）
 
-機体強化（`StatusTab.tsx`、`CustomizationModal` の STATUS タブ）と武器改造（`WeaponUpgradeModal.tsx` の「改造」タブ = `WeaponUpgradePanel.tsx`）は、レイアウト・操作感を統一している。新しく強化・改造系のUI（ステータスを段階的に上げる操作）を追加する場合は、この2つを参考に同じパターンに揃えること。
+機体の改造（`SuitUpgradePanel.tsx`）と武器の改造（`WeaponUpgradeModal.tsx` の「改造」タブ = `WeaponUpgradePanel.tsx`）は、同じ部品で組んでいる。新しく強化・改造系のUI（ステータスを段階的に上げる操作）を追加する場合は、`SuitUpgradePanel.tsx` に揃えること。
 
-### 共通レイアウト（`StatusTab.tsx` が原型）
+### 共通レイアウト（`SuitUpgradePanel.tsx` が原型）
 
 1ステータスにつき1行、以下の要素をこの順で並べる:
 
 ```
-[ラベル]                                    [ペンディング分のコスト]
-[ランクバッジ + RANK UP!] [SciFiBlockIndicator] [[-] [ステップ数] [+] [1ステップ分のコスト]]
+[ラベル / 次の1段階の値段] [ランクバッジ] [SciFiBlockIndicator] [-] [ステップ数] [+]
+-------------------------------- 下に固定 --------------------------------
+[所持クレジット → 確定後の残高]                              [長押しで確定]
 ```
 
-- **ランクバッジ + `SciFiBlockIndicator`（`components/ui/SciFiBlockIndicator.tsx`）+ `[-]`/`[+]` ステッパー** の3点セットを1行に横並びする。ステップ数はコンポーネント内 state（`pendingSteps: Record<string, number>`）で保持し、実際のAPI呼び出しは行わずクライアント側でシミュレーションしてプレビューする
-- 複数ステータスがある場合も、末尾に置いた **1つの `HoldSciFiButton`（長押し確定）でまとめて一括確定**する（`StatusTab.tsx` の `handleApplyAll` / `WeaponUpgradePanel.tsx` の `handleApplyAll` を参照）。ステータスごとに個別の確定ボタンを設けない
-- 先頭に所持クレジットの「現在 ➔ 変更後」表示（ペンディングがある時だけ矢印以降を表示、支払い可能なら `text-[#00f0ff]`、不可なら `text-red-400`）を置く
+- ステップ数はコンポーネント内 state（`pendingSteps: Record<string, number>`）で保持し、実際のAPI呼び出しは行わずクライアント側でシミュレーションしてプレビューする
+- 複数ステータスがある場合も、下に固定した **1つの `HoldSciFiButton`（長押し確定）でまとめて一括確定**する。ステータスごとに個別の確定ボタンを設けない
+- **クレジットを出すのは、行の「次の1段階の値段」と、下の「所持 → 確定後」の2か所だけ**（Issue #846）。行ごとの小計や、ボタンの中の合計は出さない
+- ランクが上がるときは、上がったあとのランクを出して枠を光らせる
+- `WeaponUpgradePanel.tsx` のクレジット表示と「RANK UP!」は、まだ以前の形。新しいUIの手本にしない
 
 ### 生の数値（raw value）を表示しない
 
@@ -324,11 +327,13 @@ luk: number;
 
 ### コスト計算式はクライアント側にバックエンドと同じ式を複製する
 
-`StatusTab.tsx`（`EngineeringService` の式）・`app/garage/weaponUpgrade.ts`（`WeaponEngineeringService` の式。`WeaponUpgradePanel.tsx` と一覧の「改+N」表示が共有する）はいずれも、コスト計算・上限キャップの式をクライアント側に複製し、プレビュー用APIを都度呼ばずに `+`/`-` ボタン操作を即座に反映させている。**バックエンド側の定数（`BASE_*_COST`、除数、増分、上限）を変更した場合は、対応するフロントエンドの定数も必ず同期して更新すること。** 式がずれると、クライアント側の見積もりと実際にAPIで確定した結果が食い違う（コストや上限判定がずれる）。
+`SuitUpgradePanel.tsx`（`EngineeringService` の式）・`app/garage/weaponUpgrade.ts`（`WeaponEngineeringService` の式。`WeaponUpgradePanel.tsx` と一覧の「改+N」表示が共有する）はいずれも、コスト計算・上限キャップの式をクライアント側に複製し、プレビュー用APIを都度呼ばずに `+`/`-` ボタン操作を即座に反映させている。**バックエンド側の定数（`BASE_*_COST`、除数、増分、上限）を変更した場合は、対応するフロントエンドの定数も必ず同期して更新すること。** 式がずれると、クライアント側の見積もりと実際にAPIで確定した結果が食い違う（コストや上限判定がずれる）。
 
 ### タブ切り替えのあるモーダルは固定高さにする（`max-h` にしない）
 
-`CustomizationModal.tsx`（STATUS/TERRAIN/LOADOUT/TACTICS のタブ切り替え）のように**タブでコンテンツが差し替わるモーダル**は、外側コンテナに `h-[85dvh]` のような**固定高さ**を指定し、タブ内コンテンツ側を `overflow-y-auto flex-1` でスクロールさせること。`max-h-[85dvh]`（上限のみ）にすると、タブごとにコンテンツの実高さが異なるためモーダル自体の高さが伸縮し、ヘッダー・タブバーの表示位置がタブ切り替えのたびにずれてユーザーが混乱する（一度この実装で回帰させた経緯があるため要注意。Issue #413）。一方、タブが無く単一ビューのモーダル（`WeaponChangeModal.tsx`、`SciFiModal` ベースのモーダル全般）はコンテンツ量に応じて高さが変わって構わないため `max-h-[85dvh]` のままでよい。
+`WeaponUpgradeModal.tsx`（改造/狙う部位/装備 のタブ切り替え）のように**タブでコンテンツが差し替わるモーダル**は、外側コンテナに `h-[85dvh]` のような**固定高さ**を指定し、タブ内コンテンツ側を `overflow-y-auto flex-1` でスクロールさせること。`max-h-[85dvh]`（上限のみ）にすると、タブごとにコンテンツの実高さが異なるためモーダル自体の高さが伸縮し、ヘッダー・タブバーの表示位置がタブ切り替えのたびにずれてユーザーが混乱する（一度この実装で回帰させた経緯があるため要注意。Issue #413）。一方、タブが無く単一ビューのモーダル（`WeaponChangeModal.tsx`、`SciFiModal` ベースのモーダル全般）はコンテンツ量に応じて高さが変わって構わないため `max-h-[85dvh]` のままでよい。
+
+確定のしかたが違う操作は、1つのモーダルのタブにまとめず、別々のモーダルに分ける（`garage/page.tsx` の改造・武装・戦術。Issue #846）。
 
 `SciFiModal` でタブ付きモーダルを作る場合は `fixedHeightClass`（例: `h-[min(85dvh,40rem)]`）を渡す。外側のスクロールが無くなり、パネルが高さ固定の flex 列になるので、各タブ側で「`flex-1 min-h-0 overflow-y-auto` の中身 + `shrink-0` のフッター」を組む（`WeaponUpgradeModal.tsx` が実装例）。確定ボタンをフッターに置けば、中身をスクロールしなくても押せる。
 
@@ -343,7 +348,7 @@ luk: number;
 | 区分 | 例 | 扱い |
 |---|---|---|
 | Unicode で絵文字とされる文字 | 📡 🎉 ▶ ◀ ⏸ ⚠ ⚔ ↩ ℹ | 禁止。アイコンにするか、装飾だけなら外す |
-| 絵文字ではない記号 | ★ ● ◈ ✓ ✕ → ▲ ▼ | 文章中や文字を添えた表示（`✕ CLOSE`）は可。`✕` だけの閉じるボタンは `IconX` にする |
+| 絵文字ではない記号 | ★ ● ◈ ✓ ✕ → ▲ ▼ | 文章中は可。モーダルの閉じるボタンは、`✕ CLOSE` などと書かず `components/ui/CloseButton.tsx` を使う |
 
 文章の行に置くアイコンには `INLINE_ICON`、`SciFiButton` の文字の左に置くアイコンには `icon` を使う。環境（宇宙・地上など）のアイコンは `utils/environmentIcons.ts` にまとめている。
 
@@ -441,7 +446,7 @@ luk: number;
 | `vi.mock` が hoisting されない | `vi.mock(...)` はファイル先頭の `import` より前に動作する（Vitest が自動 hoist） |
 | SSR で `getAuthToken` が null を返す | 正常動作。`window.Clerk` はクライアントサイドのみ存在する |
 | `types/battle.ts` の名前衝突 | バトル実装型は `battleCore.ts` に置く。`battle.ts` はバレル専用 |
-| モーダルが BottomNav の裏に隠れる | `BottomNav` は `z-50 h-[58px] fixed bottom-0 md:hidden`。モーダルは `z-[60]` 以上にすること。また `items-center p-4` で上下均等マージンを確保すること。可能なら独自に `fixed inset-0` を書かず共通コンポーネント `components/ui/SciFiModal.tsx`（`z-[60]` 固定、`max-h-[85dvh]` + `overflow-y-auto`、Esc/オーバーレイクリックで閉じる実装済み）を使う。過去に `CustomizationModal.tsx`（`z-40`）と、その上に重ねて開く `WeaponChangeModal.tsx`（`z-50`）が `SciFiModal` 導入前の実装のまま取り残され、この規約を満たしておらずBottomNavの裏に隠れる不具合になったことがある（Issue #413で `z-[60]`/`z-[70]` に修正）。`BattleDetailModal.tsx`（`history/`配下、独自に `fixed inset-0` を書いている）でも同じ理由で `z-50` のまま取り残されていたため `z-[60]` に修正した（Issue #423）。モーダルの上にさらにモーダルを重ねる場合は、外側より高い `z-index`（例: `z-[70]`）にすること |
+| モーダルが BottomNav の裏に隠れる | `BottomNav` は `z-50 h-[58px] fixed bottom-0 md:hidden`。モーダルは `z-[60]` 以上にすること。また `items-center p-4` で上下均等マージンを確保すること。可能なら独自に `fixed inset-0` を書かず共通コンポーネント `components/ui/SciFiModal.tsx`（`z-[60]` 固定、`max-h-[85dvh]` + `overflow-y-auto`、Esc/オーバーレイクリックで閉じる実装済み）を使う。過去に `CustomizationModal.tsx`（`z-40`。Issue #846 で廃止）と、その上に重ねて開く `WeaponChangeModal.tsx`（`z-50`）が `SciFiModal` 導入前の実装のまま取り残され、この規約を満たしておらずBottomNavの裏に隠れる不具合になったことがある（Issue #413で `z-[60]`/`z-[70]` に修正）。`BattleDetailModal.tsx`（`history/`配下、独自に `fixed inset-0` を書いている）でも同じ理由で `z-50` のまま取り残されていたため `z-[60]` に修正した（Issue #423）。モーダルの上にさらにモーダルを重ねる場合は、外側より高い `z-index`（例: `z-[70]`）にすること |
 | Battle History一覧（`/history`）でページ全体とRecordsカード内部の2箇所が同時にスクロールする | `frontend/src/app/history/page.tsx` のページルート要素を `min-h-full` のまま `BattleList.tsx` 側に固定 `max-h-[800px] overflow-y-auto` を持たせていたため、モバイル幅（`main` が `h-[100dvh]` で高さ固定される範囲）では `main` 自体のスクロールとRecordsカード内部のスクロールが二重に発生していた。修正では、ページルート要素を `h-full overflow-hidden md:h-auto md:overflow-visible flex flex-col` にして `main`（モバイル時は高さ固定）にぴったり合わせ、`BattleList.tsx` 側は固定 `max-h` をやめて `flex-1 min-h-0 overflow-y-auto` に変更した。これによりモバイルではRecordsカードのみがスクロールし（ページ自体はスクロール不要になる）、デスクトップ幅（`md:overflow-visible` でmainの高さ固定が外れる）では逆にRecordsカードは伸びるだけでスクロールせず、ウィンドウ側のスクロールのみが機能する（＝どちらの幅でもスクロール領域は常に1箇所）。新しく「一覧+詳細」系のページを作る際、内側に `max-h-[...]px` の固定値でスクロール領域を作ると、ページ側の高さが伸縮する限り同じ二重スクロールを再発する可能性があるため注意（Issue #423, PR #424） |
 | モバイルでコンテンツ末尾が BottomNav の裏に隠れる／逆にコンテンツが無いのに縦スクロールできる | `frontend/CLAUDE.md`「ルートレイアウトとページルート要素の規約」参照。`main`（`overflow-y-auto`）自体に `padding-bottom` を足すと `scrollHeight` が常に加算されズレる。BottomNav分のスペースは `layout.tsx` 側のflexスペーサーで確保済みなので、ページ側は `min-h-screen` を使わない |
 | `SciFiSelect` の幅・paddingが `className` で変わらない | base クラスに `w-full`/`px-4 py-2` が先に入っているため、`!w-auto` のように important修飾子を付けて上書きする |

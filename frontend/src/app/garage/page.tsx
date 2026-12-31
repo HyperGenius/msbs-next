@@ -7,18 +7,33 @@ import { MobileSuitSilhouette } from "@/components/silhouette/Silhouette";
 import { HelpButton } from "@/components/ui";
 import { GASTON_BECK } from "@/data/mechanics";
 import { createArsenalMessage, createHangarMessage } from "@/utils/garageBriefing";
-import { useGarageEditor } from "./hooks/useGarageEditor";
+import { type MaintenanceKind, useGarageEditor } from "./hooks/useGarageEditor";
 import EnteredTag from "./components/EnteredTag";
 import GarageHelp from "./components/GarageHelp";
 import MobileSuitList from "./components/MobileSuitList";
 import WeaponInventoryList from "./components/WeaponInventoryList";
-import CustomizationModal from "./components/CustomizationModal";
+import LoadoutManager from "./components/LoadoutManager";
+import MaintenanceModal from "./components/MaintenanceModal";
+import SuitDetails from "./components/SuitDetails";
+import SuitUpgradePanel from "./components/SuitUpgradePanel";
+import TacticsForm from "./components/TacticsForm";
+import TerrainGrades from "./components/TerrainGrades";
 import WeaponChangeModal from "./components/WeaponChangeModal";
 
 const TABS = [
   { key: "MOBILE_SUITS", label: "機体" },
   { key: "WEAPONS", label: "武器" },
 ] as const;
+
+/** 格納庫から選ぶ整備。確定のしかたが違うので、モーダルを分ける */
+const MAINTENANCE_ACTIONS = ["UPGRADE", "LOADOUT", "TACTICS"] as const;
+
+const MAINTENANCE_TITLES: Record<MaintenanceKind, string> = {
+  UPGRADE: "改造",
+  LOADOUT: "武装",
+  TACTICS: "戦術",
+  DETAILS: "詳細",
+};
 
 const PRIMARY_CLASS =
   "flex items-center justify-center w-full h-[56px] text-lg font-bold transition-colors bg-[#00ff41] text-black hover:bg-[#00cc33] sf-glow-green";
@@ -33,7 +48,7 @@ export default function GaragePage() {
     weaponListings,
     playerWeapons,
     selectedMs,
-    showCustomizationModal,
+    maintenance,
     isSaving,
     successMessage,
     showWeaponModal,
@@ -46,8 +61,8 @@ export default function GaragePage() {
     setPreviewWeaponId,
     setActiveTab,
     reloadMobileSuits,
-    handleSelectMs,
-    handleCloseCustomizationModal,
+    handleOpenMaintenance,
+    handleCloseMaintenance,
     handleUpgraded,
     handleSubmit,
     handleOpenWeaponModal,
@@ -90,9 +105,21 @@ export default function GaragePage() {
               ))}
             </div>
             {!isArsenal && focusedMs && (
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <div className="mt-1 md:mt-2 flex flex-wrap items-center gap-x-3">
                 <h2 className="text-[21px] md:text-3xl leading-tight font-bold text-[#00f0ff]">{focusedMs.name}</h2>
                 {focusedMs.id === enteredMsId && <EnteredTag className="text-xs" />}
+                <button
+                  type="button"
+                  onClick={() => handleOpenMaintenance(focusedMs, "DETAILS")}
+                  className="group flex items-center"
+                >
+                  <span className="px-2.5 py-0.5 text-[13px] border border-[#00f0ff]/60 bg-[#050505]/70 text-[#00f0ff] group-hover:bg-[#00f0ff]/20 transition-colors">
+                    詳細
+                  </span>
+                </button>
+                <div className="w-full">
+                  <TerrainGrades mobileSuit={focusedMs} />
+                </div>
               </div>
             )}
           </>
@@ -145,27 +172,49 @@ export default function GaragePage() {
               enteredId={enteredMsId}
               onSelect={setFocusedMsId}
             />
-            <button type="button" onClick={() => handleSelectMs(focusedMs)} className={PRIMARY_CLASS}>
-              整備する
-            </button>
+            <div className="grid grid-cols-3 gap-2">
+              {MAINTENANCE_ACTIONS.map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  onClick={() => handleOpenMaintenance(focusedMs, kind)}
+                  className={PRIMARY_CLASS}
+                >
+                  {MAINTENANCE_TITLES[kind]}
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </Scene>
 
-      {/* Customization Modal */}
-      {showCustomizationModal && selectedMs && (
-        <CustomizationModal
-          mobileSuit={selectedMs}
-          pilot={pilot}
-          formData={formData}
-          isSaving={isSaving}
-          successMessage={successMessage}
-          onFormDataChange={setFormData}
-          onSubmit={handleSubmit}
-          onOpenWeaponModal={handleOpenWeaponModal}
-          onUpgraded={handleUpgraded}
-          onClose={handleCloseCustomizationModal}
-        />
+      {maintenance && selectedMs && (
+        <MaintenanceModal
+          title={MAINTENANCE_TITLES[maintenance]}
+          suitName={selectedMs.name}
+          maxWidthClass={maintenance === "DETAILS" ? "max-w-md" : undefined}
+          // 武器変更モーダルを重ねている間は、Esc で下の「武装」だけが閉じないようにする
+          onClose={showWeaponModal ? handleCloseWeaponModal : handleCloseMaintenance}
+        >
+          {maintenance === "UPGRADE" && (
+            <SuitUpgradePanel mobileSuit={selectedMs} pilot={pilot} onUpgraded={handleUpgraded} />
+          )}
+          {maintenance === "LOADOUT" && (
+            <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-6">
+              <LoadoutManager selectedMs={selectedMs} onOpenWeaponModal={handleOpenWeaponModal} />
+            </div>
+          )}
+          {maintenance === "TACTICS" && (
+            <TacticsForm
+              tactics={formData.tactics}
+              isSaving={isSaving}
+              successMessage={successMessage}
+              onChange={(tactics) => setFormData({ ...formData, tactics })}
+              onSubmit={handleSubmit}
+            />
+          )}
+          {maintenance === "DETAILS" && <SuitDetails mobileSuit={selectedMs} />}
+        </MaintenanceModal>
       )}
 
       {/* Weapon Change Modal */}

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { PlayerWeapon, Pilot } from "@/types/battle";
 import { EnrichedMobileSuit } from "@/utils/rankUtils";
 import SciFiModal from "@/components/ui/SciFiModal";
-import { SciFiHeading } from "@/components/ui";
+import { CloseButton, SciFiHeading } from "@/components/ui";
 import { resolveWeaponSpec } from "../weaponUpgrade";
 import AimDistributionEditor from "./AimDistributionEditor";
 import WeaponEquipPanel from "./WeaponEquipPanel";
@@ -67,14 +67,7 @@ export default function WeaponUpgradeModal({
           <SciFiHeading level={3} className="text-base sm:text-xl break-words min-w-0">
             {spec.name}
           </SciFiHeading>
-          <button
-            type="button"
-            onClick={onClose}
-            className="shrink-0 min-h-11 -mt-2 -mr-2 px-2 text-gray-400 hover:text-[#00ff41] transition-colors font-mono text-sm"
-            aria-label="閉じる"
-          >
-            ✕ CLOSE
-          </button>
+          <CloseButton onClick={onClose} className="-mt-2 -mr-2 sm:-mr-3" />
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <span

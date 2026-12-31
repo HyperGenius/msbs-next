@@ -13,7 +13,8 @@ interface SciFiModalProps {
   /** モーダル幅の上限（Tailwind クラス, デフォルト: max-w-3xl） */
   maxWidthClass?: string;
   /**
-   * 固定高さ（Tailwind クラス）。タブで中身が切り替わるモーダルに指定する。
+   * 高さ（Tailwind クラス）。タブで中身が切り替わるモーダルには固定の高さ（`h-`）、
+   * 下に固定したボタンを置くだけのモーダルには上限（`max-h-`）を指定する。
    * 指定時は外側でスクロールしないため、children 側でスクロール領域を作る。
    */
   fixedHeightClass?: string;
@@ -70,7 +71,7 @@ export default function SciFiModal({
       onClick={onClose}
     >
       <div
-        className={`w-full ${maxWidthClass} mx-4 ${sizeClass}
+        className={`w-full min-w-0 ${maxWidthClass} mx-4 ${sizeClass}
           animate-in slide-in-from-bottom-4 duration-300`}
         onClick={(e) => e.stopPropagation()}
       >

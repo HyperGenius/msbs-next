@@ -218,7 +218,7 @@ export default function WeaponInventoryList({
     return equipped;
   };
 
-  // 装備先の CustomizationModal はこのモーダルと同じ z-index なので、先に閉じてから開く
+  // 装備先の「武装」のモーダルはこのモーダルと同じ z-index なので、先に閉じてから開く
   const handleNavigateFromModal = (msId: string) => {
     setModalTarget(null);
     onNavigateToEquippedMs(msId);
