@@ -488,6 +488,11 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
         if target is not None:
             selected = self._select_weapon_fuzzy(unit, target)  # type: ignore[attr-defined]
             if selected is not None:
+                held = self._held_weapon(unit)
+                if held is not None and self._waits_for_reaching_weapon(  # type: ignore[attr-defined]
+                    unit, target, held, selected
+                ):
+                    selected = held
                 return self._preferred_reference_weapon(unit, selected)
 
         usable_weapons = [
@@ -500,6 +505,11 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
 
         # 使用可能な武器が無い場合（全弾切れ等）は従来通り先頭武器にフォールバック
         return unit.get_active_weapon()
+
+    def _held_weapon(self, unit: MobileSuit) -> Weapon | None:
+        """今手に持っている武器を返す. まだ選んでいなければ None."""
+        held_id = self.unit_resources[unit.id_str].get("active_weapon_id")  # type: ignore[attr-defined]
+        return next((w for w in unit.weapons if w.id == held_id), None)
 
     def _preferred_reference_weapon(self, unit: MobileSuit, selected: Weapon) -> Weapon:
         """間合いの基準武器を、射撃優先と `tactics.range` に合わせて選び直す.
