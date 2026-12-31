@@ -11,6 +11,7 @@ from sqlmodel import Session, select
 from app.core.gamedata import get_ace_pilots
 from app.core.npc_data import (
     NPC_HEAT_HAWK_NAME,
+    NPC_NAME_SUFFIX,
     NPC_RIFLE_NAME,
     NPC_RIFLE_OPTIMAL_RANGE,
     NPC_RIFLE_RANGE_BOUNDS,
@@ -26,12 +27,15 @@ from app.models.models import (
     DEFAULT_MAX_SPEED,
     BattleEntry,
     BattleRoom,
+    MasterMobileSuit,
     MobileSuit,
     Pilot,
     Vector3,
     Weapon,
 )
 from app.services.battle_room_service import BattleRoomService
+from app.services.mobile_suit_en_sync_service import syncable_values
+from app.services.npc_master_link_service import load_npc_masters
 from app.services.pilot_service import PilotService
 
 
@@ -97,6 +101,13 @@ class MatchingService:
         self.room_size = room_size
         self.ace_spawn_rate = ace_spawn_rate
         self.npc_persistence_rate = npc_persistence_rate
+        self._npc_masters: dict[str, MasterMobileSuit] | None = None
+
+    def _find_npc_master(self, name: str) -> MasterMobileSuit | None:
+        # 1回のマッチングで何十機も作るため、機体マスターは最初の1回だけ読む。
+        if self._npc_masters is None:
+            self._npc_masters = load_npc_masters(self.session)
+        return self._npc_masters.get(name)
 
     def create_rooms(self, now: datetime | None = None) -> list[BattleRoom]:
         """未処理のエントリーを取得し、ルームを作成する.
@@ -383,6 +394,9 @@ class MatchingService:
     def _create_npc_mobile_suit(self) -> MobileSuit:
         """NPCのモビルスーツを生成する.
 
+        機体名が一致する機体マスターがあれば、ID・EN・最高速度・索敵範囲をコピーする。
+        HP・装甲・機動性・武装は機体マスターに合わせず、ランダムに決める。
+
         Returns:
             生成されたNPCのモビルスーツ
         """
@@ -397,7 +411,7 @@ class MatchingService:
             "Z'Gok",
             "Gyan",
         ]
-        name = f"{random.choice(npc_names)} (NPC)"
+        master_name = random.choice(npc_names)
 
         # ランダムな武器
         heat_hawk_range = random.randint(50, 150)
@@ -436,7 +450,7 @@ class MatchingService:
         personality = random.choice(PERSONALITY_TYPES)
 
         npc = MobileSuit(
-            name=name,
+            name=f"{master_name}{NPC_NAME_SUFFIX}",
             pilot_name=generate_npc_pilot_name(),
             max_hp=max_hp,
             current_hp=max_hp,
@@ -451,6 +465,12 @@ class MatchingService:
             user_id=None,  # NPCはユーザーIDなし
             personality=personality,  # 性格を設定
         )
+
+        master = self._find_npc_master(master_name)
+        if master is not None:
+            npc.master_mobile_suit_id = master.id
+            for field_name, value in syncable_values(master.specs or {}).items():
+                setattr(npc, field_name, value)
 
         return npc
 

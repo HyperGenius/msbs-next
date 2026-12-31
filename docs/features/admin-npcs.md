@@ -64,6 +64,47 @@ NPC の機体は DB に保存されて再利用されるため、保存済みの
 保存済みの機体は `backend/scripts/maintenance/update_engagement_ranges.py` で直す。
 最適距離が既定値（300m）の `Zaku Machine Gun` と、索敵範囲が既定値（500m）の機体だけを対象にし、管理画面で調整した値は残す。
 
+索敵範囲 750m は、機体マスターが無い機体名のときだけ使う。機体マスターがあれば、その値になる（次節）。
+
+## 自動生成 NPC と機体マスターの対応づけ（Issue #836）
+
+`MatchingService._create_npc_mobile_suit()` は、選んだ機体名と一致する機体マスターがあれば、次の項目をコピーする。
+
+| 項目 | 機体マスターがある | 機体マスターが無い |
+|---|---|---|
+| `master_mobile_suit_id` | 機体マスターの ID | NULL |
+| `max_en` / `en_recovery` / `max_speed` | 機体マスターの値 | 既定値（1000 / 100 / 80） |
+| `sensor_range` | 機体マスターの値 | `NPC_SENSOR_RANGE` |
+| HP・装甲・機動性・武装 | ランダム | ランダム |
+
+- 練習機とは対応づけない。機体名が重なる機体マスター（複製したものなど）は、ID の順で先の行を使う
+- 機体マスターを足すと、その後に生成する NPC から対応づく
+- 旧世代機の `en_recovery` が 0 なのは意図した設定。既定値で補わない
+- 地形適正は、これまでどおり出撃時に機体マスターを参照しない
+
+既存の NPC 機は、次の順に反映する。どちらも既定は表示のみで、`--apply` で書き込む。
+
+1. `backend/scripts/maintenance/backfill_npc_master_id.py` で ID を設定する。性能は変わらない
+2. `backend/scripts/maintenance/sync_mobile_suit_en.py --include-npc`、または機体マスターの編集画面の「NPC 機も含める」で性能を反映する
+   （[admin-mobile-suits.md](./admin-mobile-suits.md)）。管理画面で個別に調整した値も上書きする
+
+### 計測結果
+
+手元のロスター（2026-12-30 に取得した 52 機。永続化 NPC 49・エース 3）で、同じシード（836〜847）の戦闘を変更前後で 12 戦ずつ比べた結果。
+変更後は、機体マスターのある NPC 19 機だけを機体マスターの値にした。値は Issue #836 の表のもの。
+射撃武器と索敵範囲は、変更前後とも Issue #808 の値にそろえた。戦域なし。
+
+| 項目 | 変更前 | 変更後 |
+|---|---|---|
+| 戦闘時間の中央値（幅） | 194 秒（151〜253） | 197 秒（151〜296） |
+| 時間切れ | 0 戦 | 0 戦 |
+| 対象の NPC のブースト（1 機 1 戦） | 3.55 回・5.3 秒 | 3.03 回・4.7 秒 |
+| 対象外の機体のブースト（1 機 1 戦） | 3.57 回・4.3 秒 | 3.54 回・4.4 秒 |
+| 対象の NPC の平均生存時間 | 63 秒 | 66 秒 |
+| 勝者 | エース 10・NPC 2 | エース 11・NPC 1 |
+
+対象の NPC はブーストが約 15% 減った。戦闘時間と勝者の差は小さく、12 戦だけなので目安。
+
 ## 概要
 
 NPC（`Pilot.is_npc=True`）を、通常ユーザと同じ `pilots`/`mobile_suits` テーブルを共用したまま、
@@ -251,11 +292,12 @@ NPC 機は機体名が `"{機体マスター名} (NPC)"` のため、プレイ�
 
 | 項目 | 型 | 記録するタイミング |
 |---|---|---|
-| `mobile_suits.master_mobile_suit_id` | nullable str（マイグレーション `h2c3d4e5f6a7`） | 機体マスターから NPC 機を追加したとき。エース機はマッチング時に雛形の値をコピーする |
+| `mobile_suits.master_mobile_suit_id` | nullable str（マイグレーション `h2c3d4e5f6a7`） | 機体マスターから NPC 機を追加したとき。エース機はマッチング時に雛形の値をコピーする。マッチングで生成する NPC 機は、機体名が一致する機体マスターの ID（Issue #836） |
 | `Weapon.master_weapon_id` | `str \| None`（`weapons` JSON 内の項目。マイグレーション不要） | 武器マスターから武器を追加したとき。機体マスターからの追加・取り込みでは、武器 ID が武器マスターにある武器だけ |
 
 - FK は張らない。マスターを削除しても機体・武器は残り、マスター値を表示しないだけになる
-- 既存の機体・武器はバックフィルしない（NULL のまま）。マッチングで生成した NPC 機は乱数でスペックを決めており、機体マスターと対応しないため
+- 既存の武器はバックフィルしない（NULL のまま）。NPC 機の機体マスターIDは `backfill_npc_master_id.py` で設定する（Issue #836）
+- マッチングで生成した NPC 機は HP・装甲・機動性・武装がランダムなので、admin-tool で併記するマスター値と異なる
 - 武器 ID には重複を避ける接尾辞（`_2` など）が付くため、武器 ID から武器マスターを逆引きしない
 - 手入力で追加した武器は NULL のまま
 
@@ -388,6 +430,9 @@ NEON_DATABASE_URL="sqlite:///test.db" ADMIN_API_KEY="test_admin_key_12345" pytho
 （`active_mobile_suit_id` の機体で出撃すること、NULL / 他パイロットの機体 / `side='PLAYER'` の機体を指す場合に所有機が選ばれて保存されること、
 所有機0機の NPC が選ばれないこと、新規生成 NPC の出撃機体設定）。
 
+機体マスターとの対応づけは `tests/unit/test_npc_master_link.py` でテストしている（生成時のコピー、機体マスターが無い機体名、
+読み込みが1回だけであること、既存機への ID の設定と冪等性、エース機・プレイヤー機が変わらないこと、設定後の同期）。
+
 ### admin-tool
 
 ```bash
@@ -408,6 +453,7 @@ Issue #545 で、機体マスターIDのフォーム値への引き継ぎ、武�
 
 ## 関連ファイル
 
+- `backend/app/services/npc_master_link_service.py` / `backend/scripts/maintenance/backfill_npc_master_id.py` — NPC 機と機体マスターの対応づけ（Issue #836）
 - `backend/app/routers/admin.py` — `npc_router`（NPC CRUD API）
 - `backend/app/services/pilot_service.py` — NPC管理者用メソッド・`get_ace_pilot_names()`
 - `backend/app/services/mobile_suit_service.py` — `update_npc_mobile_suit()` / `create_npc_mobile_suit_from_master()` / `validate_npc_weapons()` / `validate_tactics()` / `validate_weapon_aim_distributions()`

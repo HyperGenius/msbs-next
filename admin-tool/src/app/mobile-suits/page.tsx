@@ -30,7 +30,11 @@ export default function AdminMobileSuitsPage() {
   const [cloneSource, setCloneSource] = useState<MasterMobileSuit | null>(null);
   const [deleteConfirmMs, setDeleteConfirmMs] = useState<MasterMobileSuit | null>(null);
   // 差分の取得中に別の機体を選んでも、取得した機体に反映するため、機体と差分を組で持つ
-  const [syncTarget, setSyncTarget] = useState<{ ms: MasterMobileSuit; preview: MobileSuitSyncResult } | null>(null);
+  const [syncTarget, setSyncTarget] = useState<{
+    ms: MasterMobileSuit;
+    preview: MobileSuitSyncResult;
+    includeNpc: boolean;
+  } | null>(null);
   const [isSyncLoading, setIsSyncLoading] = useState(false);
   const [isSyncApplying, setIsSyncApplying] = useState(false);
 
@@ -76,7 +80,22 @@ export default function AdminMobileSuitsPage() {
   async function handleSyncRequest(ms: MasterMobileSuit) {
     setIsSyncLoading(true);
     try {
-      setSyncTarget({ ms, preview: await previewMobileSuitSync(ms.id) });
+      setSyncTarget({ ms, preview: await previewMobileSuitSync(ms.id, false), includeNpc: false });
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "差分の取得に失敗しました", "error");
+    } finally {
+      setIsSyncLoading(false);
+    }
+  }
+
+  async function handleSyncIncludeNpcChange(includeNpc: boolean) {
+    if (!syncTarget) return;
+    const { ms } = syncTarget;
+    setIsSyncLoading(true);
+    try {
+      const preview = await previewMobileSuitSync(ms.id, includeNpc);
+      // 取得中にダイアログを閉じていたら、開き直さない
+      setSyncTarget((current) => (current?.ms.id === ms.id ? { ms, preview, includeNpc } : current));
     } catch (e) {
       showToast(e instanceof Error ? e.message : "差分の取得に失敗しました", "error");
     } finally {
@@ -88,8 +107,9 @@ export default function AdminMobileSuitsPage() {
     if (!syncTarget) return;
     setIsSyncApplying(true);
     try {
-      const result = await applyMobileSuitSync(syncTarget.ms.id);
-      showToast(`${syncTarget.ms.name}: 作成済みの機体 ${result.updated_count} 機に反映しました`, "success");
+      const result = await applyMobileSuitSync(syncTarget.ms.id, syncTarget.includeNpc);
+      const npcResult = syncTarget.includeNpc ? `、NPC 機 ${result.npc_updated_count} 機` : "";
+      showToast(`${syncTarget.ms.name}: プレイヤー機 ${result.updated_count} 機${npcResult}に反映しました`, "success");
       setSyncTarget(null);
     } catch (e) {
       showToast(e instanceof Error ? e.message : "反映に失敗しました", "error");
@@ -275,7 +295,10 @@ export default function AdminMobileSuitsPage() {
         <MobileSuitSyncDialog
           mobileSuitName={syncTarget.ms.name}
           preview={syncTarget.preview}
+          includeNpc={syncTarget.includeNpc}
+          isLoading={isSyncLoading}
           isApplying={isSyncApplying}
+          onIncludeNpcChange={handleSyncIncludeNpcChange}
           onApply={handleSyncApply}
           onClose={() => setSyncTarget(null)}
         />
