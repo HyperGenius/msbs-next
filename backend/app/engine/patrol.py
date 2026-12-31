@@ -88,7 +88,7 @@ class PatrolMixin:
 
         再発見した敵・撃破された敵・着いたのに見つからない敵・エリア外の座標は忘れる。
         """
-        remembered = self.unit_resources[str(unit.id)]["last_known_enemy_position"]
+        remembered = self.unit_resources[unit.id_str]["last_known_enemy_position"]
         detected = self.team_detected_units.get(unit.team_id or "", set())
         best: np.ndarray | None = None
         best_distance = math.inf
@@ -111,7 +111,7 @@ class PatrolMixin:
 
     def _patrol_point(self, unit: MobileSuit, pos_unit: np.ndarray) -> np.ndarray:
         """巡回地点を返す。着いたか、エリアの外になったら選び直す."""
-        resources = self.unit_resources[str(unit.id)]
+        resources = self.unit_resources[unit.id_str]
         point: np.ndarray = resources["patrol_point"]
         if self._xz_distance(
             point, pos_unit

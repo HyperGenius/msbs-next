@@ -36,6 +36,7 @@ import traceback
 # パスを通す
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", ".."))
 
+from app.engine.battle_unit import to_battle_units
 from app.engine.simulation import BattleSimulator
 from scripts.simulation.sim_scale_bench import _build_units
 
@@ -51,7 +52,7 @@ def _determine_win_team(sim: BattleSimulator) -> str:
 def _run_one(room_size: int, max_steps: int, dt: float) -> dict:
     """1回分のバトルを完走させ、結果を辞書で返す（例外はそのまま伝播させる）."""
     player, enemies = _build_units(room_size)
-    sim = BattleSimulator(player, enemies)
+    sim = BattleSimulator(*to_battle_units(player, enemies))
 
     start = time.perf_counter()
     step_count = 0

@@ -162,10 +162,10 @@ def _build_unit_pilot_stats(
     プレイヤーには player_pilot_stats を使用し、NPC は npc_pilot_stats の
     オーバーライドがあればそれを、なければ personality から解決する。
     """
-    result: dict[str, PilotStats] = {str(player.id): player_pilot_stats}
+    result: dict[str, PilotStats] = {player.id_str: player_pilot_stats}
     override = npc_pilot_stats or {}
     for enemy in enemies:
-        uid = str(enemy.id)
+        uid = enemy.id_str
         if uid in override:
             result[uid] = override[uid]
         else:
@@ -337,7 +337,7 @@ class BattleSimulator(
         # (map_bounds 計算でチーム数を使うため、フィールドサイズ決定より前に行う)
         for unit in self.units:
             if unit.team_id is None:
-                unit.team_id = str(unit.id)
+                unit.team_id = unit.id_str
 
         self._spawn_layout: SpawnLayout | None = self._resolve_spawn_layout(battlefield)
         side_len = self._resolve_side_len(battlefield)
@@ -391,7 +391,7 @@ class BattleSimulator(
         # リソース状態管理（戦闘中の一時ステータス）
         self.unit_resources: dict = {}
         for unit in self.units:
-            unit_id = str(unit.id)
+            unit_id = unit.id_str
             self.unit_resources[unit_id] = {
                 "current_en": unit.max_en,
                 "current_propellant": unit.max_propellant,
@@ -441,7 +441,7 @@ class BattleSimulator(
             self.unit_resources[unit_id]["flanking_skill_level"] = (
                 _resolve_flanking_skill_level(
                     unit,
-                    is_player=str(unit.id) == str(self.player.id),
+                    is_player=unit.id_str == self.player.id_str,
                     player_skills=self.player_skills,
                 )
             )
@@ -753,7 +753,7 @@ class BattleSimulator(
         zones: list[SpawnZone] = []
         for unit, point in zip(self.units, points, strict=True):
             assert unit.team_id is not None
-            self.unit_resources[str(unit.id)]["patrol_point"] = (
+            self.unit_resources[unit.id_str]["patrol_point"] = (
                 np.array([point.group_center[0], 0.0, point.group_center[1]])
                 if layout == SpawnLayout.CLUSTERED
                 else self._pick_patrol_point()
@@ -949,7 +949,7 @@ class BattleSimulator(
             zone = zone_map[team_id]
 
             # スポーン領域中心から最初の行き先への単位方向ベクトル (XZ平面)
-            destination = self.unit_resources[str(units[0].id)]["patrol_point"]
+            destination = self.unit_resources[units[0].id_str]["patrol_point"]
             direction = np.array(
                 [destination[0] - zone.center.x, 0.0, destination[2] - zone.center.z]
             )
@@ -975,7 +975,7 @@ class BattleSimulator(
                     unit_direction * unit.max_speed * SPAWN_INITIAL_SPEED_RATIO
                 )
                 unit.velocity = Vector3.from_numpy(initial_velocity)
-                resources = self.unit_resources[str(unit.id)]
+                resources = self.unit_resources[unit.id_str]
                 resources["velocity_vec"] = initial_velocity
                 resources["movement_heading_deg"] = heading_deg
                 resources["body_heading_deg"] = heading_deg
@@ -1065,7 +1065,7 @@ class BattleSimulator(
         ]
         for unit in withdrawing:
             unit.strategy_mode = "RETREAT"
-        return frozenset(str(unit.id) for unit in withdrawing)
+        return frozenset(unit.id_str for unit in withdrawing)
 
     def _applicable_retreat_points(self, unit: MobileSuit) -> list[RetreatPoint]:
         """ユニットのチームが使える撤退ポイントを返す."""
@@ -1077,21 +1077,21 @@ class BattleSimulator(
 
     def unit_role(self, unit: MobileSuit) -> str | None:
         """ユニットのロールを返す. ロールが無ければ None."""
-        assignment = self.unit_assignments.get(str(unit.id))
+        assignment = self.unit_assignments.get(unit.id_str)
         return assignment.role if assignment else None
 
     def squad_id(self, unit: MobileSuit) -> str | None:
         """ユニットの所属小隊の ID を返す. 小隊が無ければ None."""
-        assignment = self.unit_assignments.get(str(unit.id))
+        assignment = self.unit_assignments.get(unit.id_str)
         return assignment.squad_id if assignment else None
 
     def _is_withdrawing(self, unit: MobileSuit) -> bool:
         """撤退ロールに従って撤退ポイントへ向かうユニットか."""
-        return str(unit.id) in self._withdrawing_unit_ids
+        return unit.id_str in self._withdrawing_unit_ids
 
     def _holds_fire_while_withdrawing(self, unit: MobileSuit) -> bool:
         """撤退中に敵へ撃ち返さないユニットか."""
-        assignment = self.unit_assignments.get(str(unit.id))
+        assignment = self.unit_assignments.get(unit.id_str)
         return (
             self._is_withdrawing(unit)
             and assignment is not None
@@ -1352,7 +1352,7 @@ class BattleSimulator(
         active_units = [
             u
             for u in team_units
-            if self.unit_resources[str(u.id)].get("status") == "ACTIVE"
+            if self.unit_resources[u.id_str].get("status") == "ACTIVE"
             and u.current_hp > 0
         ]
         alive_count = len(active_units)

@@ -431,8 +431,8 @@ class CombatMixin:
             hit_chance -= obstacle["accuracy_penalty"]
 
         # パイロットステータス補正を適用 (Phase E-2: 全ユニット対応)
-        _attacker_stats = self.unit_pilot_stats.get(str(actor.id), PilotStats())  # type: ignore[attr-defined]
-        _defender_stats = self.unit_pilot_stats.get(str(target.id), PilotStats())  # type: ignore[attr-defined]
+        _attacker_stats = self.unit_pilot_stats.get(actor.id_str, PilotStats())  # type: ignore[attr-defined]
+        _defender_stats = self.unit_pilot_stats.get(target.id_str, PilotStats())  # type: ignore[attr-defined]
         _is_melee_weapon = getattr(
             weapon, "weapon_type", "RANGED"
         ) == "MELEE" or getattr(weapon, "is_melee", False)
@@ -458,7 +458,7 @@ class CombatMixin:
         hit_chance = hit_chance * self._get_environment_hit_multiplier(weapon, distance)
 
         # セクタ補正を適用 (Phase E-3)
-        _target_resources = self.unit_resources[str(target.id)]  # type: ignore[attr-defined]
+        _target_resources = self.unit_resources[target.id_str]  # type: ignore[attr-defined]
         target_heading = _target_resources.get("body_heading_deg", 0.0)
         attack_sector = calculate_attack_sector(
             actor.position.to_numpy(), target.position.to_numpy(), target_heading
@@ -549,7 +549,7 @@ class CombatMixin:
                     blocked_attack_diagnosis(blocked_reason) if blocked_reason else None
                 ),
                 velocity_snapshot=Vector3.from_numpy(
-                    self.unit_resources[str(actor.id)]["velocity_vec"]  # type: ignore[attr-defined]
+                    self.unit_resources[actor.id_str]["velocity_vec"]  # type: ignore[attr-defined]
                 ),  # type: ignore[attr-defined]
             )
         )
@@ -574,7 +574,7 @@ class CombatMixin:
             return False
 
         snapshot = Vector3.from_numpy(pos_actor)
-        unit_id = str(actor.id)
+        unit_id = actor.id_str
 
         # --- Phase 6-1: fire_arc_deg ゲートチェック ---
         if self._is_fire_arc_blocked(actor, target, weapon, pos_actor, snapshot):  # type: ignore[attr-defined]
@@ -728,19 +728,19 @@ class CombatMixin:
 
         ダメージを与えた側は、仕切り直しの後の射撃優先を終える。
         """
-        actor_resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
-        target_resources = self.unit_resources[str(target.id)]  # type: ignore[attr-defined]
+        actor_resources = self.unit_resources[actor.id_str]  # type: ignore[attr-defined]
+        target_resources = self.unit_resources[target.id_str]  # type: ignore[attr-defined]
         record_attack(
             actor_resources.get("engagement"),
             target_resources.get("engagement"),
-            str(actor.id),
-            str(target.id),
+            actor.id_str,
+            target.id_str,
             damage,
             self.elapsed_time,  # type: ignore[attr-defined]
         )
         actor_resources["last_attack_exchange_at"] = self.elapsed_time  # type: ignore[attr-defined]
         # 支援ターゲット選択が「誰が誰を攻撃したか」を攻撃の記録から引くための値
-        actor_resources["last_attack_target_id"] = str(target.id)
+        actor_resources["last_attack_target_id"] = target.id_str
         actor_resources["last_attack_target_at"] = self.elapsed_time  # type: ignore[attr-defined]
         target_resources["last_attack_exchange_at"] = self.elapsed_time  # type: ignore[attr-defined]
         if damage > 0:
@@ -761,7 +761,7 @@ class CombatMixin:
         ) == "MELEE" or getattr(weapon, "is_melee", False)
         if is_melee_weapon:
             return False
-        unit_id = str(actor.id)
+        unit_id = actor.id_str
         pos_target = target.position.to_numpy()
         target_dir_deg = math.degrees(
             math.atan2(
@@ -792,7 +792,7 @@ class CombatMixin:
                 position_snapshot=snapshot,
                 heading=self.unit_resources[unit_id].get("body_heading_deg"),  # type: ignore[attr-defined]
                 velocity_snapshot=Vector3.from_numpy(
-                    self.unit_resources[str(actor.id)]["velocity_vec"]  # type: ignore[attr-defined]
+                    self.unit_resources[actor.id_str]["velocity_vec"]  # type: ignore[attr-defined]
                 ),  # type: ignore[attr-defined]
             )
         )
@@ -827,7 +827,7 @@ class CombatMixin:
                 ),
                 position_snapshot=snapshot,
                 velocity_snapshot=Vector3.from_numpy(
-                    self.unit_resources[str(actor.id)]["velocity_vec"]  # type: ignore[attr-defined]
+                    self.unit_resources[actor.id_str]["velocity_vec"]  # type: ignore[attr-defined]
                 ),  # type: ignore[attr-defined]
                 diagnosis=blocked_attack_diagnosis(BlockedReason.LOS_BLOCKED),
             )
@@ -866,8 +866,8 @@ class CombatMixin:
         )
 
         # パイロットステータス補正: ダメージ乱数変動・LUK 完全回避 (Phase E-2: 全ユニット対応)
-        _attacker_stats = self.unit_pilot_stats.get(str(actor.id), PilotStats())  # type: ignore[attr-defined]
-        _defender_stats = self.unit_pilot_stats.get(str(target.id), PilotStats())  # type: ignore[attr-defined]
+        _attacker_stats = self.unit_pilot_stats.get(actor.id_str, PilotStats())  # type: ignore[attr-defined]
+        _defender_stats = self.unit_pilot_stats.get(target.id_str, PilotStats())  # type: ignore[attr-defined]
         attacker_tou = _attacker_stats.tou
         attacker_luk = _attacker_stats.luk
         defender_dex = 0  # DEX は廃止（Phase E-1: SHT/MEL に置換）
@@ -899,9 +899,9 @@ class CombatMixin:
                     **self._chatter_fields(  # type: ignore[attr-defined]
                         (actor, attack_chatter), (target, hit_chatter)
                     ),
-                    heading=self.unit_resources[str(actor.id)].get("body_heading_deg"),  # type: ignore[attr-defined]
+                    heading=self.unit_resources[actor.id_str].get("body_heading_deg"),  # type: ignore[attr-defined]
                     velocity_snapshot=Vector3.from_numpy(
-                        self.unit_resources[str(actor.id)]["velocity_vec"]  # type: ignore[attr-defined]
+                        self.unit_resources[actor.id_str]["velocity_vec"]  # type: ignore[attr-defined]
                     ),  # type: ignore[attr-defined]
                     weapon_name=weapon.name if weapon else None,
                     weapon_id=weapon.id if weapon else None,
@@ -983,12 +983,12 @@ class CombatMixin:
                 is_crit=is_crit,
                 **self._chatter_fields((actor, attack_chatter), (target, hit_chatter)),  # type: ignore[attr-defined]
                 skill_activated=True if skill_activated else None,
-                heading=self.unit_resources[str(actor.id)].get("body_heading_deg"),  # type: ignore[attr-defined]
+                heading=self.unit_resources[actor.id_str].get("body_heading_deg"),  # type: ignore[attr-defined]
                 attack_sector=attack_sector,
                 hit_part=hit_part,
                 weapon_slot_role=weapon_slot_role,
                 velocity_snapshot=Vector3.from_numpy(
-                    self.unit_resources[str(actor.id)]["velocity_vec"]  # type: ignore[attr-defined]
+                    self.unit_resources[actor.id_str]["velocity_vec"]  # type: ignore[attr-defined]
                 ),  # type: ignore[attr-defined]
                 details=log_details,
                 minovsky_hit_multiplier=minovsky_hit_multiplier,
@@ -1090,7 +1090,7 @@ class CombatMixin:
                     hit_part=hit_part,
                     weapon_slot_role=weapon_slot_role,
                     velocity_snapshot=Vector3.from_numpy(
-                        self.unit_resources[str(actor.id)]["velocity_vec"]  # type: ignore[attr-defined]
+                        self.unit_resources[actor.id_str]["velocity_vec"]  # type: ignore[attr-defined]
                     ),  # type: ignore[attr-defined]
                 )
             )
@@ -1114,8 +1114,8 @@ class CombatMixin:
             base_crit_rate += (crit_skill_level * 1.0) / 100.0  # +1% / Lv
 
         # パイロットステータス補正 (Phase E-2: 全ユニット対応)
-        _attacker_stats = self.unit_pilot_stats.get(str(actor.id), PilotStats())  # type: ignore[attr-defined]
-        _defender_stats = self.unit_pilot_stats.get(str(target.id), PilotStats())  # type: ignore[attr-defined]
+        _attacker_stats = self.unit_pilot_stats.get(actor.id_str, PilotStats())  # type: ignore[attr-defined]
+        _defender_stats = self.unit_pilot_stats.get(target.id_str, PilotStats())  # type: ignore[attr-defined]
         attacker_int = _attacker_stats.intel
         defender_tou_crit = _defender_stats.tou
         adjusted_crit_rate = calculate_critical_chance(
@@ -1128,7 +1128,7 @@ class CombatMixin:
         if not is_crit:
             # シグモイドダメージ計算式 (Phase E-1)
             # キャッシュされた攻撃補正率・防御軽減率を参照する
-            resources_actor = self.unit_resources.get(str(actor.id), {})  # type: ignore[attr-defined]
+            resources_actor = self.unit_resources.get(actor.id_str, {})  # type: ignore[attr-defined]
             is_melee_weapon = getattr(
                 weapon, "weapon_type", "RANGED"
             ) == "MELEE" or getattr(weapon, "is_melee", False)
@@ -1137,7 +1137,7 @@ class CombatMixin:
                 if is_melee_weapon
                 else resources_actor.get("cached_ranged_attack_bonus", 0.0)
             )
-            resources_target = self.unit_resources.get(str(target.id), {})  # type: ignore[attr-defined]
+            resources_target = self.unit_resources.get(target.id_str, {})  # type: ignore[attr-defined]
             defense_reduction = resources_target.get("cached_defense_reduction", 0.0)
             base_damage = max(
                 1,
@@ -1221,7 +1221,7 @@ class CombatMixin:
         units = self.units  # type: ignore[attr-defined]
 
         for unit in units:
-            uid = str(unit.id)
+            uid = unit.id_str
             pilot = unit_pilot_stats.get(uid, PilotStats())
 
             # 射撃攻撃補正率: MS射撃適性スコア + パイロット SHT
@@ -1278,9 +1278,9 @@ class CombatMixin:
                 position_snapshot=snapshot,
                 **self._chatter_fields((actor, attack_chatter or miss_chatter)),  # type: ignore[attr-defined]
                 skill_activated=True if skill_activated else None,
-                heading=self.unit_resources[str(actor.id)].get("body_heading_deg"),  # type: ignore[attr-defined]
+                heading=self.unit_resources[actor.id_str].get("body_heading_deg"),  # type: ignore[attr-defined]
                 velocity_snapshot=Vector3.from_numpy(
-                    self.unit_resources[str(actor.id)]["velocity_vec"]  # type: ignore[attr-defined]
+                    self.unit_resources[actor.id_str]["velocity_vec"]  # type: ignore[attr-defined]
                 ),  # type: ignore[attr-defined]
                 weapon_name=weapon.name if weapon else None,
                 weapon_id=weapon.id if weapon else None,
@@ -1295,7 +1295,7 @@ class CombatMixin:
         target.current_hp = 0
 
         # ステータスを DESTROYED に更新 (Phase 3-3)
-        target_id = str(target.id)
+        target_id = target.id_str
         self.unit_resources[target_id]["status"] = "DESTROYED"  # type: ignore[attr-defined]
 
         # 撃破時のセリフ生成

@@ -104,7 +104,7 @@ class AiDecisionMixin:
             # ACTIVE ユニットの strategy_mode を一括更新
             # 撤退ロールのユニットは、チームの戦略によらず RETREAT のままにする。
             team_unit_resources = [
-                (u, self.unit_resources[str(u.id)])  # type: ignore[attr-defined]
+                (u, self.unit_resources[u.id_str])  # type: ignore[attr-defined]
                 for u in self.units  # type: ignore[attr-defined]
                 if u.team_id == team_id and not self._is_withdrawing(u)  # type: ignore[attr-defined]
             ]
@@ -256,7 +256,7 @@ class AiDecisionMixin:
 
         どちらも `tactics.range` とパイロット能力で補正した、判断用の値を返す。
         """
-        resources = self.unit_resources[str(unit.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[unit.id_str]  # type: ignore[attr-defined]
         if target is None:
             resources["engagement"] = None
             return {"stalemate": 0.0, "dominance": 0.0}
@@ -266,7 +266,7 @@ class AiDecisionMixin:
             np.linalg.norm(target.position.to_numpy() - unit.position.to_numpy())
         )
         record = track_engagement(
-            resources.get("engagement"), str(target.id), distance, now
+            resources.get("engagement"), target.id_str, distance, now
         )
         resources["engagement"] = record
         pilot = self._pilot_stats(unit)
@@ -280,7 +280,7 @@ class AiDecisionMixin:
 
     def _pilot_stats(self, unit: MobileSuit) -> PilotStats:
         """機体のパイロット能力を返す. 未登録なら全能力 0 とする."""
-        return self.unit_pilot_stats.get(str(unit.id), PilotStats())  # type: ignore[attr-defined]
+        return self.unit_pilot_stats.get(unit.id_str, PilotStats())  # type: ignore[attr-defined]
 
     def _keeps_range(self, unit: MobileSuit) -> bool:
         """格闘へ突入せず、射撃で戦う設定かを返す.
@@ -315,7 +315,7 @@ class AiDecisionMixin:
         実行中の仕切り直しは、終える条件を満たすまで続ける。
         仕切り直しを始められないときは、DISENGAGE を除いて選び直す。
         """
-        unit_id = str(unit.id)
+        unit_id = unit.id_str
         resources = self.unit_resources[unit_id]  # type: ignore[attr-defined]
         candidates = dict(action_activations)
 
@@ -369,7 +369,7 @@ class AiDecisionMixin:
             or self.unit_role(unit) in FORMATION_REAR_ROLES  # type: ignore[attr-defined]
         ):
             return None
-        resources = self.unit_resources[str(unit.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[unit.id_str]  # type: ignore[attr-defined]
         is_boosting = resources.get("is_boosting", False)
         if not is_boosting and not self._can_start_approach_boost(unit, target):
             return None
@@ -396,7 +396,7 @@ class AiDecisionMixin:
 
         最長まで使っても、最も EN を使う武器を 1 回撃てる EN が残るときだけ始める。
         """
-        resources = self.unit_resources[str(unit.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[unit.id_str]  # type: ignore[attr-defined]
         if (
             resources.get("boost_cooldown_remaining", 0.0) > 0.0
             or resources.get("weapon_switch_lock_remaining_sec", 0.0) > 0.0
@@ -429,7 +429,7 @@ class AiDecisionMixin:
         if (
             not any(is_melee_weapon(w) for w in unit.weapons)
             or self._keeps_range(unit)
-            or self._prefers_ranged(str(unit.id))
+            or self._prefers_ranged(unit.id_str)
         ):
             return False
         return tactics_range(unit) == "MELEE" or not any(
@@ -451,7 +451,7 @@ class AiDecisionMixin:
         格闘武器を持たない機体は始めない。切り替える攻撃方法が無く、
         仕切り直しが後退するだけになるため。
         """
-        resources = self.unit_resources[str(unit.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[unit.id_str]  # type: ignore[attr-defined]
         if (
             strategy_mode == "RETREAT"
             or not any(is_melee_weapon(w) for w in unit.weapons)
@@ -477,14 +477,14 @@ class AiDecisionMixin:
         目標距離に着くか、最長時間（`_disengage_max_sec()`）が過ぎたら終える。
         撤退（RETREAT 戦略と、撤退ポイントへの RETREAT）は仕切り直しより優先する。
         """
-        state: DisengageState = self.unit_resources[str(unit.id)]["disengage"]  # type: ignore[attr-defined]
+        state: DisengageState = self.unit_resources[unit.id_str]["disengage"]  # type: ignore[attr-defined]
         if strategy_mode == "RETREAT":
             return False
         if action_activations and self.retreat_points:  # type: ignore[attr-defined]
             top = max(action_activations, key=lambda k: action_activations[k])
             if top == "RETREAT":
                 return False
-        if target is None or str(target.id) != state.opponent_id:
+        if target is None or target.id_str != state.opponent_id:
             return False
         if float(self.elapsed_time) - state.started_at >= self._disengage_max_sec(unit):  # type: ignore[attr-defined]
             return False
@@ -518,19 +518,19 @@ class AiDecisionMixin:
         相手の記録は優勢度だけ数え直す。昔の命中による優勢が続くと、
         相手がいつまでも膠着とみなさないため。ブーストが使えれば使う。
         """
-        unit_id = str(unit.id)
+        unit_id = unit.id_str
         resources = self.unit_resources[unit_id]  # type: ignore[attr-defined]
         now = float(self.elapsed_time)  # type: ignore[attr-defined]
         record = resources.get("engagement")
         target_distance = self._disengage_target_distance(unit)
 
         resources["disengage"] = DisengageState(
-            opponent_id=str(target.id),
+            opponent_id=target.id_str,
             started_at=now,
             target_distance=target_distance,
         )
         resources["engagement"] = None
-        target_resources = self.unit_resources[str(target.id)]  # type: ignore[attr-defined]
+        target_resources = self.unit_resources[target.id_str]  # type: ignore[attr-defined]
         target_record = target_resources.get("engagement")
         if target_record is not None and target_record.opponent_id == unit_id:
             restart_bout(target_record)
@@ -581,7 +581,7 @@ class AiDecisionMixin:
 
     def _end_disengage(self, unit: MobileSuit) -> None:
         """仕切り直しを終え、射撃優先と次の仕切り直しまでの待ち時間を始める."""
-        resources = self.unit_resources[str(unit.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[unit.id_str]  # type: ignore[attr-defined]
         now = float(self.elapsed_time)  # type: ignore[attr-defined]
         resources["disengage"] = None
         resources["disengage_cooldown_until"] = now + DISENGAGE_COOLDOWN_SEC
@@ -607,7 +607,7 @@ class AiDecisionMixin:
         """
         if target is None or not self._is_within_weapon_range(unit, target):
             return False
-        resources = self.unit_resources[str(unit.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[unit.id_str]  # type: ignore[attr-defined]
         now = float(self.elapsed_time)  # type: ignore[attr-defined]
         if now < resources.get("idle_stalemate_until", 0.0):
             return True
@@ -635,7 +635,7 @@ class AiDecisionMixin:
 
     def _weapon_waits(self, unit: MobileSuit) -> dict[str, float | None]:
         """武器ごとに、再使用待ちを除いた使えるまでの秒数を返す. 使えなければ None."""
-        resources = self.unit_resources[str(unit.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[unit.id_str]  # type: ignore[attr-defined]
         states = resources["weapon_states"]
         return {
             w.id: attack_wait_sec(
@@ -693,7 +693,7 @@ class AiDecisionMixin:
         if unit.current_hp <= 0:
             return
 
-        unit_id = str(unit.id)
+        unit_id = unit.id_str
 
         # 撤退完了済みのユニットは意思決定しない
         if self.unit_resources[unit_id].get("status") == "RETREATED":  # type: ignore[attr-defined]
@@ -864,12 +864,12 @@ class AiDecisionMixin:
             u
             for u in self.units  # type: ignore[attr-defined]
             if u.current_hp > 0
-            and self.unit_resources[str(u.id)]["status"] == "ACTIVE"  # type: ignore[attr-defined]
-            and self.unit_resources[str(u.id)].get("current_action") == "RETREAT"  # type: ignore[attr-defined]
+            and self.unit_resources[u.id_str]["status"] == "ACTIVE"  # type: ignore[attr-defined]
+            and self.unit_resources[u.id_str].get("current_action") == "RETREAT"  # type: ignore[attr-defined]
         ]
 
         for unit in retreating_units:
-            unit_id = str(unit.id)
+            unit_id = unit.id_str
             pos_unit = unit.position.to_numpy()
 
             # 対象ユニットに適用可能な撤退ポイントを抽出
@@ -924,7 +924,7 @@ class AiDecisionMixin:
         if actor.current_hp <= 0:
             return
 
-        unit_id = str(actor.id)
+        unit_id = actor.id_str
         resources = self.unit_resources[unit_id]  # type: ignore[attr-defined]
 
         if resources.get("status") == "RETREATED":
@@ -981,7 +981,7 @@ class AiDecisionMixin:
             if unit.current_hp <= 0:
                 continue
 
-            unit_id = str(unit.id)
+            unit_id = unit.id_str
             resources = self.unit_resources[unit_id]  # type: ignore[attr-defined]
 
             is_boosting: bool = resources.get("is_boosting", False)

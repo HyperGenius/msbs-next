@@ -17,6 +17,7 @@ from typing import Any
 # パスを通す
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", ".."))
 
+from app.engine.battle_unit import to_battle_units
 from app.engine.constants import (
     BALANCE_WARN_AVG_DURATION,
     BALANCE_WARN_DRAW_RATE,
@@ -426,8 +427,7 @@ class BenchRunner:
             enemies.append(e)
 
         sim = BattleSimulator(
-            player=player,
-            enemies=enemies,
+            *to_battle_units(player, enemies),
             environment=getattr(mission, "environment", "SPACE"),
             special_effects=getattr(mission, "special_effects", None) or [],
             enable_hot_reload=enable_hot_reload,

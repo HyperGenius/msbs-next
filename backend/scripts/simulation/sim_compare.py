@@ -18,6 +18,7 @@ from typing import Any
 # パスを通す
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", ".."))
 
+from app.engine.battle_unit import to_battle_units
 from app.engine.constants import BALANCE_WARN_WIN_RATE
 from app.engine.simulation import BattleSimulator
 
@@ -361,8 +362,7 @@ class CompareRunner:
             enemies.append(e)
 
         sim = BattleSimulator(
-            player=player,
-            enemies=enemies,
+            *to_battle_units(player, enemies),
             environment=getattr(mission, "environment", "SPACE"),
             special_effects=getattr(mission, "special_effects", None) or [],
             enable_hot_reload=enable_hot_reload,

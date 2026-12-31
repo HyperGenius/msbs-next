@@ -11,6 +11,7 @@ from typing import Any
 
 from app.engine import combat
 from app.engine.battle_digest import compute_unit_kills
+from app.engine.battle_unit import to_battle_units
 from app.engine.battle_utils import serialize_obstacles
 from app.engine.objectives import BattleObjective, ObjectiveResult
 from app.engine.rng import seed_numpy_rngs
@@ -134,8 +135,7 @@ def run_battle(
     """
     conditions = conditions or BattleConditions()
     simulator = BattleSimulator(
-        player_unit,
-        enemy_units,
+        *to_battle_units(player_unit, enemy_units),
         objective=objective,
         retreat_points=retreat_points,
         unit_assignments=unit_assignments,

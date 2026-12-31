@@ -34,6 +34,7 @@ _BACKEND_DIR = Path(__file__).resolve().parents[2]
 sys.path.append(str(_BACKEND_DIR))
 
 from app.engine import combat  # noqa: E402
+from app.engine.battle_unit import to_battle_units  # noqa: E402
 from app.engine.rng import seed_numpy_rngs  # noqa: E402
 from app.engine.simulation import BattleSimulator  # noqa: E402
 from app.models.models import BattleField, MobileSuit, Vector3, Weapon  # noqa: E402
@@ -114,7 +115,8 @@ def run_round(
         for i in range(_TEAM_SIZE)
     ]
     sim = BattleSimulator(
-        units[0], units[1:], battlefield=BattleField(obstacle_density=density)
+        *to_battle_units(units[0], units[1:]),
+        battlefield=BattleField(obstacle_density=density),
     )
 
     samples = edge_samples = inside = steps = 0

@@ -170,7 +170,7 @@ class ObstacleAvoidanceMixin:
         """
         if not self.obstacles:
             return direction
-        resources = self.unit_resources[str(unit.id)]
+        resources = self.unit_resources[unit.id_str]
         angle = math.atan2(float(direction[2]), float(direction[0]))
         reach = self._obstacle_lookahead(unit, resources)
 

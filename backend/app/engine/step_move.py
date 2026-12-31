@@ -189,7 +189,7 @@ class StepMoveMixin:
                 ),
             )
         for other in self.units:
-            resources = self.unit_resources[str(other.id)]
+            resources = self.unit_resources[other.id_str]
             if (
                 other.id == unit.id
                 or other is ignored
@@ -251,7 +251,7 @@ class StepMoveMixin:
         Returns:
             ステップの計画。ステップしないなら None。
         """
-        resources = self.unit_resources[str(unit.id)]
+        resources = self.unit_resources[unit.id_str]
         if (
             unit.current_hp <= 0
             or resources.get("status") == "RETREATED"
@@ -262,7 +262,7 @@ class StepMoveMixin:
             or self.elapsed_time < resources.get("step_cooldown_until", 0.0)
         ):
             return None
-        pilot = self.unit_pilot_stats.get(str(unit.id), PilotStats())
+        pilot = self.unit_pilot_stats.get(unit.id_str, PilotStats())
         if random.random() >= calculate_step_chance(pilot.ref):
             return None
         plan = self._best_step_plan(unit, attacker, _EVADE_ANGLES)
@@ -276,7 +276,7 @@ class StepMoveMixin:
 
         逃走・撤退・仕切り直しで離れる機体と、格闘武器を構えた機体は含めない。
         """
-        resources = self.unit_resources[str(unit.id)]
+        resources = self.unit_resources[unit.id_str]
         if resources.get("current_action") != "ATTACK" or resources.get("fleeing"):
             return False
         active_weapon_id = resources.get("active_weapon_id")
@@ -299,7 +299,7 @@ class StepMoveMixin:
         """
         if plan is None or unit.current_hp <= 0:
             return
-        resources = self.unit_resources[str(unit.id)]
+        resources = self.unit_resources[unit.id_str]
         resources["current_en"] -= STEP_EN_COST
         resources["step_cooldown_until"] = self.elapsed_time + STEP_COOLDOWN_SEC
         self._set_step(
@@ -345,7 +345,7 @@ class StepMoveMixin:
     ) -> np.ndarray:
         """`speed` で近づいたとき、着くころの相手の位置へのベクトルを返す."""
         current = _flat(target.position.to_numpy() - unit.position.to_numpy())
-        target_velocity = self.unit_resources[str(target.id)]["velocity_vec"]
+        target_velocity = self.unit_resources[target.id_str]["velocity_vec"]
         lead = current
         for _ in range(_LEAD_ITERATIONS):
             travel = max(0.0, float(np.linalg.norm(lead)) - STEP_UNIT_GAP)
@@ -385,7 +385,7 @@ class StepMoveMixin:
         resume_velocity: np.ndarray,
         weapon_id: str | None = None,
     ) -> None:
-        self.unit_resources[str(unit.id)]["step"] = StepMotion(
+        self.unit_resources[unit.id_str]["step"] = StepMotion(
             kind=kind,
             plan=plan,
             speed=speed,
@@ -402,11 +402,11 @@ class StepMoveMixin:
 
     def _is_stepping(self, unit: MobileSuit) -> bool:
         """ステップを予約済みか、実行中かを返す."""
-        return self.unit_resources[str(unit.id)].get("step") is not None
+        return self.unit_resources[unit.id_str].get("step") is not None
 
     def _finish_step(self, unit: MobileSuit) -> None:
         """着地済みのステップを終える. 踏み込みは斬撃まで続くため、ここでは終えない."""
-        step: StepMotion | None = self.unit_resources[str(unit.id)].get("step")
+        step: StepMotion | None = self.unit_resources[unit.id_str].get("step")
         if step is not None and step.is_finished and not step.is_committed:
             self._end_step(unit)
 
@@ -418,7 +418,7 @@ class StepMoveMixin:
         Returns:
             動いたら True。ステップが無いか、終わっていれば False。
         """
-        resources = self.unit_resources[str(unit.id)]
+        resources = self.unit_resources[unit.id_str]
         step: StepMotion | None = resources.get("step")
         if step is None:
             return False
@@ -445,7 +445,7 @@ class StepMoveMixin:
 
     def _end_step(self, unit: MobileSuit, *, interrupted: bool = False) -> None:
         """ステップを終え、着地した位置と以後の速度をログに残す. 無ければ何もしない."""
-        resources = self.unit_resources[str(unit.id)]
+        resources = self.unit_resources[unit.id_str]
         step: StepMotion | None = resources.get("step")
         if step is None:
             return
@@ -483,7 +483,7 @@ class StepMoveMixin:
         }
 
     def _log_step(self, unit: MobileSuit, step: StepMotion) -> None:
-        resources = self.unit_resources[str(unit.id)]
+        resources = self.unit_resources[unit.id_str]
         details = self._step_details(step.kind, step.plan)
         details["distance_m"] = round(step.plan.distance, 1)
         details["duration_sec"] = round(step.plan.distance / step.speed, 3)
@@ -506,7 +506,7 @@ class StepMoveMixin:
     def _log_step_blocked(
         self, unit: MobileSuit, opponent: MobileSuit, kind: str, plan: StepPlan
     ) -> None:
-        resources = self.unit_resources[str(unit.id)]
+        resources = self.unit_resources[unit.id_str]
         self.logs.append(
             BattleLog(
                 timestamp=self.elapsed_time,
