@@ -743,10 +743,16 @@ class MobileSuitSyncChange(SQLModel):
 
 
 class MobileSuitSyncResult(SQLModel):
-    """機体マスターから作成済みのプレイヤー機への同期の結果."""
+    """機体マスターから作成済みの機体への同期の結果."""
 
-    changes: list[MobileSuitSyncChange]
-    updated_count: int = Field(description="値が変わる（変わった）機体数")
+    changes: list[MobileSuitSyncChange] = Field(description="プレイヤー機の差分")
+    updated_count: int = Field(description="値が変わる（変わった）プレイヤー機の数")
+    npc_changes: list[MobileSuitSyncChange] = Field(
+        description="NPC 機の差分。NPC 機を含めない場合は空"
+    )
+    npc_updated_count: int = Field(
+        description="値が変わる（変わった）NPC 機の数。NPC 機を含めない場合は 0"
+    )
 
 
 class MasterWeaponEntry(SQLModel):

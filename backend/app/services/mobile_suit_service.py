@@ -6,7 +6,7 @@ from typing import Any
 
 from sqlmodel import Session, and_, col, select
 
-from app.core.npc_data import build_npc_tactics
+from app.core.npc_data import NPC_NAME_SUFFIX, build_npc_tactics
 from app.engine.constants import (
     TACTICS_PRIORITIES,
     TACTICS_RANGES,
@@ -334,7 +334,7 @@ class MobileSuitService:
         personality = pilot.npc_personality or "AGGRESSIVE"
         ms = MobileSuit(
             **fields,
-            name=f"{master.name} (NPC)",
+            name=f"{master.name}{NPC_NAME_SUFFIX}",
             user_id=pilot.user_id,
             side="ENEMY",
             tactics=build_npc_tactics(personality),

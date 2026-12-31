@@ -35,14 +35,14 @@ async function requestSync(path: string, method: "GET" | "POST"): Promise<Mobile
   return res.json();
 }
 
-/** 保存済みの機体マスターと、作成済みのプレイヤー機との差分を取得する。書き込まない */
-export function previewMobileSuitSync(msId: string): Promise<MobileSuitSyncResult> {
-  return requestSync(`${msId}/sync-preview`, "GET");
+/** 保存済みの機体マスターと、作成済みの機体との差分を取得する。書き込まない */
+export function previewMobileSuitSync(msId: string, includeNpc: boolean): Promise<MobileSuitSyncResult> {
+  return requestSync(`${msId}/sync-preview?include_npc=${includeNpc}`, "GET");
 }
 
-/** 保存済みの機体マスターの値を、作成済みのプレイヤー機へ反映する */
-export function applyMobileSuitSync(msId: string): Promise<MobileSuitSyncResult> {
-  return requestSync(`${msId}/sync`, "POST");
+/** 保存済みの機体マスターの値を、作成済みの機体へ反映する */
+export function applyMobileSuitSync(msId: string, includeNpc: boolean): Promise<MobileSuitSyncResult> {
+  return requestSync(`${msId}/sync?include_npc=${includeNpc}`, "POST");
 }
 
 /**

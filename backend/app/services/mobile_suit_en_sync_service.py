@@ -69,7 +69,8 @@ class _Sources:
     ids_by_name: dict[str, str]
 
 
-def _syncable_values(specs: dict) -> dict[str, float]:
+def syncable_values(specs: dict) -> dict[str, float]:
+    """機体マスターの specs から、機体へコピーする EN・最高速度・索敵範囲を取り出す."""
     # specs にキーが無いものは既定値として扱う（バトルで使われる値と同じ）
     return {
         name: specs.get(name, MasterMobileSuitSpec.model_fields[name].get_default())
@@ -84,7 +85,7 @@ def _load_sources(session: Session, source_ids: list[str] | None) -> _Sources:
     if source_ids:
         stmt = stmt.where(col(MasterMobileSuit.id).in_(source_ids))
     for mms in session.exec(stmt).all():
-        values[mms.id] = _syncable_values(mms.specs or {})
+        values[mms.id] = syncable_values(mms.specs or {})
         ids_by_name[mms.name] = mms.id
 
     missing = sorted(set(source_ids or []) - values.keys())

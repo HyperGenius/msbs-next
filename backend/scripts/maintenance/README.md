@@ -130,6 +130,7 @@ python scripts/maintenance/sync_mobile_suit_en.py --apply
 - 同期先ごとに、更新する行数と「機体マスターID / フィールド: 変更前 → 変更後 (件数)」を表示します。
 - 何度実行しても結果は同じです。同期済みなら「変更なし」と表示します。
 - コピー元は `master_mobile_suit_id` → 機体名が一致する機体マスターの順に引きます。練習機も機体マスターにあります（Issue #680）。機体名を変えた機体は、`master_mobile_suit_id` が無いと対象外です。
+- NPC機は機体名が `Dom (NPC)` の形なので、`master_mobile_suit_id` が無いと対象外です。先に `backfill_npc_master_id.py` で設定してください。
 - エース機（`ace_pilots`）は対象外です。エース専用の EN は管理画面で設定してください。
 - バトルエントリー済みの機体は、エントリー時のスナップショット（`mobile_suit_snapshot`）で戦うため、次のエントリーから反映されます。
 
@@ -274,6 +275,50 @@ python scripts/maintenance/backfill_trainer_master_id.py --apply
 
 - 対象は `master_mobile_suit_id` が NULL で、機体名が練習機の機体マスターと一致する機体です。機体名を変えた練習機は対象外です。
 - `user_id` が NULL の機体（マッチング時に作られるエース機のコピーなど）は対象外です。
+- 何度実行しても結果は同じです。設定済みなら「変更なし」と表示します。
+
+---
+
+# backfill_npc_master_id.py
+
+自動生成の NPC 機の `mobile_suits.master_mobile_suit_id` に、機体名が一致する機体マスターのIDを設定するスクリプトです（Issue #836）。
+設定するのは ID だけで、性能は変えません。性能は、このあと `sync_mobile_suit_en.py --include-npc` で反映します。
+詳細は `docs/features/admin-npcs.md` の「自動生成 NPC と機体マスターの対応づけ」を参照してください。
+
+> ⚠️ `--apply` を付けると実DB（Neon）へ書き込みます。本番に対しては、読み取りのみの実行結果を確認・承認してから実行してください。
+
+## 使い方
+
+```bash
+cd backend
+
+# 設定する件数を表示するだけ（書き込まない）
+python scripts/maintenance/backfill_npc_master_id.py
+
+# 書き込む（確認プロンプトあり）
+python scripts/maintenance/backfill_npc_master_id.py --apply
+```
+
+## オプション
+
+| オプション | 説明 |
+|---|---|
+| `--apply` | 書き込む。付けなければ件数の表示のみ |
+| `--yes` / `-y` | `--apply` の確認プロンプトを省く |
+
+## 出力の読み方
+
+```
+== mobile_suits.master_mobile_suit_id（3 行）
+  Gouf (NPC): NULL → gouf (3件)
+
+== 機体マスターが無いため変えない機体（2 行）
+  Acguy (NPC) (2件)
+```
+
+- 対象は `user_id` が `npc-` で始まり、`master_mobile_suit_id` が NULL の機体です。エース機とプレイヤー機は対象外です。
+- 末尾の ` (NPC)` を除いた機体名で照合します。練習機とは対応づけません。
+- 機体マスターを足したあとに再実行すると、その機体名の NPC 機にも設定します。
 - 何度実行しても結果は同じです。設定済みなら「変更なし」と表示します。
 
 ---
