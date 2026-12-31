@@ -196,7 +196,7 @@ shop/page.tsx（402行）
 | ランク表示 | `getRank()` / `getWeaponRank()` + `getRankColor()` で色付け |
 | 購入ボタン | モーダル最下部（親指ゾーン）に `HoldSciFiButton` を固定配置 |
 | 購入不可時 | `HoldSciFiButton` の上に「所持金不足（-800 C）」を赤表示 |
-| 閉じる | 右上 `[×]` ボタン + オーバーレイ背景クリックで閉じる |
+| 閉じる | 右上 `[×]` ボタン（共通の `CloseButton`。Issue #849） + オーバーレイ背景クリックで閉じる |
 
 ---
 

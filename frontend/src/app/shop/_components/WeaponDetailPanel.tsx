@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { SciFiPanel, SciFiHeading } from "@/components/ui";
+import { CloseButton, SciFiPanel, SciFiHeading } from "@/components/ui";
 import { WeaponSilhouette } from "@/components/silhouette/Silhouette";
 import HoldSciFiButton from "@/components/ui/HoldSciFiButton";
 import BlueprintBadge from "./BlueprintBadge";
@@ -48,13 +48,7 @@ export default function WeaponDetailPanel({
           <BlueprintBadge listing={listing} />
         </div>
         {isModal && onClose && (
-          <button
-            onClick={onClose}
-            className="text-[#00ff41]/60 hover:text-[#00ff41] text-xl font-bold -mr-3 shrink-0"
-            aria-label="閉じる"
-          >
-            ×
-          </button>
+          <CloseButton onClick={onClose} className="-mr-3" />
         )}
       </div>
 

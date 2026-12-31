@@ -1,5 +1,6 @@
 "use client";
 
+import { CloseButton } from "@/components/ui";
 import { useState } from "react";
 import {
   useCurrentTeam,
@@ -11,7 +12,7 @@ import {
   teamEntry,
 } from "@/services/api";
 import { MobileSuit } from "@/types/battle";
-import { INLINE_ICON, IconCrown, IconX } from "@/components/icons/TablerIcons";
+import { INLINE_ICON, IconCrown } from "@/components/icons/TablerIcons";
 
 interface TeamFormationModalProps {
   onClose: () => void;
@@ -116,13 +117,7 @@ export default function TeamFormationModal({
             <h2 className="text-2xl font-bold text-cyan-400">
               Team Formation
             </h2>
-            <button
-              onClick={onClose}
-              aria-label="閉じる"
-              className="px-4 py-2 bg-red-900 hover:bg-red-800 rounded font-bold transition-colors"
-            >
-              <IconX className={INLINE_ICON} />
-            </button>
+            <CloseButton onClick={onClose} className="-mr-2" />
           </div>
 
           {/* Error/Message */}
