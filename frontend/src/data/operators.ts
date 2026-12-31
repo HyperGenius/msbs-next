@@ -5,6 +5,7 @@ import { Operator } from "@/types/operator";
 export const MINA_CRAWFORD: Operator = {
   id: "mina_crawford",
   name: "ミナ・クロフォード",
+  role: "オペレーター",
   icon: {
     viewBox: "0 0 64 64",
     paths: [

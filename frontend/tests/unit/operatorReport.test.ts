@@ -13,6 +13,7 @@ const LINE_KEYS = Object.keys(LINE_PLACEHOLDERS) as OperatorLineKey[];
 const ECHO: Operator = {
   id: "echo",
   name: "テスト用",
+  role: "オペレーター",
   icon: { viewBox: "0 0 1 1", paths: [{ d: "M0 0h1" }] },
   lines: Object.fromEntries(
     LINE_KEYS.map((key) => [key, [key, ...LINE_PLACEHOLDERS[key].map((name) => `${name}={${name}}`)].join(" ")])

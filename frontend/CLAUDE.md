@@ -65,6 +65,8 @@ types/
 ├── social.ts       ← Friend・Team・チームメンバー
 ├── theater.ts      ← 戦域予報
 ├── mission.ts      ← 作戦（選べる作戦・作戦の結果・撤退ポイント）
+├── character.ts    ← 場面で話す人物の共通の型
+├── mechanic.ts     ← 整備長の定義とセリフの差し込み欄
 ├── operator.ts     ← オペレーターの定義とセリフの差し込み欄
 └── weapon.ts       ← Weapon・WeaponType
 ```
@@ -87,7 +89,9 @@ blueprint  → shop
 admin      → weapon
 theater    → (なし)
 mission    → geometry, theater
-operator   → (なし)
+character  → (なし)
+operator   → character
+mechanic   → character
 localSim   → geometry, mobileSuit, battleCore, mission
 ```
 
@@ -282,13 +286,15 @@ luk: number;
 - `SciFiCard` の `onClick` は `() => void`（イベント引数を受け取らない）。`(e) => e.stopPropagation()` のような使い方はできない。カード内のボタンでカードのクリックを止めたい場合は、そのボタン自身の `onClick` で `e.stopPropagation()` を呼ぶ
 - `SciFiCard` は既定で `p-6` を持つ。`className="p-3"` を渡しても `p-6` が勝って余白が変わらない（`SciFiSelect` の `w-full` と同じ理由）。余白を詰めるときは `!p-3` のように important 修飾子を付ける
 
-## 場面の型（背景・オペレーター・操作）
+## 場面の型（背景・人物・操作）
 
 ページは `components/scene/Scene.tsx` の型で作る（Epic #826）。仕様は `docs/features/scene.md` を参照。
 
 - `Scene` は `main` の直下に置く。別の要素で包むと、スマートフォンで画面の高さに広がらない
 - 戦域や環境ごとの分岐を画面の部品に書かない。背景は `components/scene/backdrops.ts` に登録する
-- セリフは `types/operator.ts` の `LINE_PLACEHOLDERS` と `data/operators.ts` に足し、選び方は `utils/` の関数にしてテストする
+- 画面を覆うモーダルは `Scene` の外に置くか、`createPortal` で `body` の直下に描く。中に描くと下部ナビに隠れる
+- 話す人物は、ガレージが整備長（`types/mechanic.ts`・`data/mechanics.ts`）、ほかはオペレーター。
+  セリフは `types/operator.ts` の `LINE_PLACEHOLDERS` と `data/operators.ts`（整備長は上の2つ）に足し、選び方は `utils/` の関数にしてテストする
 
 ## 画面の説明文はヘルプに置く
 

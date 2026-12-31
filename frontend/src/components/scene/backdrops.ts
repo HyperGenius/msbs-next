@@ -2,6 +2,7 @@
 
 import type { ComponentType } from "react";
 import DefaultBackdrop from "./DefaultBackdrop";
+import HangarBackdrop from "./HangarBackdrop";
 import SpaceBackdrop from "./SpaceBackdrop";
 
 /**
@@ -10,6 +11,7 @@ import SpaceBackdrop from "./SpaceBackdrop";
  */
 export const BACKDROPS: Record<string, ComponentType> = {
   SPACE: SpaceBackdrop,
+  HANGAR: HangarBackdrop,
 };
 
 /**

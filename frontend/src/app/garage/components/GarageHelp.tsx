@@ -1,7 +1,7 @@
 import { HelpSteps } from "@/components/ui";
 
 const STEPS = [
-  { label: "機体を強化する", desc: "機体を選び、STATUS で強化します。クレジットを使います。" },
+  { label: "機体を強化する", desc: "機体を選んで「整備する」を押し、STATUS で強化します。クレジットを使います。" },
   { label: "武器を替える", desc: "LOADOUT で、スロットごとに持っている武器を選びます。" },
   { label: "戦い方を決める", desc: "TACTICS で、狙う敵・間合い・武器の持ち替え方を選びます。" },
   {

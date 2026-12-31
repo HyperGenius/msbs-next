@@ -15,7 +15,7 @@ Garageページ（`frontend/src/app/garage/page.tsx`）にタブ切り替えを�
 
 | タブ | 内容 |
 |------|------|
-| 機体 | 既存の `MobileSuitList`（所持MSのグリッド表示） |
+| 機体 | 選んだ機体を主役にした格納庫（[garage-hangar.md](garage-hangar.md)） |
 | 武器 | 新規追加。所持する全 `PlayerWeapon` インスタンスの一覧 |
 
 ### 所持武器一覧（`WeaponInventoryList.tsx`）
@@ -57,12 +57,13 @@ Garageページ（`frontend/src/app/garage/page.tsx`）にタブ切り替えを�
 
 ### スマホでのスクロール構成（Issue #665）
 
-モバイル幅（`md` 未満）では、GARAGE見出し・タブ・ヘルプ・フィルタ行（件数を含む）を画面上部に固定し、カードのリストだけをスクロールさせる。機体一覧タブ（`MobileSuitList.tsx`）も同じ構成にして、タブを切り替えても見出しの位置が変わらないようにしている。
+モバイル幅（`md` 未満）では、タブ・ヘルプ・整備長のセリフ・フィルタ行（件数を含む）を画面上部に固定し、カードのリストだけをスクロールさせる。
 
-- ルートレイアウトはモバイル幅で `main` を高さ固定のスクロール領域にしている（`frontend/CLAUDE.md`「ルートレイアウトとページルート要素の規約」）。Garageページのルート要素を `h-full overflow-hidden flex flex-col` にして `main` の高さに合わせ、パネルを `flex-1 min-h-0`、`<ul>` を `flex-1 min-h-0 overflow-y-auto` にしている（`/history` の Records カードと同じパターン）
-- `md` 以上は `md:h-auto md:overflow-visible` で高さ固定を外し、従来どおりページ全体をスクロールさせる。スクロール領域はどちらの幅でも1箇所になる
+- ルートレイアウトはモバイル幅で `main` を高さ固定のスクロール領域にしている（`frontend/CLAUDE.md`「ルートレイアウトとページルート要素の規約」）。`Scene` の `isCompact` で `main` の高さに合わせ、パネルを `flex-1 min-h-0`、`<ul>` を `flex-1 min-h-0 overflow-y-auto` にしている（`/history` の Records カードと同じパターン）
+- `md` 以上は `md:h-auto` で高さ固定を外し、従来どおりページ全体をスクロールさせる。スクロール領域はどちらの幅でも1箇所になる
 - `<ul>` の `px-1 py-1`（と打ち消しの `-mx-1`）は、`SciFiCard` の hover 時の `scale-[1.02]` でカードの縁がスクロール領域に切られないための余白。`overflow-x-hidden` で横スクロールも出さない
-- 固定部分が高いとリストに使える高さが残らないため、スマホ幅ではGARAGE見出し・タブ・ヘルプを1行に並べ、ページ・パネルの余白を小さくしている（`sm` 以上は従来のレイアウト）。375×667 の画面では、未ログイン時の大きいヘッダーを含めても、リスト領域に約220px（カード約1.6枚分）が残る
+- 固定部分が高いとリストに使える高さが残らないため、整備長とセリフは1行に縮めている
+- `WeaponUpgradeModal` は `createPortal` で `body` の直下に描く。`Scene` の中に描くと、下部ナビに隠れる
 - カードの余白は `!p-3`。`SciFiCard` の既定の `p-6` が `p-3` より優先されるため、important 修飾子で上書きしている
 - 並び替えポップアップはスクロール領域の外（フィルタ行）にあるので、リストのスクロールで切れない
 
@@ -137,7 +138,6 @@ MS強化タブ（`CustomizationModal` の `StatusTab.tsx`）とレイアウト�
 - `frontend/src/app/garage/page.tsx` — タブ切り替えUIの追加。`pilot` / `handleWeaponUpgraded` を `WeaponInventoryList` に渡す。モバイル幅で `main` の高さに合わせ、リストだけをスクロールさせる（Issue #665）
 - `frontend/src/app/garage/hooks/useGarageEditor.ts` — `activeTab` 状態、`handleNavigateToEquippedMs` / `handleEquipFromInventory` / `handleWeaponUpgraded`（Issue #413）ハンドラを追加。`handleEquipFromInventory` は成否を `boolean` で返す（Issue #665）
 - `frontend/src/app/garage/components/WeaponInventoryList.tsx` — 所持武器一覧コンポーネント。自身で `usePlayerWeapons()` を呼び出し、装備先MSの参照は `mobileSuits` から作った `Map<id, MobileSuit>`（`msById`）でO(1)解決する。カードクリック・「装備する」で `WeaponUpgradeModal` を開く
-- `frontend/src/app/garage/components/MobileSuitList.tsx` — 機体一覧。所持武器一覧と同じく、モバイル幅でリストだけをスクロールさせる（Issue #665）
 - `frontend/src/app/garage/weaponUpgrade.ts` — 武器改造の定数・コスト計算（`WEAPON_UPGRADE_STATS` ほか）、改造段階数（`countUpgradeSteps`）、実効スペック（`resolveWeaponSpec`）（Issue #665 で切り出し）
 - `frontend/src/app/garage/components/WeaponUpgradeModal.tsx` — 武器改造モーダル。ヘッダーと3タブの切り替え（Issue #413 / #665）
 - `frontend/src/app/garage/components/WeaponUpgradePanel.tsx` — 「改造」タブ（Issue #665 で `WeaponUpgradeModal.tsx` から切り出し）

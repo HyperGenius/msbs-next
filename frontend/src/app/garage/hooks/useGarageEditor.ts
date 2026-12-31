@@ -4,6 +4,7 @@
 import { useState } from "react";
 import {
   useMobileSuits,
+  useEntryStatus,
   updateMobileSuit,
   usePilot,
   useWeaponListings,
@@ -11,6 +12,7 @@ import {
 } from "@/services/api";
 import { usePlayerWeapons } from "@/hooks/usePlayerWeapons";
 import { MobileSuit } from "@/types/battle";
+import { getGarageState } from "@/utils/garageBriefing";
 import { EnrichedMobileSuit, enrichMobileSuit } from "@/utils/rankUtils";
 
 /**
@@ -18,11 +20,14 @@ import { EnrichedMobileSuit, enrichMobileSuit } from "@/utils/rankUtils";
  */
 export function useGarageEditor() {
   const { mobileSuits, isLoading, isError, mutate } = useMobileSuits();
+  const { entryStatus, isLoading: isEntryLoading, isError: isEntryError } = useEntryStatus();
   const { pilot, mutate: mutatePilot } = usePilot();
   const { weaponListings } = useWeaponListings();
   const { playerWeapons, mutate: mutatePlayerWeapons } = usePlayerWeapons();
 
   const [selectedMs, setSelectedMs] = useState<EnrichedMobileSuit | null>(null);
+  // 格納庫で主役にしている機体（null ならまだ選んでいない）
+  const [focusedMsId, setFocusedMsId] = useState<string | null>(null);
   const [showCustomizationModal, setShowCustomizationModal] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -59,6 +64,7 @@ export function useGarageEditor() {
   // 機体選択時の処理（モーダルを開く）
   const handleSelectMs = (ms: EnrichedMobileSuit) => {
     setSelectedMs(ms);
+    setFocusedMsId(ms.id);
     setFormData({
       name: ms.name,
       max_hp: ms.max_hp,
@@ -193,11 +199,20 @@ export function useGarageEditor() {
     }
   };
 
+  const enteredMsId = entryStatus?.is_entered ? (entryStatus.entry?.mobile_suit_id ?? null) : null;
+  const garageState = getGarageState({
+    // SWR は失敗した後の再取得でも isLoading を true にする。エラーの表示と交互に出ないよう、失敗後は待たない
+    isLoading: (isLoading && !isError) || (isEntryLoading && !isEntryError),
+    mobileSuits,
+    focusedId: focusedMsId,
+    enteredId: enteredMsId,
+  });
+
   return {
     // data
     mobileSuits,
-    isLoading,
-    isError,
+    garageState,
+    enteredMsId,
     pilot,
     weaponListings,
     playerWeapons,
@@ -211,10 +226,12 @@ export function useGarageEditor() {
     formData,
     activeTab,
     // setters
+    setFocusedMsId,
     setFormData,
     setPreviewWeaponId,
     setActiveTab,
     // handlers
+    reloadMobileSuits: () => mutate(),
     handleSelectMs,
     handleCloseCustomizationModal,
     handleUpgraded,

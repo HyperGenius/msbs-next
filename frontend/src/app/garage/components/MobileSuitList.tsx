@@ -1,63 +1,58 @@
 /* frontend/src/app/garage/components/MobileSuitList.tsx */
 "use client";
 
-import { EnrichedMobileSuit } from "@/utils/rankUtils";
-import { SciFiCard, SciFiPanel } from "@/components/ui";
+import { useEffect, useRef } from "react";
+import { MobileSuitSilhouette } from "@/components/silhouette/Silhouette";
+import type { MobileSuit } from "@/types/battle";
+import EnteredTag from "./EnteredTag";
 
 interface MobileSuitListProps {
-  mobileSuits: EnrichedMobileSuit[] | undefined;
-  selectedMs: EnrichedMobileSuit | null;
-  onSelect: (ms: EnrichedMobileSuit) => void;
+  mobileSuits: MobileSuit[];
+  selectedId: string;
+  /** 出撃を登録した機体。登録していなければ null */
+  enteredId: string | null;
+  onSelect: (mobileSuitId: string) => void;
 }
 
-export default function MobileSuitList({
-  mobileSuits,
-  selectedMs,
-  onSelect,
-}: MobileSuitListProps) {
+/** 主役にする機体を選ぶ、横に送れる小さい絵の並び */
+export default function MobileSuitList({ mobileSuits, selectedId, enteredId, onSelect }: MobileSuitListProps) {
+  const selectedRef = useRef<HTMLButtonElement>(null);
+
+  // 選んでいる機体が、並びの外に隠れないようにする
+  useEffect(() => {
+    selectedRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [selectedId]);
+
   return (
-    // 所持武器一覧と同じく、モバイルではリストだけをスクロールさせる
-    <SciFiPanel variant="primary" className="flex flex-col flex-1 min-h-0 md:flex-none">
-      <div className="flex flex-col flex-1 min-h-0 p-3 sm:p-6">
-        {mobileSuits && mobileSuits.length > 0 ? (
-          // px-1/py-1 は hover 時の scale-[1.02] でカードの縁がスクロール領域に切られないための余白
-          <ul className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden md:overflow-visible -mx-1 px-1 py-1 space-y-2">
-            {mobileSuits.map((ms) => {
-              return (
-                <SciFiCard
-                  key={ms.id}
-                  variant="primary"
-                  interactive
-                  onClick={() => onSelect(ms)}
-                  className={`p-3 sm:p-4 touch-manipulation ${
-                    selectedMs?.id === ms.id ? "bg-[#00ff41]/10" : ""
-                  }`}
-                >
-                  <div className="font-bold text-base sm:text-lg">{ms.name}</div>
-                  <div className="text-xs sm:text-sm text-[#00ff41]/70 mt-1 flex gap-3">
-                    <span>
-                      HP: <span className={`font-bold ${ms.display.hp.colorClass}`}>{ms.display.hp.rank}</span>
-                    </span>
-                    <span>
-                      装甲: <span className={`font-bold ${ms.display.armor.colorClass}`}>{ms.display.armor.rank}</span>
-                    </span>
-                    <span>
-                      機動性: <span className={`font-bold ${ms.display.mobility.colorClass}`}>{ms.display.mobility.rank}</span>
-                    </span>
-                  </div>
-                  {ms.weapons && ms.weapons.length > 0 && (
-                    <div className="text-[10px] sm:text-xs text-[#00ff41]/60 mt-1">
-                      {ms.weapons[0].name}
-                    </div>
-                  )}
-                </SciFiCard>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="text-[#00ff41]/50 text-sm">機体データがありません。</p>
-        )}
-      </div>
-    </SciFiPanel>
+    <ul aria-label="機体" className="flex gap-2 overflow-x-auto">
+      {mobileSuits.map((suit) => {
+        const isSelected = suit.id === selectedId;
+        return (
+          <li key={suit.id} className="shrink-0">
+            <button
+              ref={isSelected ? selectedRef : undefined}
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => onSelect(suit.id)}
+              className={`relative flex flex-col items-center justify-end w-[104px] h-[88px] px-1 pb-1 border-2 touch-manipulation transition-colors ${
+                isSelected
+                  ? "border-[#00ff41] bg-[#0b2413]"
+                  : "border-[#00ff41]/20 bg-[#0a0a0a]/90 text-[#00ff41]/70 hover:border-[#00ff41]/60"
+              }`}
+            >
+              {suit.id === enteredId && <EnteredTag className="absolute left-0 top-0 text-[11px]" />}
+              <MobileSuitSilhouette
+                name={suit.name}
+                masterMobileSuitId={suit.master_mobile_suit_id}
+                weapons={suit.weapons}
+                missingParts={suit.missing_parts}
+                className="h-12 w-12"
+              />
+              <span className="w-full truncate text-center text-xs font-bold">{suit.name}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

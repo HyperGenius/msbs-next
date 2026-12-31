@@ -21,16 +21,20 @@ export interface Debriefing {
   cards: FindingCard[];
 }
 
+/** セリフのテンプレートに値を差し込む */
+export function fillLine(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
+    name in values ? String(values[name]) : placeholder
+  );
+}
+
 /** オペレーターのセリフに値を差し込む */
 export function speak<K extends OperatorLineKey>(
   operator: Operator,
   key: K,
   values: OperatorLineValues<K>
 ): string {
-  const entries = values as Record<string, string | number>;
-  return operator.lines[key].replace(/\{(\w+)\}/g, (placeholder, name: string) =>
-    name in entries ? String(entries[name]) : placeholder
-  );
+  return fillLine(operator.lines[key], values);
 }
 
 const toPercent = (ratio: number) => Math.round(ratio * 100);

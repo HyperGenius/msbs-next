@@ -54,7 +54,7 @@ export default function EntryDashboard({
   return (
     <Scene
       placeIds={[theater?.theater_id, theater?.environment_id]}
-      operator={operator}
+      speaker={operator}
       message={
         state.kind === "ENTERED" && state.mobileSuit ? (
           <MessageWithSuit message={message} mobileSuit={state.mobileSuit} />

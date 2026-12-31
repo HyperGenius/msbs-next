@@ -1,19 +1,34 @@
 /* frontend/src/app/garage/page.tsx */
 "use client";
 
-import { HelpButton, SciFiHeading, SciFiPanel } from "@/components/ui";
+import Link from "next/link";
+import Scene from "@/components/scene/Scene";
+import { MobileSuitSilhouette } from "@/components/silhouette/Silhouette";
+import { HelpButton } from "@/components/ui";
+import { GASTON_BECK } from "@/data/mechanics";
+import { createArsenalMessage, createHangarMessage } from "@/utils/garageBriefing";
 import { useGarageEditor } from "./hooks/useGarageEditor";
+import EnteredTag from "./components/EnteredTag";
 import GarageHelp from "./components/GarageHelp";
 import MobileSuitList from "./components/MobileSuitList";
 import WeaponInventoryList from "./components/WeaponInventoryList";
 import CustomizationModal from "./components/CustomizationModal";
 import WeaponChangeModal from "./components/WeaponChangeModal";
 
+const TABS = [
+  { key: "MOBILE_SUITS", label: "機体" },
+  { key: "WEAPONS", label: "武器" },
+] as const;
+
+const PRIMARY_CLASS =
+  "flex items-center justify-center w-full h-[56px] text-lg font-bold transition-colors bg-[#00ff41] text-black hover:bg-[#00cc33] sf-glow-green";
+
+/** 格納庫。整備長が機体と武器の状況を伝え、整備する機体を選ぶ */
 export default function GaragePage() {
   const {
     mobileSuits,
-    isLoading,
-    isError,
+    garageState,
+    enteredMsId,
     pilot,
     weaponListings,
     playerWeapons,
@@ -26,9 +41,11 @@ export default function GaragePage() {
     previewWeaponId,
     formData,
     activeTab,
+    setFocusedMsId,
     setFormData,
     setPreviewWeaponId,
     setActiveTab,
+    reloadMobileSuits,
     handleSelectMs,
     handleCloseCustomizationModal,
     handleUpgraded,
@@ -41,125 +58,131 @@ export default function GaragePage() {
     handleWeaponUpgraded,
   } = useGarageEditor();
 
-  if (isError) {
-    return (
-      <div className="min-h-full bg-[#050505] text-[#00ff41] p-8 font-mono">
-        <div className="max-w-6xl mx-auto">
-          <SciFiPanel variant="secondary">
-            <div className="p-6">
-              <p className="text-[#ffb000] font-bold text-xl mb-2">ERROR: データ取得失敗</p>
-              <p className="text-sm">Backendが起動しているか確認してください。</p>
-            </div>
-          </SciFiPanel>
-        </div>
-      </div>
-    );
-  }
+  const focusedMs = garageState.kind === "READY" ? garageState.mobileSuit : null;
+  // 機体を取得できていない間は、武器のタブでもその状況を伝える
+  const isArsenal = activeTab === "WEAPONS" && (garageState.kind === "READY" || garageState.kind === "NO_SUIT");
 
-  // モバイルではページを main の高さに合わせ、タブの中のリストだけをスクロールさせる。
-  // md 以上は main の高さ固定が外れるので、従来どおりページ全体をスクロールさせる。
   return (
-    <div className="h-full overflow-hidden md:h-auto md:min-h-full md:overflow-visible bg-[#050505] text-[#00ff41] px-4 pb-3 sm:p-6 md:p-8 font-mono flex flex-col">
-      <div className="max-w-6xl mx-auto w-full flex flex-col flex-1 min-h-0">
-        {/* スマホでは見出しとタブを 1 行にまとめ、リストに使える高さを確保する */}
-        <div className="shrink-0 mb-3 sm:mb-8 border-b-2 border-[#00ff41]/30 pb-2 sm:pb-4 flex sm:flex-wrap items-center justify-between gap-2">
-          <SciFiHeading level={2} className="text-xl sm:text-2xl">GARAGE</SciFiHeading>
-
-          {/* タブ切り替え: 機体 / 武器。sm 以上では見出しの下の行に置く */}
-          <div className="flex gap-1 sm:order-last sm:w-full sm:mt-2">
-            <button
-              type="button"
-              aria-pressed={activeTab === "MOBILE_SUITS"}
-              onClick={() => setActiveTab("MOBILE_SUITS")}
-              className={`px-4 py-2 text-xs sm:text-sm font-bold font-mono tracking-wider transition-all whitespace-nowrap ${
-                activeTab === "MOBILE_SUITS"
-                  ? "bg-[#00ff41]/20 text-[#00ff41] border-b-2 border-[#00ff41]"
-                  : "text-[#00ff41]/40 hover:text-[#00ff41]/70 hover:bg-[#00ff41]/5"
-              }`}
-            >
-              機体
-            </button>
-            <button
-              type="button"
-              aria-pressed={activeTab === "WEAPONS"}
-              onClick={() => setActiveTab("WEAPONS")}
-              className={`px-4 py-2 text-xs sm:text-sm font-bold font-mono tracking-wider transition-all whitespace-nowrap ${
-                activeTab === "WEAPONS"
-                  ? "bg-[#00ff41]/20 text-[#00ff41] border-b-2 border-[#00ff41]"
-                  : "text-[#00ff41]/40 hover:text-[#00ff41]/70 hover:bg-[#00ff41]/5"
-              }`}
-            >
-              武器
-            </button>
-          </div>
-
+    <>
+      <Scene
+        placeIds={["HANGAR"]}
+        speaker={GASTON_BECK}
+        message={
+          isArsenal ? createArsenalMessage(GASTON_BECK, playerWeapons) : createHangarMessage(GASTON_BECK, garageState)
+        }
+        isCompact={isArsenal}
+        placeInfo={
+          <>
+            <h1 className="sr-only">ガレージ</h1>
+            <div className="inline-flex border-2 border-[#00ff41]/25 bg-[#050505]/75">
+              {TABS.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={activeTab === key}
+                  onClick={() => setActiveTab(key)}
+                  className={`h-10 px-5 text-sm font-bold transition-colors ${
+                    activeTab === key ? "bg-[#00ff41] text-black" : "text-[#00ff41]/60 hover:text-[#00ff41]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {!isArsenal && focusedMs && (
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h2 className="text-[21px] md:text-3xl leading-tight font-bold text-[#00f0ff]">{focusedMs.name}</h2>
+                {focusedMs.id === enteredMsId && <EnteredTag className="text-xs" />}
+              </div>
+            )}
+          </>
+        }
+        corner={
           <HelpButton title="ガレージの使い方">
             <GarageHelp />
           </HelpButton>
-        </div>
-
-        {isLoading ? (
-          <div className="shrink-0 flex justify-center items-center h-64">
-            <SciFiPanel variant="accent">
-              <div className="p-8">
-                <p className="text-xl animate-pulse text-[#00f0ff]">LOADING DATA...</p>
-              </div>
-            </SciFiPanel>
-          </div>
-        ) : (
+        }
+        subject={
+          focusedMs && (
+            <MobileSuitSilhouette
+              name={focusedMs.name}
+              masterMobileSuitId={focusedMs.master_mobile_suit_id}
+              weapons={focusedMs.weapons}
+              missingParts={focusedMs.missing_parts}
+              isLarge
+              className="h-full"
+            />
+          )
+        }
+      >
+        {isArsenal && (
           <div className="max-w-3xl mx-auto w-full flex flex-col flex-1 min-h-0">
-            {activeTab === "MOBILE_SUITS" ? (
-              <MobileSuitList
-                mobileSuits={mobileSuits}
-                selectedMs={selectedMs}
-                onSelect={handleSelectMs}
-              />
-            ) : (
-              <WeaponInventoryList
-                mobileSuits={mobileSuits}
-                isBusy={isSaving}
-                pilot={pilot}
-                onNavigateToEquippedMs={handleNavigateToEquippedMs}
-                onEquip={handleEquipFromInventory}
-                onWeaponUpgraded={handleWeaponUpgraded}
-              />
-            )}
+            <WeaponInventoryList
+              mobileSuits={mobileSuits}
+              isBusy={isSaving}
+              pilot={pilot}
+              onNavigateToEquippedMs={handleNavigateToEquippedMs}
+              onEquip={handleEquipFromInventory}
+              onWeaponUpgraded={handleWeaponUpgraded}
+            />
           </div>
         )}
-
-        {/* Customization Modal */}
-        {showCustomizationModal && selectedMs && (
-          <CustomizationModal
-            mobileSuit={selectedMs}
-            pilot={pilot}
-            formData={formData}
-            isSaving={isSaving}
-            successMessage={successMessage}
-            onFormDataChange={setFormData}
-            onSubmit={handleSubmit}
-            onOpenWeaponModal={handleOpenWeaponModal}
-            onUpgraded={handleUpgraded}
-            onClose={handleCloseCustomizationModal}
-          />
+        {!isArsenal && garageState.kind === "NO_SUIT" && (
+          <Link href="/shop" className={PRIMARY_CLASS}>
+            ショップへ
+          </Link>
         )}
-
-        {/* Weapon Change Modal */}
-        {showWeaponModal && selectedMs && (
-          <WeaponChangeModal
-            selectedMs={selectedMs}
-            selectedWeaponSlot={selectedWeaponSlot}
-            weaponListings={weaponListings}
-            pilot={pilot}
-            ownedMobileSuits={mobileSuits || []}
-            playerWeapons={playerWeapons}
-            previewWeaponId={previewWeaponId}
-            onSetPreviewWeaponId={setPreviewWeaponId}
-            onEquipWeapon={handleEquipWeapon}
-            onClose={handleCloseWeaponModal}
-          />
+        {garageState.kind === "UNAVAILABLE" && (
+          <button type="button" onClick={reloadMobileSuits} className={PRIMARY_CLASS}>
+            もう一度読み込む
+          </button>
         )}
-      </div>
-    </div>
+        {!isArsenal && focusedMs && (
+          <div className="space-y-3">
+            <MobileSuitList
+              mobileSuits={mobileSuits ?? []}
+              selectedId={focusedMs.id}
+              enteredId={enteredMsId}
+              onSelect={setFocusedMsId}
+            />
+            <button type="button" onClick={() => handleSelectMs(focusedMs)} className={PRIMARY_CLASS}>
+              整備する
+            </button>
+          </div>
+        )}
+      </Scene>
+
+      {/* Customization Modal */}
+      {showCustomizationModal && selectedMs && (
+        <CustomizationModal
+          mobileSuit={selectedMs}
+          pilot={pilot}
+          formData={formData}
+          isSaving={isSaving}
+          successMessage={successMessage}
+          onFormDataChange={setFormData}
+          onSubmit={handleSubmit}
+          onOpenWeaponModal={handleOpenWeaponModal}
+          onUpgraded={handleUpgraded}
+          onClose={handleCloseCustomizationModal}
+        />
+      )}
+
+      {/* Weapon Change Modal */}
+      {showWeaponModal && selectedMs && (
+        <WeaponChangeModal
+          selectedMs={selectedMs}
+          selectedWeaponSlot={selectedWeaponSlot}
+          weaponListings={weaponListings}
+          pilot={pilot}
+          ownedMobileSuits={mobileSuits || []}
+          playerWeapons={playerWeapons}
+          previewWeaponId={previewWeaponId}
+          onSetPreviewWeaponId={setPreviewWeaponId}
+          onEquipWeapon={handleEquipWeapon}
+          onClose={handleCloseWeaponModal}
+        />
+      )}
+    </>
   );
 }
-

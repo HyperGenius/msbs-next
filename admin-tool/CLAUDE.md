@@ -17,7 +17,7 @@ NPC の挙動確認・バランス調整を、プレイヤーと同じ条件で�
 
 | Garage の操作 | Garage 側の実装 | Admin Tool（NPC 機・エース機） |
 |---|---|---|
-| 機体名の変更 | `MobileSuitEditor` / `PUT /api/mobile_suits/{id}` | 対応済み（機体タブ） |
+| 機体名の変更 | 画面なし（API は `PUT /api/mobile_suits/{id}`） | 対応済み（機体タブ） |
 | 戦術（ターゲット優先度・交戦距離） | `TacticsSelector` | 対応済み（機体タブ） |
 | 戦術（武装持ち替えポリシー `weapon_switch_policy`） | `TacticsSelector` | 対応済み（機体タブ） |
 | 機体ステータス強化（HP・装甲・機動性・適性/補正） | `StatusTab` / `/api/engineering/*` | 対応済み（値を直接編集。適性/補正は NPC 機のみ） |
