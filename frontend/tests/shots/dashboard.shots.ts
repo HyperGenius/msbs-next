@@ -1,4 +1,4 @@
-import type { AvailableMissionsResponse, MobileSuit, TheaterForecast } from "@/types/battle";
+import type { AvailableMissionsResponse, EntryStatusResponse, MobileSuit, TheaterForecast } from "@/types/battle";
 import type { Locator, Page } from "playwright/test";
 import { defineShots } from "../../tools/ui-shots/kit";
 
@@ -97,11 +97,14 @@ defineShots({
       title: "通常",
       path: "/",
       ready: (page) => page.getByRole("button", { name: "出撃確定" }),
-      prepare: async (page) => {
-        await showDashboard(page, page.getByText("今回の戦域"), "start");
-        // 次のバトルまでの残り時間は、1秒たってから出る
-        await page.clock.runFor(1100);
+      api: {
+        "/api/entries/status": {
+          is_entered: false,
+          entry: null,
+          next_room: { id: "room-1", status: "OPEN", scheduled_at: SPACE.scheduled_at },
+        } satisfies EntryStatusResponse,
       },
+      prepare: (page) => showDashboard(page, page.getByText("今回の戦域"), "start"),
       fullPage: true,
     },
     {

@@ -12,7 +12,7 @@ defineShots({
       title: "通常",
       path: "/sign-up",
       signedOut: true,
-      ready: (page) => page.getByText("地球連邦軍"),
+      ready: (page) => page.getByText("入隊手続き / ENLISTMENT"),
       fullPage: true,
     },
   ],

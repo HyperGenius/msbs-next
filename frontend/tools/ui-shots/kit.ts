@@ -119,6 +119,9 @@ export function defineShots(scenario: ShotScenario) {
         if (state.fullPage) await growToFullPage(page);
       };
       await Promise.race([open(), crashed]);
+      const opened = new URL(page.url()).pathname;
+      const expected = new URL(state.path, page.url()).pathname;
+      if (opened !== expected) throw new Error(`別の画面へ転送されました: ${expected} → ${opened}`);
       await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
 
       const layout = await page.evaluate(measureLayout);
