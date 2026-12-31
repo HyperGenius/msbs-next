@@ -79,14 +79,15 @@ Garageページ（`frontend/src/app/garage/page.tsx`）にタブ切り替えを�
 
 #### 「改造」タブ（`WeaponUpgradePanel.tsx`）
 
-機体の改造（`SuitUpgradePanel.tsx`）と同じ構成要素を配置している。ただし、クレジットの表示と「RANK UP!」は Issue #846 より前の形のまま: 所持金（現在 ➔ 変更後）表示、ステータスごとの行（ランクバッジ + `SciFiBlockIndicator` + `[-]`/`[+]` ステッパー + 1ステップ分のコスト）、末尾の `HoldSciFiButton` 一括確定ボタン。
+機体の改造（`SuitUpgradePanel.tsx`）と同じ部品で組む（Issue #848）。行は `UpgradeStatRow`、下に固定する残高と長押しの確定は `UpgradeFooter`。クレジットを出すのは、行の「次の1段階の値段」と、下の「所持 → 確定後の残高」の2か所だけ。
 
 - `power_bonus`（威力） / `accuracy_bonus`（命中率）の2ステータスを、`SuitUpgradePanel.tsx` の `STAT_TYPES` と同型の `WeaponStatInfo` 配列（`WEAPON_UPGRADE_STATS`、`app/garage/weaponUpgrade.ts`）で定義する。コスト計算式（`baseCost * (1 + bonus / costDivisor)`）・上限（実効値が `base × capMultiplier` に達するまで）は `WeaponEngineeringService`（バックエンド）の定数値をクライアント側にも複製している（`SuitUpgradePanel.tsx` が `EngineeringService` の式を複製しているのと同じパターン）。一覧の「改+N」も同じ定義の増分を使うため、モジュールに切り出している
 - `[-]`/`[+]` ボタンで各ステータスのペンディングステップ数を増減し、`SciFiBlockIndicator` に現在値（緑）・今回追加予定（黄）・残り（黒）を表示する。ステップ数はクライアント側で `simulateSteps` によりコスト・改造後の実効値をシミュレーションし、リアルタイムにプレビューする
-- `[-]`/`[+]` ボタンは指で押しやすいよう 44px（`w-11 h-11`）にしている（Issue #665）。スマホ幅ではインジケーターと同じ行に収まらないため、ステッパーは次の行の右端に折り返す。そのぶん「RANK UP!」はランクバッジの横ではなくラベル行に置いている
+- `[-]`/`[+]` ボタンは指で押しやすいよう 44px（`w-11 h-11`）にする（Issue #665）。ゲージを縮めて、スマホ幅でも1行に収める
+- 合計が所持クレジットを超える段階は選べない
 - 威力・命中率とも「200」「85.0%」のような生の数値は表示せず、ランクバッジとブロックインジケーターのみで現在値・改造後の変化を表現する（`SuitUpgradePanel.tsx` も同様に生値ではなくランク・インジケーター中心の表示にしている）
 - フッターの `HoldSciFiButton`（長押し確定、誤タップ防止）を押すと、ペンディングステップが入っているステータスごとに `POST /api/player-weapons/{pw_id}/upgrade` を順次呼び出す（武器改造には bulk エンドポイントが無いため、同一 `player_weapon_id` への逐次呼び出しで対応。後続の呼び出しは先の更新を含んだ `PlayerWeapon` を返すため、最後のレスポンスが最終状態になる）
-- 改造後の実効値からランク（`getWeaponRank("weapon_power" | "weapon_accuracy", value)`）を計算し、ランクアップする場合は現在ランクの代わりに改造後ランクを表示して「RANK UP!」を添える
+- 改造後の実効値からランク（`getWeaponRank("weapon_power" | "weapon_accuracy", value)`）を計算し、ランクアップする場合は現在ランクの代わりに改造後ランクを表示して枠を光らせる
 - 改造成功時は最後のレスポンスの `player_weapon` を `onUpgraded` で呼び出し元（`WeaponInventoryList`）に渡し、一覧側の `resolveWeaponSpec`（`base_snapshot + custom_stats` をマージして実効スペックを計算）がランクバッジに即座に反映する。同時に `usePlayerWeapons` のSWRキャッシュとパイロットのクレジット残高（`usePilot`）も再検証する（`useGarageEditor.handleWeaponUpgraded`）
 - `GET /api/player-weapons/{pw_id}/upgrade-preview/{stat_type}`（バックエンド実装済み）はこのUIからは呼び出していない。`SuitUpgradePanel.tsx` が機体強化側の `GET /api/engineering/preview/...` を使わずクライアント計算のみで完結させているのと同じ判断で、コスト計算をクライアント側で完結させてAPI往復を減らしている
 

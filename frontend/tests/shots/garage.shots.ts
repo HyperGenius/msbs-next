@@ -215,6 +215,20 @@ defineShots({
     },
     {
       ...MODAL,
+      id: "weapon-upgrade",
+      title: "武器の改造（強化を選んだ）",
+      viewports: ["pc", "phone", "phoneShort"],
+      prepare: async (page) => {
+        await page.getByRole("button", { name: "武器", exact: true }).click();
+        await waitUntilVisible(page, page.getByText("Hyper Bazooka").first());
+        await page.getByText("Hyper Bazooka").first().click();
+        // 1段階だけの項目と、ランクが上がる項目を作る
+        await page.getByRole("button", { name: "威力 ステップを1増やす" }).click();
+        for (let k = 0; k < 10; k++) await page.getByRole("button", { name: "命中率 ステップを1増やす" }).click();
+      },
+    },
+    {
+      ...MODAL,
       id: "aim",
       title: "武器の狙う部位配分",
       prepare: async (page) => {
