@@ -733,6 +733,22 @@ class MasterMobileSuitUpdate(SQLModel):
 # --- Master Weapon Admin Models ---
 
 
+class MobileSuitSyncChange(SQLModel):
+    """機体マスターとの同期で変わる項目."""
+
+    field: str
+    old: float
+    new: float
+    count: int = Field(description="この変更に当てはまる機体数")
+
+
+class MobileSuitSyncResult(SQLModel):
+    """機体マスターから作成済みのプレイヤー機への同期の結果."""
+
+    changes: list[MobileSuitSyncChange]
+    updated_count: int = Field(description="値が変わる（変わった）機体数")
+
+
 class MasterWeaponEntry(SQLModel):
     """マスター武器エントリー定義（管理者用レスポンス）."""
 
