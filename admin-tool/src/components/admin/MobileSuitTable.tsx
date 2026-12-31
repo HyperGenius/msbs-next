@@ -3,8 +3,10 @@
 
 import { useState } from "react";
 import { MasterMobileSuit } from "@/types/admin";
+import { getMissingMobileSuitModelNote } from "@/lib/battleModel";
 import { BlueprintFilter, matchesBlueprintFilter } from "@/lib/blueprint";
 import { BlueprintBadge, BlueprintFilterSelect } from "./BlueprintSettingsFields";
+import { MissingModelIcon } from "./MissingModelIcon";
 
 interface MobileSuitTableProps {
   mobileSuits: MasterMobileSuit[];
@@ -195,6 +197,7 @@ export default function MobileSuitTable({
                   <td className={`${tdClass} text-[#00ff41]/60`}>{ms.id}</td>
                   <td className={`${tdClass} text-[#00ff41]/60`}>{ms.model_number || "—"}</td>
                   <td className={`${tdClass} font-bold ${isSelected ? "text-[#ffb000]" : ""}`}>
+                    <MissingModelIcon note={getMissingMobileSuitModelNote(ms.id)} />
                     {ms.name}
                     {ms.is_trainer && <TrainerBadge ms={ms} />}
                   </td>

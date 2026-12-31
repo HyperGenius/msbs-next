@@ -1361,6 +1361,7 @@ BattleDetailModal
 2. `mobileSuitModel.test.ts` と `MobileSuitModel.stories.tsx` の一覧に足す
 3. Storybook の `Comparison` と、武器を外した `ComparisonUnarmed` で、22px と 35px でも他の機体と見分けられるか確かめる
 4. Storybook の `Joints` で手足を振り、付け根がずれていれば `joints` を直す
+5. `admin-tool/src/lib/battleModel.ts` の一覧にも ID を足す。`gear.ts` の武器名のパターンを変えたときも同じ。ずれていると admin-tool のテストが失敗する
 
 形を作るコツ:
 

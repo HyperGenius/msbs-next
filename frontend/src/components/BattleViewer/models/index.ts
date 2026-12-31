@@ -13,7 +13,7 @@ import { Z_GOK_MODEL } from "./z_gok";
 import { ZAKU_II_MODEL } from "./zaku_ii";
 
 /** 機体マスターの ID → モデル。練習機は元の機体の形を、外見がほぼ同じリック・ドムはドムの形を使う。 */
-const MODELS_BY_MASTER_ID: Record<string, MobileSuitModel> = {
+export const MODELS_BY_MASTER_ID: Record<string, MobileSuitModel> = {
     gundam: GUNDAM_MODEL,
     gm: GM_MODEL,
     gm_trainer: GM_MODEL,
