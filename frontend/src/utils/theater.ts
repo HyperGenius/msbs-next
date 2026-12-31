@@ -41,27 +41,23 @@ export function getViewerEnvironment(
   return battle.viewer_preset ?? battle.environment ?? "SPACE";
 }
 
-/** 予報カードの環境ごとのアイコンと色 */
+/** 戦域の表示に使う、環境ごとのアイコンと色 */
 export interface EnvironmentVisual {
   icon: IconComponent;
   textClass: string;
-  borderClass: string;
 }
 
 const ENVIRONMENT_COLORS: Record<string, Omit<EnvironmentVisual, "icon">> = {
   SPACE: {
     textClass: "text-[#00f0ff]",
-    borderClass: "border-[#00f0ff]/50",
   },
   FOREST: {
     textClass: "text-emerald-400",
-    borderClass: "border-emerald-400/50",
   },
 };
 
 const DEFAULT_ENVIRONMENT_COLORS: Omit<EnvironmentVisual, "icon"> = {
   textClass: "text-[#00ff41]",
-  borderClass: "border-[#00ff41]/30",
 };
 
 /** 環境タイプのアイコンと色を返す。未知の環境タイプは既定の見た目にする。 */

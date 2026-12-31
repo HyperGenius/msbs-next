@@ -1117,7 +1117,7 @@ BattleDetailModal
 | `frontend/src/components/operator/OperatorMessage.tsx`・`history/DebriefingPanel.tsx` | 表示。定義を受け取るだけで、特定のオペレーターを知らない |
 
 - **定義は JSON にできる値だけで書く。** 後から DB と Admin Tool に移せるようにするため。アイコンも SVG のパスの文字列で持つ
-- **オペレーターを足す:** `data/operators.ts` に定義を足し、`useOperator()` で選ぶ。セリフが足りないと型エラーになる
+- **オペレーターを足す:** `data/operators.ts` に定義を足し、`useOperator()` で選ぶ。セリフが足りないと型エラーになる。上半身の絵は [scene.md](scene.md) を参照
 - **セリフの種類を足す:** `LINE_PLACEHOLDERS` にキーと差し込み欄を足し、`operatorReport.ts` で選ぶ
 - 差し込み欄は `{distance_m}` の形で書く。決めた欄だけを使っていることは `tests/unit/operatorReport.test.ts` で確かめる
 - 根拠の文はオペレーターによらず同じ

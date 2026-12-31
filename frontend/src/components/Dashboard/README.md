@@ -4,31 +4,9 @@
 
 ## Components
 
-### CountdownTimer.tsx
-次回バトルまでのカウントダウンタイマーを表示するコンポーネント。
-
-**機能:**
-- JST 21:00 (UTC 12:00) までの残り時間を表示
-- 1秒ごとに自動更新
-- 時間到達時に「集計中...」のステータスを表示
-
-**Props:**
-- `targetTime: Date | null` - カウントダウンの目標時刻
-
 ### EntryDashboard.tsx
-エントリー状況を表示し、エントリー/キャンセル操作を行うダッシュボードコンポーネント。
-
-**機能:**
-- 未エントリー時: 出撃先の選択と、エントリーボタンの表示
-- エントリー済み時: 出撃先の戦域・機体・地形適正と、キャンセルボタンの表示。機体名を押すと、ランクをモーダルで表示
-
-**Props:**
-- `isEntered: boolean` - エントリー済みかどうか
-- `mobileSuit?: MobileSuit` - エントリーに使用する機体情報
-- `onEntry: () => void` - エントリーボタンクリック時のハンドラ
-- `onCancel: () => void` - キャンセルボタンクリック時のハンドラ
-- `isLoading: boolean` - ローディング状態
-- `disabled?: boolean` - ボタンの無効化状態
+トップページのブリーフィング画面。状態に合うセリフと操作を出す。
+仕様は `docs/features/scene.md` を参照。`CountdownTimer`・`TheaterStatus`・`MissionSelector`・`SortieHelp` は、この中で使う。
 
 ### BattleResultModal.tsx
 バトル結果を表示するモーダルコンポーネント。
@@ -47,20 +25,7 @@
 ## Usage
 
 ```tsx
-import CountdownTimer from "@/components/Dashboard/CountdownTimer";
-import EntryDashboard from "@/components/Dashboard/EntryDashboard";
 import BattleResultModal from "@/components/Dashboard/BattleResultModal";
-
-// CountdownTimer
-<CountdownTimer targetTime={new Date("2024-01-01T12:00:00Z")} />
-
-// EntryDashboard
-<EntryDashboard
-  isEntered={false}
-  onEntry={() => console.log("Entry")}
-  onCancel={() => console.log("Cancel")}
-  isLoading={false}
-/>
 
 // BattleResultModal
 <BattleResultModal

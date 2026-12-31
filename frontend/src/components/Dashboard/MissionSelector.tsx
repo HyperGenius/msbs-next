@@ -2,7 +2,6 @@
 "use client";
 
 import { AvailableMission } from "@/types/battle";
-import { describeObjective } from "@/utils/missionName";
 
 interface MissionSelectorProps {
   missions: AvailableMission[];
@@ -12,21 +11,19 @@ interface MissionSelectorProps {
   disabled?: boolean;
 }
 
-/** 出撃先の1枚のカード */
-function OptionCard({
+/** 出撃先の1件。目的は、選んだときにオペレーターが伝える */
+function Option({
   selected,
   disabled,
   onClick,
   title,
-  badge,
-  objective,
+  difficulty,
 }: {
   selected: boolean;
   disabled?: boolean;
   onClick: () => void;
   title: string;
-  badge?: string;
-  objective: string;
+  difficulty?: number;
 }) {
   return (
     <button
@@ -34,60 +31,48 @@ function OptionCard({
       onClick={onClick}
       disabled={disabled}
       aria-pressed={selected}
-      className={`w-full text-left p-3 border-2 font-mono transition-colors no-min-size ${
+      className={`no-min-size w-full min-h-[52px] flex items-center gap-2.5 px-3.5 py-2 border-2 text-left font-bold transition-colors ${
         selected
-          ? "border-[#00ff41] bg-[#00ff41]/10"
-          : "border-[#00ff41]/20 bg-[#0a0a0a] hover:border-[#00ff41]/50"
+          ? "border-[#00ff41] bg-[#0b2413] text-[#00ff41]"
+          : "border-[#00ff41]/20 bg-[#0a0a0a]/90 text-white hover:border-[#00ff41]/50"
       } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className={`font-bold ${selected ? "text-[#00ff41]" : "text-white"}`}>
-          {selected ? "◉ " : "○ "}
-          {title}
+      <span
+        aria-hidden="true"
+        className={`w-3 h-3 shrink-0 rounded-full border-2 border-current ${selected ? "bg-current" : ""}`}
+      />
+      <span className="min-w-0">{title}</span>
+      {difficulty != null && (
+        <span className="ml-auto shrink-0 text-[13px] text-[#ffb000]">
+          <span className="sr-only">難易度 {difficulty}</span>
+          <span aria-hidden="true">{"★".repeat(difficulty)}</span>
         </span>
-        {badge && (
-          <span className="shrink-0 text-[10px] text-[#00ff41]/60 border border-[#00ff41]/30 px-1.5 py-0.5">
-            {badge}
-          </span>
-        )}
-      </div>
-      <p className="mt-1 text-xs text-[#ffb000]/90">{objective}</p>
+      )}
     </button>
   );
 }
 
-/**
- * 出撃先（デイリーバトルロイヤルか作戦）を選ぶカード一覧。
- * モバイル幅でも1列で読めるよう、縦に並べる。
- */
-export default function MissionSelector({
-  missions,
-  selectedMissionId,
-  onSelect,
-  disabled,
-}: MissionSelectorProps) {
+/** 出撃先（デイリーバトルロイヤルか作戦）を選ぶ一覧 */
+export default function MissionSelector({ missions, selectedMissionId, onSelect, disabled }: MissionSelectorProps) {
   // 作戦が無いときは選ぶ余地が無いので出さない
   if (missions.length === 0) return null;
 
   return (
-    <div className="space-y-2 text-left">
-      <p className="text-xs text-[#00ff41]/50 font-mono tracking-widest">出撃先</p>
-      <OptionCard
+    <div role="group" aria-label="出撃先" className="space-y-2">
+      <Option
         selected={selectedMissionId === null}
         disabled={disabled}
         onClick={() => onSelect(null)}
         title="デイリーバトルロイヤル"
-        objective="最後まで生き残り、敵を撃破する"
       />
       {missions.map((mission) => (
-        <OptionCard
+        <Option
           key={mission.id}
           selected={selectedMissionId === mission.id}
           disabled={disabled}
           onClick={() => onSelect(mission.id)}
           title={mission.name}
-          badge={`作戦 ★${mission.difficulty}`}
-          objective={describeObjective(mission)}
+          difficulty={mission.difficulty}
         />
       ))}
     </div>

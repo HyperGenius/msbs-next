@@ -30,6 +30,18 @@ export const LINE_PLACEHOLDERS = {
   RANGED_PENALTY: ["penalty_percent"],
   TERRAIN_AND_RANGED_PENALTY: ["terrain_grade", "penalty_percent"],
   TERRAIN_STRENGTH: ["terrain_grade"],
+  SORTIE_THEATER_HINT: ["hint"],
+  SORTIE_BATTLE_ROYALE: [],
+  SORTIE_RETREAT_SUPPORT: ["ally_count", "required"],
+  SORTIE_ANNIHILATION: [],
+  SORTIE_READY: ["suit"],
+  SORTIE_READY_MISSION: ["suit", "mission"],
+  SORTIE_LOW_TERRAIN: ["environment", "terrain_grade"],
+  SORTIE_PROCESSING: [],
+  SORTIE_CHECKING: [],
+  SORTIE_NO_SUIT: [],
+  SORTIE_SUITS_UNAVAILABLE: [],
+  SORTIE_SIGNED_OUT: [],
 } as const satisfies Record<string, readonly string[]>;
 
 export type OperatorLineKey = keyof typeof LINE_PLACEHOLDERS;
@@ -49,6 +61,8 @@ export interface Operator {
     viewBox: string;
     paths: { d: string; filled?: boolean }[];
   };
+  /** 上半身の絵。`public/` に置いた画像のパスと、画像の元の大きさ。無ければ仮の絵を出す */
+  portrait?: { src: string; width: number; height: number };
   /** `{distance_m}` のような差し込み欄を持つテンプレート。使える欄は LINE_PLACEHOLDERS */
   lines: Record<OperatorLineKey, string>;
 }

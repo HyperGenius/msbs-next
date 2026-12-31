@@ -1,92 +1,35 @@
-"use client";
-
-import { useState, useEffect } from "react";
+/* frontend/src/components/Dashboard/CountdownTimer.tsx */
 
 interface CountdownTimerProps {
   targetTime: Date | null;
+  /** 残り時間（`useCountdown()` の値）。開始時刻が無ければ null */
+  remaining: string | null;
+  isProcessing: boolean;
+  isEntered: boolean;
 }
 
-export default function CountdownTimer({ targetTime }: CountdownTimerProps) {
-  const [timeLeft, setTimeLeft] = useState<string>("");
-  const [isProcessing, setIsProcessing] = useState(false);
+const START_TIME_FORMAT = new Intl.DateTimeFormat("ja-JP", {
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
 
-  useEffect(() => {
-    if (!targetTime) return;
-
-    const updateCountdown = () => {
-      const now = new Date();
-      const diff = targetTime.getTime() - now.getTime();
-
-      // 時間になった場合
-      if (diff <= 0) {
-        setIsProcessing(true);
-        setTimeLeft("00:00:00");
-        return;
-      }
-
-      // 時間、分、秒を計算
-      const hours = Math.floor(diff / (1000 * 60 * 60));
-      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-
-      setTimeLeft(
-        `${hours.toString().padStart(2, "0")}:${minutes
-          .toString()
-          .padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`
-      );
-      setIsProcessing(false);
-    };
-
-    // 初回実行
-    updateCountdown();
-
-    // 1秒ごとに更新
-    const interval = setInterval(updateCountdown, 1000);
-
-    return () => clearInterval(interval);
-  }, [targetTime]);
-
-  const formattedStartTime = targetTime
-    ? new Intl.DateTimeFormat("ja-JP", {
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      }).format(targetTime)
-    : null;
-
-  if (isProcessing) {
-    return (
-      <div className="bg-[#0a0a0a] border-2 border-[#ffb000]/50 p-4 sm:p-6 text-center">
-        <div className="text-[#ffb000]/60 text-xs font-bold mb-2 tracking-widest">
-          STATUS
-        </div>
-        <div className="text-3xl sm:text-4xl font-bold text-[#ffb000] animate-pulse font-mono">
-          集計中...
-        </div>
-        <div className="text-xs text-[#ffb000]/40 mt-2">
-          バトル処理を実行しています
-        </div>
-      </div>
-    );
-  }
-
+/** 次のバトルまでの残り時間と開始時刻。オペレーターの横に重ねて置く */
+export default function CountdownTimer({ targetTime, remaining, isProcessing, isEntered }: CountdownTimerProps) {
   return (
-    <div className="bg-[#0a0a0a] border-2 border-[#00ff41]/30 p-4 sm:p-6 text-center">
-      <div className="text-4xl sm:text-5xl md:text-6xl font-bold text-[#00ff41] font-mono tracking-wider">
-        {targetTime ? timeLeft : "--:--:--"}
-      </div>
-      {formattedStartTime && (
-        <div className="text-xs text-[#00ff41]/50 mt-2 font-mono">
-          {formattedStartTime} 開始
-        </div>
-      )}
-      {!formattedStartTime && (
-        <div className="text-xs text-[#00ff41]/30 mt-2">
-          毎日 JST 21:00 / UTC 12:00
-        </div>
-      )}
-    </div>
+    <>
+      {!isProcessing && <p className="text-[13px]">{isEntered ? "出撃待機中" : "出撃まで"}</p>}
+      <p
+        role="timer"
+        className={`text-[32px] md:text-[56px] leading-[1.1] font-bold tracking-[0.04em] ${
+          isProcessing ? "text-[#ffb000]" : ""
+        }`}
+      >
+        {isProcessing ? "集計中" : (remaining ?? "--:--:--")}
+      </p>
+      <p className="text-[13px]">{targetTime ? START_TIME_FORMAT.format(targetTime) : "毎日 21:00"}</p>
+    </>
   );
 }
