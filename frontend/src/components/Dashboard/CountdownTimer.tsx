@@ -74,15 +74,12 @@ export default function CountdownTimer({ targetTime }: CountdownTimerProps) {
 
   return (
     <div className="bg-[#0a0a0a] border-2 border-[#00ff41]/30 p-4 sm:p-6 text-center">
-      <div className="text-[#00ff41]/50 text-xs font-bold mb-2 tracking-widest">
-        NEXT BATTLE IN
-      </div>
       <div className="text-4xl sm:text-5xl md:text-6xl font-bold text-[#00ff41] font-mono tracking-wider">
         {targetTime ? timeLeft : "--:--:--"}
       </div>
       {formattedStartTime && (
         <div className="text-xs text-[#00ff41]/50 mt-2 font-mono">
-          START: {formattedStartTime}
+          {formattedStartTime} 開始
         </div>
       )}
       {!formattedStartTime && (

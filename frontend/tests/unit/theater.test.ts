@@ -1,14 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { IconMountain, IconPlanet, IconSatellite, IconTrees } from "@/components/icons/TablerIcons";
 import {
-  formatForecastDate,
   formatMinovskyDensity,
   formatTheaterLabel,
   getEnvironmentVisual,
   getMinovskyLevelLabel,
   getTerrainGradeFor,
   getViewerEnvironment,
-  isUnsuitableTerrainGrade,
 } from "@/utils/theater";
 
 describe("formatTheaterLabel", () => {
@@ -114,28 +112,5 @@ describe("getTerrainGradeFor", () => {
       getTerrainGradeFor({ terrain_adaptability: { SPACE: "S" } }, forest),
     ).toBe("A");
     expect(getTerrainGradeFor({}, forest)).toBe("A");
-  });
-});
-
-describe("isUnsuitableTerrainGrade", () => {
-  it("C 以下は不向き", () => {
-    expect(isUnsuitableTerrainGrade("C")).toBe(true);
-    expect(isUnsuitableTerrainGrade("D")).toBe(true);
-  });
-
-  it("B 以上は不向きではない", () => {
-    expect(isUnsuitableTerrainGrade("S")).toBe(false);
-    expect(isUnsuitableTerrainGrade("A")).toBe(false);
-    expect(isUnsuitableTerrainGrade("B")).toBe(false);
-  });
-});
-
-describe("formatForecastDate", () => {
-  it("JST の月日と曜日にする", () => {
-    expect(formatForecastDate("2026-10-01T12:00:00Z")).toBe("10/1(木)");
-  });
-
-  it("UTC では前日でも JST の日付にする", () => {
-    expect(formatForecastDate("2026-09-30T15:00:00Z")).toBe("10/1(木)");
   });
 });

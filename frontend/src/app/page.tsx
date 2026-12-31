@@ -9,7 +9,6 @@ import {
   useMissions,
   useMobileSuits,
   useEntryStatus,
-  useEntryCount,
   usePilot,
   useBattleHistory,
   useUnreadBattleResults,
@@ -25,11 +24,12 @@ import BattleResultModal from "@/components/Dashboard/BattleResultModal";
 import BattleDetailModal from "@/components/history/BattleDetailModal";
 import EntrySelectionModal from "@/components/Dashboard/EntrySelectionModal";
 import OnboardingOverlay from "@/components/Tutorial/OnboardingOverlay";
-import { SciFiHeading } from "@/components/ui";
+import { HelpButton, SciFiHeading } from "@/components/ui";
 import DevSimulationPanel from "@/components/Dashboard/DevSimulationPanel";
 import BattleResultAnnouncer from "@/components/Dashboard/BattleResultAnnouncer";
 import RewardPanel from "@/components/Dashboard/RewardPanel";
 import TurnController from "@/components/Dashboard/TurnController";
+import SortieHelp from "@/components/Dashboard/SortieHelp";
 import SystemBootScreen from "@/components/Dashboard/SystemBootScreen";
 import { useOnboarding } from "@/hooks/useOnboarding";
 import { useBattleSimulation } from "@/hooks/useBattleSimulation";
@@ -54,12 +54,11 @@ export default function Home() {
   const { missions, isLoading: missionsLoading } = useMissions();
   const { mobileSuits, isLoading: mobileSuitsLoading, mutate: mutateMobileSuits } = useMobileSuits();
   const { entryStatus, isLoading: entryStatusLoading, mutate: mutateEntryStatus } = useEntryStatus();
-  const { entryCount, mutate: mutateEntryCount } = useEntryCount();
   const { pilot, isLoading: pilotLoading, isNotFound: pilotNotFound, mutate: mutatePilot } = usePilot();
   const { battles, isLoading: battlesLoading } = useBattleHistory(1);
   const { unreadBattles, mutate: mutateUnreadBattles } = useUnreadBattleResults();
   const { forecasts } = useTheaterForecast();
-  const { availableMissions, theater: missionTheater } = useAvailableMissions();
+  const { availableMissions } = useAvailableMissions();
 
   // バトル結果モーダルの状態（シミュレーション・未読キュー共通）
   const [showResultModal, setShowResultModal] = useState(false);
@@ -133,7 +132,6 @@ export default function Home() {
   } = useEntryAction({
     mobileSuits,
     mutateEntryStatus,
-    mutateEntryCount,
     availableMissionIds: availableMissions?.map((m) => m.id),
   });
 
@@ -230,21 +228,19 @@ export default function Home() {
           </div>
         )}
 
-        {/* Countdown Timer */}
-        <div className="mb-4 sm:mb-6">
-          <div className="flex items-center gap-2 mb-3">
-            <span className="text-[#00ff41]/40 font-mono text-xs tracking-widest">{"// NEXT BATTLE"}</span>
-            <div className="flex-1 h-px bg-[#00ff41]/20"></div>
-          </div>
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <SciFiHeading level={1}>Next Battle</SciFiHeading>
+          <HelpButton title="出撃のしかた">
+            <SortieHelp />
+          </HelpButton>
+        </div>
+
+        <div className="mb-3">
           <CountdownTimer targetTime={getNextBattleTime()} />
         </div>
 
         {/* Entry Dashboard */}
         <div className="mb-4 sm:mb-8">
-          <div className="flex items-center gap-2 mb-3">
-            <span className="text-[#00ff41]/40 font-mono text-xs tracking-widest">{"// CURRENT ENTRY"}</span>
-            <div className="flex-1 h-px bg-[#00ff41]/20"></div>
-          </div>
           {!isSignedIn ? (
             <div className="text-[#ffb000] p-4 border border-[#ffb000]/30 font-mono text-sm bg-[#0a0a0a]">
               エントリーするにはログインが必要です
@@ -254,7 +250,6 @@ export default function Home() {
           ) : (
             <EntryDashboard
               isEntered={entryStatus?.is_entered || false}
-              entryCount={entryCount}
               mobileSuit={
                 entryStatus?.is_entered && mobileSuits
                   ? mobileSuits.find((ms) => ms.id === entryStatus.entry?.mobile_suit_id)
@@ -262,7 +257,6 @@ export default function Home() {
               }
               forecasts={forecasts}
               availableMissions={availableMissions}
-              theater={missionTheater}
               // 無効になった作戦を選んだままにしないよう、一覧に無ければバトルロイヤルに戻す
               selectedMissionId={
                 availableMissions?.some((m) => m.id === entryMissionId)

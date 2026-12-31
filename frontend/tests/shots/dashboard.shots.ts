@@ -1,6 +1,6 @@
 import type { AvailableMissionsResponse, EntryStatusResponse, MobileSuit, TheaterForecast } from "@/types/battle";
 import type { Locator, Page } from "playwright/test";
-import { defineShots } from "../../tools/ui-shots/kit";
+import { defineShots, waitUntilVisible } from "../../tools/ui-shots/kit";
 
 /** ホーム画面の戦域予報とエントリー。 */
 
@@ -89,7 +89,6 @@ defineShots({
     "/api/theaters/forecast": [SPACE, FOREST, GROUND],
     "/api/missions/available": MISSIONS,
     "/api/entries/status": { is_entered: false, entry: null, next_room: null },
-    "/api/entries/count": { count: 7 },
   },
   states: [
     {
@@ -104,7 +103,7 @@ defineShots({
           next_room: { id: "room-1", status: "OPEN", scheduled_at: SPACE.scheduled_at },
         } satisfies EntryStatusResponse,
       },
-      prepare: (page) => showDashboard(page, page.getByText("今回の戦域"), "start"),
+      prepare: (page) => showDashboard(page, page.getByText("ソロモン宙域").first(), "start"),
       fullPage: true,
     },
     {
@@ -112,7 +111,7 @@ defineShots({
       title: "未エントリー",
       path: "/",
       ready: (page) => page.getByRole("button", { name: "出撃確定" }),
-      prepare: (page) => showDashboard(page, page.getByText("今回の戦域"), "start"),
+      prepare: (page) => showDashboard(page, page.getByText("ソロモン宙域").first(), "start"),
     },
     {
       id: "entry-button",
@@ -132,8 +131,38 @@ defineShots({
           next_room: null,
         },
       },
-      ready: (page) => page.getByText("この戦域には不向き"),
-      prepare: (page) => showDashboard(page, page.getByText("今回の戦域"), "start"),
+      ready: (page) => page.getByRole("button", { name: "エントリーをキャンセル" }),
+      prepare: (page) => showDashboard(page, page.getByText("ソロモン宙域").first(), "start"),
+      fullPage: true,
+    },
+    {
+      id: "suit-ranks",
+      title: "エントリー済みの機体のランク",
+      path: "/",
+      api: {
+        "/api/entries/status": {
+          is_entered: true,
+          entry: { id: "e1", mobile_suit_id: "ms-1", mission_id: null },
+          next_room: null,
+        },
+      },
+      ready: (page) => page.getByRole("button", { name: "エントリーをキャンセル" }),
+      prepare: async (page) => {
+        await page.getByText("SKIP").click();
+        await page.getByRole("button", { name: "Zaku II" }).click();
+        await waitUntilVisible(page, page.getByRole("dialog"));
+      },
+    },
+    {
+      id: "help",
+      title: "ヘルプを開いた",
+      path: "/",
+      ready: (page) => page.getByRole("button", { name: "出撃確定" }),
+      prepare: async (page) => {
+        await page.getByText("SKIP").click();
+        await page.getByRole("button", { name: "出撃のしかた" }).click();
+        await waitUntilVisible(page, page.getByRole("dialog"));
+      },
     },
   ],
 });

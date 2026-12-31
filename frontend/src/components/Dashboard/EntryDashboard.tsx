@@ -1,25 +1,23 @@
 /* frontend/src/components/Dashboard/EntryDashboard.tsx */
 "use client";
 
-import { useState } from "react";
+import { ReactNode, useCallback, useRef, useState } from "react";
 import { AvailableMission, MobileSuit, TheaterForecast } from "@/types/battle";
-import { getRankColor } from "@/utils/rankUtils";
+import { TitledModal } from "@/components/ui";
+import { getMobileSuitRanks, getRankColor } from "@/utils/rankUtils";
 import { STATUS_LABELS } from "@/utils/displayUtils";
-import MobileSuitRankBadges from "./MobileSuitRankBadges";
+import { getTerrainGradeFor } from "@/utils/theater";
 import TheaterForecastCard from "./TheaterForecastCard";
 import MissionSelector from "./MissionSelector";
-import { INLINE_ICON, IconPlayerPlayFilled, IconUsers } from "@/components/icons/TablerIcons";
+import { IconPlayerPlayFilled } from "@/components/icons/TablerIcons";
 
 interface EntryDashboardProps {
   isEntered: boolean;
-  entryCount: number;
   mobileSuit?: MobileSuit;
   /** 戦域予報。取得前は undefined */
   forecasts?: TheaterForecast[];
   /** エントリーできる作戦。取得前・無いときは空 */
   availableMissions?: AvailableMission[];
-  /** 今回の開催の戦域（作戦カードに表示） */
-  theater?: TheaterForecast | null;
   /** 選択中の作戦ID。null はデイリーバトルロイヤル */
   selectedMissionId?: number | null;
   /** エントリー済みの出撃先の作戦ID。null はバトルロイヤル */
@@ -31,19 +29,12 @@ interface EntryDashboardProps {
   disabled?: boolean;
 }
 
-/*
- * エントリー状況を表示するダッシュボードコンポーネント
-  * - 先頭に今回と次回以降の戦域予報を表示
-  * - エントリー済みの場合は機体情報と参加者数、キャンセルボタンを表示
-  * - 未エントリーの場合はエントリーボタンと参加者数を表示
-*/
+/** 今回の戦域と、エントリーの操作（エントリー済みなら登録内容と取り消し）を表示する。 */
 export default function EntryDashboard({
   isEntered,
-  entryCount,
   mobileSuit,
   forecasts,
   availableMissions = [],
-  theater = null,
   selectedMissionId = null,
   enteredMissionId = null,
   onSelectMission,
@@ -52,120 +43,17 @@ export default function EntryDashboard({
   isLoading,
   disabled = false,
 }: EntryDashboardProps) {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const enteredMission =
-    enteredMissionId != null
-      ? availableMissions.find((m) => m.id === enteredMissionId)
-      : undefined;
+  const theater = forecasts?.find((f) => f.is_current);
 
   if (isEntered && mobileSuit) {
+    const missionName =
+      enteredMissionId == null
+        ? null
+        : (availableMissions.find((m) => m.id === enteredMissionId)?.name ?? `Mission ${enteredMissionId}`);
     return (
       <div className="space-y-3">
-        <TheaterForecastCard forecasts={forecasts} mobileSuit={mobileSuit} />
-
-        {/* エントリー確認ステータス */}
-        <div className="bg-[#0a0a0a] border-2 border-[#00ff41]/50 p-4">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 bg-[#00ff41] rounded-full animate-pulse"></div>
-              <span className="text-[#00ff41] font-bold font-mono text-sm tracking-widest">
-                ENTRY CONFIRMED
-              </span>
-            </div>
-            <span className="text-xs text-[#00ff41]/50 font-mono border border-[#00ff41]/30 px-2 py-0.5">
-              ✓ エントリー完了
-            </span>
-          </div>
-
-          {/* 機体名 + ランクバッジ */}
-          <div className="space-y-2">
-            <div className="flex items-baseline gap-3">
-              <span className="text-[#00ff41]/50 font-mono text-xs">出撃先</span>
-              <span className="text-[#ffb000] font-bold font-mono">
-                {enteredMissionId == null
-                  ? "デイリーバトルロイヤル"
-                  : `作戦: ${enteredMission?.name ?? `Mission ${enteredMissionId}`}`}
-              </span>
-            </div>
-            <div className="flex items-baseline gap-3">
-              <span className="text-[#00ff41]/50 font-mono text-xs">機体名</span>
-              <span className="text-white font-bold font-mono">{mobileSuit.name}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[#00ff41]/50 font-mono text-xs">Specs</span>
-              <MobileSuitRankBadges mobileSuit={mobileSuit} />
-            </div>
-          </div>
-
-          {/* アコーディオン：詳細パラメータ */}
-          {/* 将来的にパイロットパラメータと統合したレーダーチャート表示でも面白いかもしれない */}
-          <button
-            onClick={() => setIsExpanded(!isExpanded)}
-            aria-expanded={isExpanded}
-            className="w-full flex items-center justify-between px-3 py-2 mt-3 text-xs font-mono text-[#00ff41]/50 border border-[#00ff41]/20 hover:border-[#00ff41]/50 hover:text-[#00ff41]/80 transition-colors no-min-size"
-          >
-            <span>詳細パラメータを展開</span>
-            <span>{isExpanded ? "▲" : "▼"}</span>
-          </button>
-
-          {isExpanded && (
-            <div className="mt-2 bg-[#050505] border border-[#00ff41]/20 p-3 font-mono text-xs">
-              {/* 機体の詳細パラメータ,ランクバッジと情報が重複しているため改善が必要 */}
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
-                <div>
-                  <span className="text-[#00ff41]/50">{STATUS_LABELS.hp}:</span>{" "}
-                  {mobileSuit.hp_rank && (
-                    <span className={`ml-1 ${getRankColor(mobileSuit.hp_rank)}`}>
-                      {mobileSuit.hp_rank}
-                    </span>
-                  )}
-                </div>
-                <div>
-                  <span className="text-[#00ff41]/50">{STATUS_LABELS.armor}:</span>{" "}
-                  {mobileSuit.armor_rank && (
-                    <span className={`ml-1 ${getRankColor(mobileSuit.armor_rank)}`}>
-                      {mobileSuit.armor_rank}
-                    </span>
-                  )}
-                </div>
-                <div>
-                  <span className="text-[#00ff41]/50">{STATUS_LABELS.mobility}:</span>{" "}
-                  {mobileSuit.mobility_rank && (
-                    <span className={`ml-1 ${getRankColor(mobileSuit.mobility_rank)}`}>
-                      {mobileSuit.mobility_rank}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* パイロットパラメータを表示する予定, 機体詳細パラメータ整理のタイミングで改修 */}
-
-              {/* 機体の武装表示 */}
-              {mobileSuit.weapons && mobileSuit.weapons.length > 0 && (
-                <div className="mt-2 pt-2 border-t border-[#00ff41]/10">
-                  <span className="text-[#00ff41]/50 block mb-1">武装:</span>
-                  {mobileSuit.weapons.map((w) => (
-                    <div key={w.id} className="text-[#00ff41]/70 ml-2 py-0.5">
-                      {w.name}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* 参加者数（作戦は専用ルームなので出さない） */}
-        {enteredMissionId == null && (
-        <div className="bg-[#0a0a0a] border border-[#00ff41]/20 p-3 flex items-center justify-between font-mono text-xs">
-          <span className="text-[#00ff41]/50">現在の参加エントリー数</span>
-          <span className="text-[#00ff41] font-bold text-lg">
-            {entryCount} <span className="text-[#00ff41]/40 text-xs">機</span>
-          </span>
-        </div>
-        )}
-
-        {/* キャンセルボタン */}
+        <TheaterForecastCard forecasts={forecasts} />
+        <EnteredCard mobileSuit={mobileSuit} theater={theater} missionName={missionName} />
         <button
           onClick={onCancel}
           disabled={isLoading}
@@ -181,32 +69,18 @@ export default function EntryDashboard({
     );
   }
 
-  // 未エントリー時
   return (
     <div className="space-y-3">
       <TheaterForecastCard forecasts={forecasts} />
 
-      {/* エントリーボタン */}
-      <div className="bg-[#0a0a0a] border-2 border-[#00ff41]/20 p-6 text-center">
-        <div className="mb-5">
-          <h3 className="text-sm font-bold font-mono text-[#00ff41]/70 mb-1 tracking-widest">
-            次回バトルへの参加登録
-          </h3>
-          <p className="text-xs text-[#00ff41]/40 font-mono">
-            エントリーすると次回の定期バトルに参加できます
-          </p>
-        </div>
-
+      <div className="bg-[#0a0a0a] border-2 border-[#00ff41]/20 p-4 sm:p-6 space-y-4">
         {onSelectMission && (
-          <div className="mb-5">
-            <MissionSelector
-              missions={availableMissions}
-              theater={theater}
-              selectedMissionId={selectedMissionId}
-              onSelect={onSelectMission}
-              disabled={isLoading}
-            />
-          </div>
+          <MissionSelector
+            missions={availableMissions}
+            selectedMissionId={selectedMissionId}
+            onSelect={onSelectMission}
+            disabled={isLoading}
+          />
         )}
 
         <button
@@ -228,29 +102,85 @@ export default function EntryDashboard({
           )}
         </button>
 
-        {disabled && (
-          <p className="text-xs text-[#ffb000]/70 font-mono mt-3">
-            ※ エントリーするには機体が必要です
-          </p>
-        )}
+        {disabled && <p className="text-sm text-[#ffb000] font-mono">出撃できる機体がありません</p>}
       </div>
-
-      {/* 参加者数（バトルロイヤルのみ） */}
-      {selectedMissionId == null && (
-      <div className="bg-[#0a0a0a] border border-[#00ff41]/20 p-3 font-mono">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs text-[#00ff41]/50"><IconUsers className={INLINE_ICON} /> 現在の参加者</span>
-          <span className="text-[#00f0ff] font-bold text-xl">{entryCount}</span>
-        </div>
-        <div className="h-1.5 bg-[#050505] border border-[#00ff41]/10 overflow-hidden">
-          <div
-            className="h-full bg-[#00ff41]/60 transition-all duration-500"
-            style={{ width: `${Math.min(entryCount * 10, 100)}%` }}
-          ></div>
-        </div>
-      </div>
-      )}
     </div>
   );
 }
 
+/** 登録内容の1行。 */
+function EnteredRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <dt className="w-16 shrink-0 text-xs text-[#00ff41]/50">{label}</dt>
+      <dd className="min-w-0 font-bold">{children}</dd>
+    </div>
+  );
+}
+
+/** エントリー済みの登録内容。機体名を押すと、機体のランクをモーダルで見せる。 */
+function EnteredCard({
+  mobileSuit,
+  theater,
+  missionName,
+}: {
+  mobileSuit: MobileSuit;
+  /** 今回の戦域。予報が無ければ undefined */
+  theater?: TheaterForecast;
+  /** 作戦名。バトルロイヤルなら null */
+  missionName: string | null;
+}) {
+  const [isRankOpen, setIsRankOpen] = useState(false);
+  const suitButtonRef = useRef<HTMLButtonElement>(null);
+  const closeRank = useCallback(() => {
+    setIsRankOpen(false);
+    suitButtonRef.current?.focus();
+  }, []);
+
+  const terrainGrade = theater ? getTerrainGradeFor(mobileSuit, theater) : null;
+  const destination = theater
+    ? `${theater.theater_name}${missionName ? `（作戦: ${missionName}）` : ""}`
+    : (missionName ?? "デイリーバトルロイヤル");
+  const ranks = getMobileSuitRanks(mobileSuit);
+
+  return (
+    <div className="bg-[#0a0a0a] border-2 border-[#00ff41]/50 p-4 font-mono">
+      <div className="flex items-center gap-2 mb-2">
+        <div className="w-2 h-2 bg-[#00ff41] rounded-full animate-pulse" />
+        <span className="font-bold text-[#00ff41]">エントリー済み</span>
+      </div>
+      <dl className="space-y-1">
+        <EnteredRow label="出撃先">
+          <span className="text-[#ffb000]">{destination}</span>
+        </EnteredRow>
+        <EnteredRow label="機体">
+          <button
+            ref={suitButtonRef}
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setIsRankOpen(true)}
+            className="text-left text-white underline decoration-[#00ff41]/60 underline-offset-4 hover:text-[#00ff41]"
+          >
+            {mobileSuit.name}
+          </button>
+        </EnteredRow>
+        {theater && terrainGrade && (
+          <EnteredRow label={`${theater.environment_name}適正`}>
+            <span className={getRankColor(terrainGrade)}>{terrainGrade}</span>
+          </EnteredRow>
+        )}
+      </dl>
+
+      <TitledModal isOpen={isRankOpen} onClose={closeRank} title={mobileSuit.name}>
+        <dl>
+          {(["hp", "armor", "mobility"] as const).map((key) => (
+            <div key={key} className="flex items-center justify-between py-3 border-t border-[#00f0ff]/20">
+              <dt>{STATUS_LABELS[key]}</dt>
+              <dd className={`text-lg font-bold ${getRankColor(ranks[key])}`}>{ranks[key]}</dd>
+            </div>
+          ))}
+        </dl>
+      </TitledModal>
+    </div>
+  );
+}

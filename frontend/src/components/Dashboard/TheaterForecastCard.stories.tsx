@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import TheaterForecastCard from "./TheaterForecastCard";
-import { MobileSuit, TheaterForecast } from "@/types/battle";
+import { TheaterForecast } from "@/types/battle";
 
 const meta: Meta<typeof TheaterForecastCard> = {
   title: "Dashboard/TheaterForecastCard",
@@ -71,42 +71,16 @@ const forestForecasts: TheaterForecast[] = [
   { ...jungle, scheduled_at: "2026-10-04T12:00:00Z", is_current: false },
 ];
 
-const gundam: MobileSuit = {
-  id: "ms-001",
-  name: "RX-78-2 ガンダム",
-  max_hp: 1200,
-  current_hp: 1200,
-  armor: 70,
-  mobility: 1.6,
-  position: { x: 0, y: 0, z: 0 },
-  side: "PLAYER",
-  tactics: { priority: "CLOSEST", range: "BALANCED" },
-  weapons: [],
-  terrain_adaptability: { SPACE: "A", GROUND: "A", FOREST: "B" },
-};
-
-const zakuSpaceOnly: MobileSuit = {
-  ...gundam,
-  id: "ms-002",
-  name: "MS-06R ザクII 高機動型",
-  terrain_adaptability: { SPACE: "S", FOREST: "D" },
-};
-
 // ── ストーリー ──────────────────────────────────────────────
 
-/** 宇宙の戦域（未エントリー: 機体の地形適正は出さない） */
+/** 宇宙の戦域 */
 export const Space: Story = {
   args: { forecasts: spaceForecasts },
 };
 
-/** 森林の戦域（エントリー中の機体の地形適正 B） */
+/** 森林の戦域 */
 export const Forest: Story = {
-  args: { forecasts: forestForecasts, mobileSuit: gundam },
-};
-
-/** 不向きな機体（地形適正 C 以下で注意表示） */
-export const UnsuitableMobileSuit: Story = {
-  args: { forecasts: forestForecasts, mobileSuit: zakuSpaceOnly },
+  args: { forecasts: forestForecasts },
 };
 
 /** 予報なし（有効な戦域が無い） */
@@ -128,6 +102,5 @@ export const UnknownEnvironment: Story = {
         is_current: true,
       },
     ],
-    mobileSuit: gundam,
   },
 };

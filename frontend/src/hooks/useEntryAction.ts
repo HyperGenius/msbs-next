@@ -8,7 +8,6 @@ import { entryBattle, cancelEntry } from "@/services/api";
 interface UseEntryActionOptions {
   mobileSuits: MobileSuit[] | undefined;
   mutateEntryStatus: () => void;
-  mutateEntryCount: () => void;
   /** エントリーできる作戦のID。一覧に無い作戦は選択を無視してバトルロイヤルにする */
   availableMissionIds?: number[];
 }
@@ -31,7 +30,6 @@ interface UseEntryActionReturn {
 export function useEntryAction({
   mobileSuits,
   mutateEntryStatus,
-  mutateEntryCount,
   availableMissionIds,
 }: UseEntryActionOptions): UseEntryActionReturn {
   const [entryLoading, setEntryLoading] = useState(false);
@@ -60,7 +58,6 @@ export function useEntryAction({
           : null;
       await entryBattle(mobileSuitId, missionId);
       await mutateEntryStatus();
-      await mutateEntryCount();
       setShowEntryModal(false);
     } catch (error) {
       console.error("Error creating entry:", error);
@@ -79,7 +76,6 @@ export function useEntryAction({
     try {
       await cancelEntry();
       await mutateEntryStatus();
-      await mutateEntryCount();
     } catch (error) {
       console.error("Error cancelling entry:", error);
       alert(
