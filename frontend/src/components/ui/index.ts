@@ -7,3 +7,4 @@ export { default as SciFiSelect } from "./SciFiSelect";
 export { default as SciFiProgress } from "./SciFiProgress";
 export { default as SciFiBlockIndicator } from "./SciFiBlockIndicator";
 export { default as HoldSciFiButton } from "./HoldSciFiButton";
+export { default as HelpButton } from "./HelpButton";
