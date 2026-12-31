@@ -2,7 +2,7 @@
 "use client";
 
 import useSWR from "swr";
-import { MasterMobileSuit, MasterMobileSuitCreate, MasterMobileSuitUpdate } from "@/types/admin";
+import { MasterMobileSuit, MasterMobileSuitCreate, MasterMobileSuitUpdate, MobileSuitSyncResult } from "@/types/admin";
 import { applyBlueprintInput, defaultBlueprintSettings } from "@/lib/blueprint";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
@@ -21,6 +21,28 @@ function adminFetcher(url: string) {
     }
     return res.json();
   });
+}
+
+async function requestSync(path: string, method: "GET" | "POST"): Promise<MobileSuitSyncResult> {
+  const res = await fetch(`${ENDPOINT}/${path}`, {
+    method,
+    headers: { "X-API-Key": ADMIN_API_KEY },
+  });
+  if (!res.ok) {
+    const detail = await res.json().catch(() => ({}));
+    throw new Error(detail.detail || `Sync failed: ${res.status}`);
+  }
+  return res.json();
+}
+
+/** 保存済みの機体マスターと、作成済みのプレイヤー機との差分を取得する。書き込まない */
+export function previewMobileSuitSync(msId: string): Promise<MobileSuitSyncResult> {
+  return requestSync(`${msId}/sync-preview`, "GET");
+}
+
+/** 保存済みの機体マスターの値を、作成済みのプレイヤー機へ反映する */
+export function applyMobileSuitSync(msId: string): Promise<MobileSuitSyncResult> {
+  return requestSync(`${msId}/sync`, "POST");
 }
 
 /**

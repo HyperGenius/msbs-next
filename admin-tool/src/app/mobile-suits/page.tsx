@@ -2,12 +2,13 @@
 "use client";
 
 import { useState } from "react";
-import { useAdminMobileSuits } from "@/hooks/useAdminMobileSuits";
-import { MasterMobileSuit, MasterMobileSuitCreate } from "@/types/admin";
+import { applyMobileSuitSync, previewMobileSuitSync, useAdminMobileSuits } from "@/hooks/useAdminMobileSuits";
+import { MasterMobileSuit, MasterMobileSuitCreate, MobileSuitSyncResult } from "@/types/admin";
 import MobileSuitTable from "@/components/admin/MobileSuitTable";
 import MobileSuitEditForm, { MobileSuitSubmitValues } from "@/components/admin/MobileSuitEditForm";
 import MobileSuitRadarChart from "@/components/admin/MobileSuitRadarChart";
 import CombatSimulationPanel from "@/components/admin/CombatSimulationPanel";
+import MobileSuitSyncDialog from "@/components/admin/MobileSuitSyncDialog";
 import CloneDialog from "@/components/admin/CloneDialog";
 import { SciFiPanel, SciFiHeading, SciFiButton } from "@/components/ui";
 
@@ -28,6 +29,10 @@ export default function AdminMobileSuitsPage() {
   const [toast, setToast] = useState<Toast | null>(null);
   const [cloneSource, setCloneSource] = useState<MasterMobileSuit | null>(null);
   const [deleteConfirmMs, setDeleteConfirmMs] = useState<MasterMobileSuit | null>(null);
+  // 差分の取得中に別の機体を選んでも、取得した機体に反映するため、機体と差分を組で持つ
+  const [syncTarget, setSyncTarget] = useState<{ ms: MasterMobileSuit; preview: MobileSuitSyncResult } | null>(null);
+  const [isSyncLoading, setIsSyncLoading] = useState(false);
+  const [isSyncApplying, setIsSyncApplying] = useState(false);
 
   function showToast(message: string, type: "success" | "error") {
     setToast({ message, type });
@@ -65,6 +70,31 @@ export default function AdminMobileSuitsPage() {
       showToast(e instanceof Error ? e.message : "エラーが発生しました", "error");
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  async function handleSyncRequest(ms: MasterMobileSuit) {
+    setIsSyncLoading(true);
+    try {
+      setSyncTarget({ ms, preview: await previewMobileSuitSync(ms.id) });
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "差分の取得に失敗しました", "error");
+    } finally {
+      setIsSyncLoading(false);
+    }
+  }
+
+  async function handleSyncApply() {
+    if (!syncTarget) return;
+    setIsSyncApplying(true);
+    try {
+      const result = await applyMobileSuitSync(syncTarget.ms.id);
+      showToast(`${syncTarget.ms.name}: 作成済みの機体 ${result.updated_count} 機に反映しました`, "success");
+      setSyncTarget(null);
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "反映に失敗しました", "error");
+    } finally {
+      setIsSyncApplying(false);
     }
   }
 
@@ -209,6 +239,8 @@ export default function AdminMobileSuitsPage() {
                     lockId={mode === "edit"}
                     onSubmit={handleSubmit}
                     onCancel={handleCancel}
+                    onSyncOwned={mode === "edit" && selectedMs ? () => handleSyncRequest(selectedMs) : undefined}
+                    isSyncLoading={isSyncLoading}
                     isSubmitting={isSubmitting}
                   />
                 </div>
@@ -237,6 +269,16 @@ export default function AdminMobileSuitsPage() {
         >
           {toast.message}
         </div>
+      )}
+
+      {syncTarget && (
+        <MobileSuitSyncDialog
+          mobileSuitName={syncTarget.ms.name}
+          preview={syncTarget.preview}
+          isApplying={isSyncApplying}
+          onApply={handleSyncApply}
+          onClose={() => setSyncTarget(null)}
+        />
       )}
 
       {/* 削除確認ダイアログ */}

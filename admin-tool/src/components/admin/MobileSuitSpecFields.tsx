@@ -6,6 +6,7 @@ import { z } from "zod";
 import { MasterMobileSuit, MasterWeapon, NpcMobileSuit } from "@/types/admin";
 import { Tactics, Weapon } from "@/types/weapon";
 import { DEFAULT_MAX_SPEED, weaponSchema } from "@/components/admin/MobileSuitEditForm";
+import EnRecoveryHint from "@/components/admin/EnRecoveryHint";
 import MasterWeaponSelect from "@/components/admin/MasterWeaponSelect";
 import { useAdminMobileSuits } from "@/hooks/useAdminMobileSuits";
 import { useAdminWeapons } from "@/hooks/useAdminWeapons";
@@ -460,6 +461,7 @@ export function MobileSuitSpecSection({ namePlaceholder }: { namePlaceholder?: s
                 {label}
               </MasterValueLabel>
               <Input type="number" step={step} {...register(`mobile_suit.${key}`, { valueAsNumber: true })} />
+              {key === "en_recovery" && <EnRecoveryHint value={current.en_recovery} />}
               <FieldError msg={msErrors?.[key]?.message} />
             </div>
           ))}
