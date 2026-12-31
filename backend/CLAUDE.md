@@ -251,6 +251,14 @@ processed < limit:`は`gcs_path IS NULL`な行が尽きるまで回り続ける�
 だけ（この場合は`upload_battle_log()`＝GCS呼び出し）をモックし、DB更新を含む本体
 のロジックは実際に実行させること。
 
+## 戦闘中のユニットは `BattleUnit` に変換して渡す
+
+`BattleSimulator` には `to_battle_units()`（`app/engine/battle_unit.py`）で変換した機体を渡す。
+変換した側と元の `MobileSuit` は状態を共有するので、戦闘後の HP は元の機体から読める。
+ただし別のオブジェクトなので、`is` ではなく ID で比べる。
+エンジン内で ID の文字列が要るときは、`str(unit.id)` ではなく `unit.id_str` を使う。
+詳細は `docs/features/battle-engine-feature.md` 47 章を参照。
+
 ## `BattleLog` の `velocity_snapshot` は `DESTROYED` ログに含まれない
 
 `combat.py`/`movement.py` の各 `BattleLog` 生成箇所はほぼ毎ティック `velocity_snapshot`（行動時点の速度ベクトル）を

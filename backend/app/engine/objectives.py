@@ -53,7 +53,7 @@ class ObjectiveResult:
 
 def is_active(unit: MobileSuit, unit_resources: UnitResources) -> bool:
     """ユニットが戦闘中か（撃破も撤退もしていないか）を返す."""
-    return unit.current_hp > 0 and unit_resources[str(unit.id)]["status"] == "ACTIVE"
+    return unit.current_hp > 0 and unit_resources[unit.id_str]["status"] == "ACTIVE"
 
 
 class BattleObjective(ABC):
@@ -129,7 +129,7 @@ class RetreatSupportObjective(BattleObjective):
         self.required = required
 
     def _protected(self, units: Sequence[MobileSuit]) -> list[MobileSuit]:
-        return [u for u in units if str(u.id) in self.protected_unit_ids]
+        return [u for u in units if u.id_str in self.protected_unit_ids]
 
     def _enemies_remain(
         self, units: Sequence[MobileSuit], unit_resources: UnitResources
@@ -166,13 +166,13 @@ class RetreatSupportObjective(BattleObjective):
         for unit in protected:
             if unit.current_hp <= 0:
                 lost += 1
-            elif unit_resources[str(unit.id)]["status"] == "RETREATED" or (
+            elif unit_resources[unit.id_str]["status"] == "RETREATED" or (
                 not enemies_remain
             ):
                 escaped += 1
         player_survived = any(
             u.team_id == team_id
-            and str(u.id) not in self.protected_unit_ids
+            and u.id_str not in self.protected_unit_ids
             and u.current_hp > 0
             for u in units
         )

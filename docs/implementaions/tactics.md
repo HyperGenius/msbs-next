@@ -46,6 +46,9 @@
 - **WEAKEST - HP最小の敵**: HPが最も低い敵を優先して攻撃
 - **RANDOM - ランダム選択**: ランダムに敵を選択して攻撃
 
+射程内に敵がいれば、その中から選ぶ。`STRONGEST` / `THREAT` / `SUPPORT` / `PROTECT` を含む仕様は
+`docs/features/battle-engine-feature.md` の「ターゲット優先度（tactics.priority）の反映」を参照。
+
 ### 交戦距離設定 (range)
 - **MELEE - 近接突撃**: 格闘武器の間合いまで詰める。互角でも粘り、仕切り直しの後はすぐ再突入する
 - **RANGED - 射撃距離維持**: 射撃武器の最適距離を保ち、近づかれたら離れる。自分から格闘へ突入しない

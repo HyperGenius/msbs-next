@@ -30,7 +30,7 @@ class ActionHandlerMixin:
             return
 
         # 撤退完了済みのユニットは行動しない
-        unit_id = str(actor.id)
+        unit_id = actor.id_str
         if self.unit_resources[unit_id].get("status") == "RETREATED":  # type: ignore[attr-defined]
             return
 
@@ -112,7 +112,7 @@ class ActionHandlerMixin:
             if self._holds_fire_while_withdrawing(actor)  # type: ignore[attr-defined]
             else self._select_target_fuzzy(actor)  # type: ignore[attr-defined]
         )
-        unit_id = str(actor.id)
+        unit_id = actor.id_str
         if (
             target is not None
             and self.unit_resources[unit_id].get(  # type: ignore[attr-defined]
@@ -209,7 +209,7 @@ class ActionHandlerMixin:
             持ち替え中で移動のみ処理した場合 True。呼び出し元はこの場合、
             以降の攻撃系アクション分岐を実行せずに戻る。
         """
-        unit_id = str(actor.id)
+        unit_id = actor.id_str
         resources = self.unit_resources[unit_id]  # type: ignore[attr-defined]
         remaining = resources.get("weapon_switch_lock_remaining_sec", 0.0)
         if remaining <= 0.0:
@@ -254,7 +254,7 @@ class ActionHandlerMixin:
         ② 射程内 → _process_attack() で攻撃
         ③ 攻撃完了後 → ターゲットを斥力源として離脱移動
         """
-        unit_id = str(actor.id)
+        unit_id = actor.id_str
         if weapon and isinstance(weapon, Weapon) and distance <= weapon.range:
             # フェーズ②: 射程内 → 攻撃
             self._process_attack(actor, target, distance, pos_actor, weapon)  # type: ignore[attr-defined]
@@ -312,7 +312,7 @@ class ActionHandlerMixin:
         dt: float,
     ) -> None:
         """ブーストダッシュ行動処理 (Phase B)."""
-        unit_id = str(actor.id)
+        unit_id = actor.id_str
         resources = self.unit_resources[unit_id]  # type: ignore[attr-defined]
         is_boosting = resources.get("is_boosting", False)
         cooldown_remaining = resources.get("boost_cooldown_remaining", 0.0)
@@ -365,7 +365,7 @@ class ActionHandlerMixin:
 
     def _charge_weapon(self, actor: MobileSuit) -> Weapon | None:
         """離れた敵へ突入している機体が使う格闘武器を返す. 突入中でなければ None."""
-        resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[actor.id_str]  # type: ignore[attr-defined]
         if (
             resources.get("charge_target_id") is None
             or resources.get("current_action") != "ENGAGE_MELEE"
@@ -408,7 +408,7 @@ class ActionHandlerMixin:
             )
         else:
             # 格闘攻撃範囲内 — 格闘武器で攻撃
-            if self.unit_resources[str(actor.id)].get("is_boosting", False):  # type: ignore[attr-defined]
+            if self.unit_resources[actor.id_str].get("is_boosting", False):  # type: ignore[attr-defined]
                 self._end_boost(actor, f"格闘の間合い ({arrival_range:.0f}m) 以内")  # type: ignore[attr-defined]
             melee_weapon = self._longest_melee_weapon(actor) or (  # type: ignore[attr-defined]
                 weapon if isinstance(weapon, Weapon) else None
@@ -454,7 +454,7 @@ class ActionHandlerMixin:
         if self._try_melee_maneuver(actor, target, weapon, distance, dt):
             return
 
-        resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[actor.id_str]  # type: ignore[attr-defined]
         if (
             self._process_attack(actor, target, distance, pos_actor, weapon)  # type: ignore[attr-defined]
             and resources.get("step") is None
@@ -483,7 +483,7 @@ class ActionHandlerMixin:
         Returns:
             始めた場合 True。呼び出し元は、このステップの攻撃と移動をしない。
         """
-        resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[actor.id_str]  # type: ignore[attr-defined]
         if (
             not is_melee_weapon(weapon)
             or distance > min(MELEE_LUNGE_REACH, float(weapon.range))
@@ -505,7 +505,7 @@ class ActionHandlerMixin:
         Returns:
             続けた場合 True。False なら、呼び出し元は通常の行動をする。
         """
-        resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[actor.id_str]  # type: ignore[attr-defined]
         step: StepMotion | None = resources.get("step")
         if step is None or not step.is_committed:
             return False
@@ -520,7 +520,7 @@ class ActionHandlerMixin:
             target is None
             or weapon is None
             or target.current_hp <= 0
-            or self.unit_resources[str(target.id)].get("status") == "RETREATED"  # type: ignore[attr-defined]
+            or self.unit_resources[target.id_str].get("status") == "RETREATED"  # type: ignore[attr-defined]
         ):
             return False
         return self._slash_and_backstep(actor, target, weapon, dt)
@@ -541,7 +541,7 @@ class ActionHandlerMixin:
             actor, target, distance, pos_actor, weapon
         ):
             return False
-        resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[actor.id_str]  # type: ignore[attr-defined]
         if resources.get("knockback") is not None or target.current_hp <= 0:
             return True
         if self._start_backstep(actor, target):  # type: ignore[attr-defined]
@@ -565,7 +565,7 @@ class ActionHandlerMixin:
             target: 選択されたターゲット
             reason: 選択理由（戦術名）
             details: 詳細情報（スコア値など）
-            fuzzy_scores: ファジィ推論のスコア（reason が "FUZZY" の場合に提供される）
+            fuzzy_scores: ファジィ推論のスコア（推論を通さずに選んだ場合は None）
         """
         _tactics_label: dict[str, str] = {
             "CLOSEST": "近距離優先",

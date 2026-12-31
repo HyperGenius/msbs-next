@@ -15,7 +15,7 @@ from app.engine.constants import (
     MINOVSKY_DENSE_LOG_THRESHOLD,
     MINOVSKY_FALLOFF_EXPONENT_BONUS,
     MINOVSKY_SENSOR_RANGE_REDUCTION,
-    SUPPORT_TARGET_SCORE_BONUS,
+    PRIORITY_TARGET_SCORE_BONUS,
     SUPPORT_THREAT_WINDOW_SEC,
     TACTICS_PRIORITY_PROTECT,
     TACTICS_PRIORITY_SUPPORT,
@@ -128,8 +128,8 @@ class TargetingMixin:
                     continue
                 team_detected.discard(target_id)
                 for member in members:
-                    self.unit_resources[str(member.id)]["last_known_enemy_position"][  # type: ignore[attr-defined]
-                        str(target_id)
+                    self.unit_resources[member.id_str]["last_known_enemy_position"][  # type: ignore[attr-defined]
+                        target.id_str
                     ] = pos_target.tolist()
 
     def _minovsky_detection_params(self) -> tuple[float, float]:
@@ -185,7 +185,7 @@ class TargetingMixin:
 
         # 発見！
         self.team_detected_units[unit.team_id].add(target.id)  # type: ignore[attr-defined]
-        self.detection_step_map[unit.team_id][str(target.id)] = self._step_count  # type: ignore[attr-defined]
+        self.detection_step_map[unit.team_id][target.id_str] = self._step_count  # type: ignore[attr-defined]
 
         # 発見ログを追加
         dist_label = self._get_distance_label(distance)  # type: ignore[attr-defined]
@@ -336,7 +336,7 @@ class TargetingMixin:
                 continue
             # detection_step_map に未登録（テスト等で手動追加）の場合は即時ターゲット可能とみなす
             steps_since_detection = self._step_count - detection_steps.get(  # type: ignore[attr-defined]
-                str(target_id),
+                target.id_str,
                 self._step_count - reaction_delay,  # type: ignore[attr-defined]
             )
             if steps_since_detection >= reaction_delay:
@@ -362,14 +362,14 @@ class TargetingMixin:
         for unit in self.units:
             if unit.current_hp <= 0:
                 continue
-            resources = self.unit_resources.get(str(unit.id), {})  # type: ignore[attr-defined]
+            resources = self.unit_resources.get(unit.id_str, {})  # type: ignore[attr-defined]
             victim_id = resources.get("last_attack_target_id")
             if (
                 victim_id is not None
                 and now - resources.get("last_attack_target_at", 0.0)
                 <= SUPPORT_THREAT_WINDOW_SEC
             ):
-                victims[str(unit.id)] = victim_id
+                victims[unit.id_str] = victim_id
         self._attack_victims_cache = (self._step_count, victims)
         return victims
 
@@ -399,7 +399,7 @@ class TargetingMixin:
             ]
             if escorted:
                 allies = escorted
-        return {str(u.id) for u in allies}
+        return {u.id_str for u in allies}
 
     def _support_threat_ids(
         self, actor: MobileSuit, candidates: list[MobileSuit]
@@ -415,7 +415,80 @@ class TargetingMixin:
         if not supported:
             return set()
         victims = self._recent_attack_victims()
-        return {str(c.id) for c in candidates if victims.get(str(c.id)) in supported}
+        return {c.id_str for c in candidates if victims.get(c.id_str) in supported}
+
+    def _distance_between(self, actor: MobileSuit, target: MobileSuit) -> float:
+        """2 機の間の距離 (m) を返す."""
+        return float(
+            np.linalg.norm(target.position.to_numpy() - actor.position.to_numpy())
+        )
+
+    def _candidates_in_weapon_range(
+        self, actor: MobileSuit, candidates: list[MobileSuit]
+    ) -> list[MobileSuit]:
+        """最も長い武器の射程内にいる敵を返す. いなければ candidates をそのまま返す."""
+        max_range = max((w.range for w in actor.weapons), default=0.0)
+        in_range = [
+            c for c in candidates if self._distance_between(actor, c) <= max_range
+        ]
+        return in_range or candidates
+
+    def _random_target_id(self, actor: MobileSuit, candidates: list[MobileSuit]) -> str:
+        """RANDOM で狙う敵の ID を返す.
+
+        選び直すのは、前に選んだ敵が候補から外れたときだけ。
+        毎ステップ選び直すと、機体が向きを変え続けて攻撃できない。
+        """
+        resources = self.unit_resources[actor.id_str]  # type: ignore[attr-defined]
+        candidate_ids = [c.id_str for c in candidates]
+        if resources.get("random_target_id") not in candidate_ids:
+            resources["random_target_id"] = random.choice(candidate_ids)
+        return str(resources["random_target_id"])
+
+    def _priority_target_ids(
+        self, actor: MobileSuit, candidates: list[MobileSuit]
+    ) -> set[str]:
+        """Candidates のうち、actor の priority に最も合う敵の ID を返す.
+
+        SUPPORT / PROTECT 以外は、射程内に敵がいればその中から選ぶ。
+        同じ値の敵が並んだときは、そのすべてを返す。
+        SUPPORT / PROTECT で該当する敵がいなければ空集合を返す。
+        """
+        priority = (actor.tactics or {}).get("priority", "CLOSEST")
+        if priority in (TACTICS_PRIORITY_SUPPORT, TACTICS_PRIORITY_PROTECT):
+            return self._support_threat_ids(actor, candidates)
+        # 射程内の敵を無視して遠くの敵を追うと、撃たれ続けて一方的に負ける。
+        candidates = self._candidates_in_weapon_range(actor, candidates)
+        if priority == "RANDOM":
+            return {self._random_target_id(actor, candidates)}
+
+        if priority == "WEAKEST":
+            values = [-float(c.current_hp) for c in candidates]
+        elif priority == "STRONGEST":
+            values = [self._calculate_strategic_value(c) for c in candidates]
+        elif priority == "THREAT":
+            values = [self._calculate_threat_level(actor, c) for c in candidates]
+        else:
+            values = [-self._distance_between(actor, c) for c in candidates]
+        best = max(values)
+        return {c.id_str for c, v in zip(candidates, values, strict=True) if v == best}
+
+    def _target_selection_reason(
+        self, actor: MobileSuit, target: MobileSuit, score: float
+    ) -> tuple[str, str]:
+        """Priority に合う敵を選んだときの、ログの理由と詳細を返す."""
+        priority = (actor.tactics or {}).get("priority", "CLOSEST")
+        if priority == "CLOSEST":
+            return priority, f"距離: {int(self._distance_between(actor, target))}m"
+        if priority == "WEAKEST":
+            return priority, f"HP: {target.current_hp}"
+        if priority == "STRONGEST":
+            value = self._calculate_strategic_value(target)
+            return priority, f"戦略価値: {value:.1f}"
+        if priority == "THREAT":
+            value = self._calculate_threat_level(actor, target)
+            return priority, f"脅威度: {value:.2f}"
+        return priority, f"優先度スコア: {score:.3f}"
 
     def _select_target_legacy(self, actor: MobileSuit) -> MobileSuit | None:
         """ターゲットを選択する（戦術と索敵状態に基づくレガシー実装）.
@@ -461,7 +534,7 @@ class TargetingMixin:
         elif tactics_priority in (TACTICS_PRIORITY_SUPPORT, TACTICS_PRIORITY_PROTECT):
             # 味方を攻撃している敵のうち最も近い敵。いなければ CLOSEST と同じ
             threats = self._support_threat_ids(actor, detected_targets)
-            pool = [t for t in detected_targets if str(t.id) in threats]
+            pool = [t for t in detected_targets if t.id_str in threats]
             target = min(
                 pool or detected_targets,
                 key=lambda t: np.linalg.norm(t.position.to_numpy() - pos_actor),
@@ -512,7 +585,7 @@ class TargetingMixin:
         Returns:
             選択されたターゲット。候補が0件の場合は None。
         """
-        unit_id = str(actor.id)
+        unit_id = actor.id_str
         cached = self._fuzzy_target_cache.get(unit_id)
         if cached is not None:
             cached_step, cached_target = cached
@@ -533,7 +606,7 @@ class TargetingMixin:
         突入の途中で相手を変えると、胴体だけが先に別の敵を向き、
         後退中とみなされてブーストが終わる。撃破するか見失うまで変えない。
         """
-        resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[actor.id_str]  # type: ignore[attr-defined]
         target_id = resources.get("charge_target_id")
         if (
             target_id is None
@@ -569,7 +642,7 @@ class TargetingMixin:
             best_score: float = -1.0
             best_fuzzy_scores: dict | None = None
             all_scores: dict[str, float] = {}
-            support_threats = self._support_threat_ids(actor, detected_targets)
+            preferred_ids = self._priority_target_ids(actor, detected_targets)
 
             for candidate in detected_targets:
                 pos_candidate = candidate.position.to_numpy()
@@ -578,7 +651,7 @@ class TargetingMixin:
 
                 hp_ratio = candidate.current_hp / max(1, candidate.max_hp)
                 attack_power = self._calculate_attack_power(candidate)
-                unit_id_candidate = str(candidate.id)
+                unit_id_candidate = candidate.id_str
                 candidate_action = self.unit_resources.get(unit_id_candidate, {}).get(  # type: ignore[attr-defined]
                     "current_action", "MOVE"
                 )
@@ -593,16 +666,16 @@ class TargetingMixin:
 
                 result, debug = target_engine.infer_with_debug(fuzzy_inputs)
                 score = result.get("target_priority", 0.0)
-                if str(candidate.id) in support_threats:
-                    score += SUPPORT_TARGET_SCORE_BONUS
-                all_scores[str(candidate.id)] = score
+                if candidate.id_str in preferred_ids:
+                    score += PRIORITY_TARGET_SCORE_BONUS
+                all_scores[candidate.id_str] = score
 
                 if score > best_score:
                     best_score = score
                     best_target = candidate
                     best_fuzzy_scores = {
                         "layer": "target_selection",
-                        "selected_target_id": str(candidate.id),
+                        "selected_target_id": candidate.id_str,
                         "score": score,
                         "inputs": fuzzy_inputs,
                         "fuzzified": debug.get("fuzzified", {}),
@@ -630,14 +703,17 @@ class TargetingMixin:
             if best_fuzzy_scores is not None:
                 best_fuzzy_scores["all_scores"] = all_scores
 
-            supporting = str(best_target.id) in support_threats
+            if best_target.id_str in preferred_ids:
+                reason, details = self._target_selection_reason(
+                    actor, best_target, best_score
+                )
+            else:
+                reason, details = "FUZZY", f"優先度スコア: {best_score:.3f}"
             self._log_target_selection(  # type: ignore[attr-defined]
                 actor,
                 best_target,
-                (actor.tactics or {}).get("priority", "FUZZY")
-                if supporting
-                else "FUZZY",
-                f"優先度スコア: {best_score:.3f}",
+                reason,
+                details,
                 fuzzy_scores=best_fuzzy_scores,
             )
             return best_target
@@ -666,7 +742,7 @@ class TargetingMixin:
         Returns:
             True if the weapon can be used, False otherwise.
         """
-        unit_id = str(actor.id)
+        unit_id = actor.id_str
         resources = self.unit_resources[unit_id]  # type: ignore[attr-defined]
         weapon_state = self._get_or_init_weapon_state(weapon, resources)  # type: ignore[attr-defined]
         can_use, _ = self._check_attack_resources(weapon, weapon_state, resources)  # type: ignore[attr-defined]
@@ -681,7 +757,7 @@ class TargetingMixin:
             再使用待ちの残り秒数。弾切れ・EN 不足でも使えない場合と、
             再使用待ちでない場合は None。
         """
-        unit_id = str(actor.id)
+        unit_id = actor.id_str
         resources = self.unit_resources[unit_id]  # type: ignore[attr-defined]
         weapon_state = self._get_or_init_weapon_state(weapon, resources)  # type: ignore[attr-defined]
         remaining = float(weapon_state.get("cooldown_remaining_sec", 0.0))
@@ -697,7 +773,7 @@ class TargetingMixin:
         """武器が今使えるか、再使用待ちと EN の回復を待てば使えるかを返す."""
         if self._is_weapon_usable(actor, weapon):
             return True
-        resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[actor.id_str]  # type: ignore[attr-defined]
         weapon_state = self._get_or_init_weapon_state(weapon, resources)  # type: ignore[attr-defined]
         expected_en = (
             float(actor.max_en) if actor.en_recovery > 0 else resources["current_en"]
@@ -733,12 +809,12 @@ class TargetingMixin:
             return None
 
         # 仕切り直しの後は射撃武器から選ぶ。使える射撃武器が無ければ格闘武器も選ぶ。
-        if self._prefers_ranged(str(actor.id)):  # type: ignore[attr-defined]
+        if self._prefers_ranged(actor.id_str):  # type: ignore[attr-defined]
             usable_ranged = [w for w in usable_weapons if not is_melee_weapon(w)]
             if usable_ranged:
                 usable_weapons = usable_ranged
 
-        unit_id = str(actor.id)
+        unit_id = actor.id_str
         resources = self.unit_resources[unit_id]  # type: ignore[attr-defined]
         melee_bias = melee_weapon_score_bias(tactics_range(actor))
 
@@ -881,7 +957,7 @@ class TargetingMixin:
         Returns:
             実際に攻撃に使う武器。持ち替え中・使用可能な武器が無い場合は None。
         """
-        unit_id = str(actor.id)
+        unit_id = actor.id_str
         resources = self.unit_resources[unit_id]  # type: ignore[attr-defined]
 
         # 持ち替え中は移動のみ可能（攻撃不可）

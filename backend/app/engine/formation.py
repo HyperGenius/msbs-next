@@ -66,7 +66,7 @@ class FormationMixin:
         """撃破も撤退もしていないか."""
         return (
             unit.current_hp > 0
-            and self.unit_resources[str(unit.id)].get("status") == "ACTIVE"
+            and self.unit_resources[unit.id_str].get("status") == "ACTIVE"
         )
 
     def _formation_force(
@@ -87,7 +87,7 @@ class FormationMixin:
             or self.unit_role(unit) not in FORMATION_REAR_ROLES  # type: ignore[attr-defined]
             or engagement is None
             or current_action not in ("ATTACK", "MOVE")
-            or self.unit_resources[str(unit.id)].get("fleeing", False)
+            or self.unit_resources[unit.id_str].get("fleeing", False)
         ):
             return np.zeros(3)
         vanguards = [
@@ -144,7 +144,7 @@ class FormationMixin:
         enemy = self._nearest_detected_enemy(grid, vanguard.team_id, pos_vanguard)
         if enemy is None:
             heading = math.radians(
-                self.unit_resources[str(vanguard.id)].get("body_heading_deg", 0.0)
+                self.unit_resources[vanguard.id_str].get("body_heading_deg", 0.0)
             )
             forward = np.array([math.cos(heading), 0.0, math.sin(heading)])
             anchor = pos_vanguard - forward * FORMATION_MIN_GAP
