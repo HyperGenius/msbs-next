@@ -34,6 +34,8 @@
 | `POST` | `/api/admin/mobile-suits` | 新規機体追加 |
 | `PUT` | `/api/admin/mobile-suits/{ms_id}` | 既存機体の更新 |
 | `DELETE` | `/api/admin/mobile-suits/{ms_id}` | 機体削除 |
+| `GET` | `/api/admin/mobile-suits/{ms_id}/sync-preview` | 作成済みのプレイヤー機との差分を取得。書き込まない（Issue #835） |
+| `POST` | `/api/admin/mobile-suits/{ms_id}/sync` | 作成済みのプレイヤー機へ反映し、変えた内容を返す（Issue #835） |
 | `POST` | `/api/admin/simulate-combat` | 1対1 攻撃シミュレーション（ダメージ・命中率）（Issue #381） |
 
 ### 認証
@@ -275,7 +277,11 @@ NPC 機の作成時に `mobile_suits` の同名カラムへコピーされる。
 `specs` にキーが無い機体マスター（Issue #675 より前に作ったもの）は既定値（`1000` / `100`）として扱う。
 最高速度 `specs.max_speed`（m/s）も同じ扱いで、キーが無ければ既定値 `80` になる。
 
-コピーなので、機体マスターの EN・最高速度・索敵範囲を変えても**作成済みの機体は古い値のまま**になる。反映するには
+コピーなので、機体マスターの EN・最高速度・索敵範囲を変えても**作成済みの機体は古い値のまま**になる。
+プレイヤー機へは、編集フォームの「作成済みの機体にも反映」から反映できる（Issue #835）。登録済みの出撃エントリーは
+登録時のスナップショットで戦うため、反映後に出撃登録し直すと新しい値になる。
+
+複数の機体マスターをまとめて反映するときや、NPC 機も含めるときは
 `backend/scripts/maintenance/sync_mobile_suit_en.py` を実行する（既定は差分の表示のみ。`--apply` で書き込む）。
 GitHub Actions の `Sync Mobile Suit EN`（`.github/workflows/sync-mobile-suit-en.yml`）からも手動で実行できる。
 使い方は `backend/scripts/maintenance/README.md` を参照。
@@ -393,6 +399,8 @@ admin-tool/src/
 │   │   ├── TerrainAdaptabilityFields.tsx # 環境タイプごとの地形適正の入力欄（Issue #579）
 │   │   ├── MobileSuitRadarChart.tsx # バランス比較レーダーチャート（recharts）
 │   │   ├── CombatSimulationPanel.tsx # ダメージ・命中率シミュレーションパネル（Issue #381）
+│   │   ├── MobileSuitSyncDialog.tsx # 作成済みの機体へ反映する前の差分確認ダイアログ（Issue #835）
+│   │   ├── EnRecoveryHint.tsx     # EN 回復量の 100 秒あたりの表示（Issue #835）
 │   │   └── CloneDialog.tsx        # Clone & Edit ダイアログ
 │   └── ui/                        # SciFiPanel / SciFiButton / SciFiHeading（frontendから移植）
 └── hooks/
@@ -416,6 +424,11 @@ admin-tool/src/
 - `react-hook-form` + `zod` によるバリデーション
 - 全スペック・武装パラメータを編集可能（型番・日本語名・武器スロット数・ビームジェネレータLvを含む、Issue #383）
 - スペック欄で最大 EN・EN 回復量（/秒）を編集（Issue #675）。NPC 機・エース機の編集画面で機体マスターを取り込むと、EN もマスターの値で上書きする。取り込み後はラベルにマスターの値を併記し、異なる値は色を変える
+- EN 回復量の下に 100 秒あたりの回復量を表示する（Issue #835）。NPC 機・エース機の編集画面も同じ。保存する値は毎秒のまま
+- 「保存」の下の「作成済みの機体にも反映」で、保存済みの EN・最高速度・索敵範囲をプレイヤー機へ反映する（Issue #835）
+  - 先に差分（変更前 → 変更後、機体数）をダイアログで見せ、「反映する」で書き込む。差分が無ければ「変更なし」と出す
+  - 未保存の変更があるときは押せない。新規追加では出さない
+  - NPC 機とエース機は変えない
 - 購入画面用フレーバーテキスト（`flavor_text`、1〜2行推奨）入力欄を追加（`WeaponEditForm` と同様、未入力は `null` に正規化して送信、Issue #483）
 - 「設計図」欄で標準配備フラグと重複時の換金額を編集（Issue #554）。換金額の空欄は、新規作成では初期値（価格の20%）、編集では変更なしとして送る
 - 「練習機（初期支給機体）」欄で練習機フラグとパイロット登録時に配る勢力を編集（Issue #680）。練習機フラグは新規作成時だけ変えられる。練習機では「設計図」欄を出さず、`blueprint` を送らない
@@ -552,6 +565,7 @@ NEON_DATABASE_URL="sqlite:///test.db" ADMIN_API_KEY="test_key" python -m pytest 
 - `max_en` / `en_recovery` の既定値・保存・EN を含まない更新で変わらないこと・負の値 422（Issue #675）
 
 `tests/unit/test_mobile_suit_en_sync.py`（Issue #675）: 作成済みの機体への EN の同期（読み取りのみ・プレイヤー機のみ更新・`include_npc`・キーが無い機体マスターの既定値・冪等性・不正ID）。
+`tests/unit/test_admin_mobile_suit_sync.py`（Issue #835）: 差分の確認で書き込まないこと、対象のプレイヤー機だけを変えること、変更なし・404・401。
 `tests/test_shop.py` の `test_purchase_mobile_suit_copies_en_from_master`: 購入した機体に機体マスターの EN がコピーされること。
 
 ```bash
@@ -581,6 +595,8 @@ npx vitest run tests/unit/
 テスト内容 (`tests/unit/blueprintSettings.test.ts`, Issue #554):
 - 設計図設定のバリデーション（負・小数の換金額はエラー、空欄は許可）
 - 新規作成時の初期値、楽観的更新での設定の重ね合わせ、標準配備・要設計図の絞り込み
+
+テスト内容 (`tests/unit/enRecovery.test.ts`, Issue #835): EN 回復量の 100 秒あたりの表示と、不正な値で表示しないこと
 
 ---
 

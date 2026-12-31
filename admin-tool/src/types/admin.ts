@@ -537,3 +537,17 @@ export interface TheaterRotationSlot {
     hint: string;
     description: string;
 }
+
+/** 機体マスターとの同期で変わる項目 */
+export interface MobileSuitSyncChange {
+  field: string;
+  old: number;
+  new: number;
+  count: number;
+}
+
+/** 機体マスターから作成済みのプレイヤー機への同期の結果 */
+export interface MobileSuitSyncResult {
+  changes: MobileSuitSyncChange[];
+  updated_count: number;
+}
