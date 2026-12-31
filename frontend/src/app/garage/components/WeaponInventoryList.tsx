@@ -2,6 +2,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { PlayerWeapon, Pilot } from "@/types/battle";
 import { EnrichedMobileSuit } from "@/utils/rankUtils";
 import { SciFiButton, SciFiCard, SciFiPanel, SciFiSelect } from "@/components/ui";
@@ -365,7 +366,8 @@ export default function WeaponInventoryList({
       </div>
       </SciFiPanel>
 
-      {modalTarget && (
+      {/* 場面（Scene）の中に描くと、下部ナビに隠れる */}
+      {modalTarget && createPortal(
         <WeaponUpgradeModal
           playerWeapon={modalTarget.playerWeapon}
           pilot={pilot}
@@ -376,7 +378,8 @@ export default function WeaponInventoryList({
           onUpgraded={handleWeaponUpgraded}
           onEquip={handleEquip}
           onNavigateToEquippedMs={handleNavigateFromModal}
-        />
+        />,
+        document.body,
       )}
     </>
   );

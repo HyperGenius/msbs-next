@@ -1,4 +1,5 @@
 /* frontend/src/types/operator.ts */
+import type { Character } from "./character";
 
 /**
  * セリフごとの、テンプレートで使える差し込み欄。
@@ -52,17 +53,13 @@ export type OperatorLineValues<K extends OperatorLineKey> = Record<
   string | number
 >;
 
-/** オペレーターの定義。DB などに移せるよう、JSON にできる値だけを持つ */
-export interface Operator {
-  id: string;
-  name: string;
+/** オペレーターの定義 */
+export interface Operator extends Character {
   /** 線画のアイコン */
   icon: {
     viewBox: string;
     paths: { d: string; filled?: boolean }[];
   };
-  /** 上半身の絵。`public/` に置いた画像のパスと、画像の元の大きさ。無ければ仮の絵を出す */
-  portrait?: { src: string; width: number; height: number };
   /** `{distance_m}` のような差し込み欄を持つテンプレート。使える欄は LINE_PLACEHOLDERS */
   lines: Record<OperatorLineKey, string>;
 }

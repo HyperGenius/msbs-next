@@ -1522,7 +1522,7 @@ Storybook のシナリオは `heading` を移動方向から作るため、横�
 
 ### ガレージとショップでの表示（Issue #773）
 
-機体と武器の形を、ガレージの機体詳細とショップの詳細にも静止画で出す。部品は `components/silhouette/Silhouette.tsx` の
+機体と武器の形を、ガレージ（格納庫と機体詳細）とショップの詳細にも静止画で出す。部品は `components/silhouette/Silhouette.tsx` の
 `MobileSuitSilhouette` と `WeaponSilhouette`。形と取り付け方は、ビューアと同じ `models/` を使う。
 
 - 1 つの描画領域で描いて画像にし、使い回す（`renderSilhouette.ts`）。場所ごとに `Canvas` を置くと、WebGL コンテキストの上限（Chrome で約 16）を超えるおそれがある

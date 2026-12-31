@@ -1,14 +1,23 @@
-/* frontend/src/components/operator/OperatorPortrait.tsx */
+/* frontend/src/components/scene/CharacterPortrait.tsx */
 
 import Image from "next/image";
-import type { Operator } from "@/types/operator";
+import type { Character } from "@/types/character";
 
-/** オペレーターの上半身の絵。定義に絵が無ければ、仮の絵を出す */
-export default function OperatorPortrait({ operator, className = "" }: { operator: Operator; className?: string }) {
-  if (!operator.portrait) return <PlaceholderPortrait className={className} />;
-  const { src, width, height } = operator.portrait;
+/** 人物の上半身の絵。定義に絵が無ければ、仮の絵を出す */
+export default function CharacterPortrait({ character, className = "" }: { character: Character; className?: string }) {
+  if (!character.portrait) return <PlaceholderPortrait className={className} />;
+  const { src, width, height } = character.portrait;
   return (
-    <Image src={src} width={width} height={height} alt="" priority className={`object-contain object-bottom ${className}`} />
+    <Image
+      src={src}
+      width={width}
+      height={height}
+      alt=""
+      priority
+      // 場面が切り替わったときに、絵だけが遅れて出るのを防ぐ
+      decoding="sync"
+      className={`object-contain object-bottom ${className}`}
+    />
   );
 }
 

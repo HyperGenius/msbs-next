@@ -16,6 +16,8 @@ export interface SilhouetteUnit {
   masterMobileSuitId?: string | null;
   weapons?: readonly Weapon[];
   missingParts?: PartName[];
+  /** 画面の主役として大きく見せるときに付ける。細かく描く */
+  isLarge?: boolean;
 }
 
 interface View {
@@ -29,6 +31,7 @@ interface View {
 
 // 画素の密度が高い画面でもぼやけないよう、表示の約 2 倍で描く
 const UNIT_VIEW: View = { width: 512, height: 512, color: "#00f0ff", yawDeg: -38, emissiveIntensity: 0.03 };
+const LARGE_UNIT_VIEW: View = { ...UNIT_VIEW, width: 1024, height: 1024 };
 const WEAPON_VIEW: View = { width: 384, height: 176, color: "#ffb000", yawDeg: -25, emissiveIntensity: 0.15 };
 const PITCH_DEG = 12;
 /** 絵の周りに空ける余白の比率。 */
@@ -104,7 +107,8 @@ export function renderMobileSuitSilhouette(unit: SilhouetteUnit): string {
   const gear = buildLoadout(model, { weapons: unit.weapons, missing_parts: unit.missingParts });
   const geometry = getModelGeometry(model, gear);
   // 機体と装備が同じなら、共有のジオメトリも同じになる
-  return getOrRender(geometry.uuid, () => renderToDataUrl(geometry, UNIT_VIEW));
+  const view = unit.isLarge ? LARGE_UNIT_VIEW : UNIT_VIEW;
+  return getOrRender(`${geometry.uuid}:${view.width}`, () => renderToDataUrl(geometry, view));
 }
 
 /** 武器だけの絵を返す。WebGL が使えないときは例外を投げる。 */
