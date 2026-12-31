@@ -1,6 +1,6 @@
 import type { EntryStatusResponse, MobileSuit, PlayerWeapon, Weapon } from "@/types/battle";
 import type { Page } from "playwright/test";
-import { defineShots, waitUntilVisible } from "../../tools/ui-shots/kit";
+import { defineShots, PILOT, waitUntilVisible } from "../../tools/ui-shots/kit";
 
 /** ガレージの一覧と、機体詳細モーダル。装備中の武器がそろった機体を使い、最後のスロットだけ空けておく。 */
 
@@ -156,7 +156,13 @@ defineShots({
       id: "status",
       title: "改造",
       viewports: ["pc", "phone", "phoneShort"],
-      prepare: (page) => openGundam(page, "改造"),
+      prepare: async (page) => {
+        await openGundam(page, "改造");
+        // 機体の絵は PC の幅だけに出る
+        if ((page.viewportSize()?.width ?? 0) >= 768) {
+          await waitUntilVisible(page, page.getByRole("dialog").getByAltText("Gundamのシルエット"));
+        }
+      },
     },
     {
       ...MODAL,
@@ -202,6 +208,21 @@ defineShots({
         await openGundam(page, "武装");
         await page.getByRole("button", { name: "変更" }).first().click();
         await waitUntilVisible(page, page.getByText("武器変更"));
+      },
+    },
+    {
+      ...MODAL,
+      id: "weapon-change-selected",
+      title: "武器の変更（武器を選んだ）",
+      viewports: ["pc", "phone", "phoneShort"],
+      api: {
+        "/api/shop/weapons": WEAPONS.map((weapon) => ({ id: weapon.id, name: weapon.name, price: 800, description: "", weapon })),
+        "/api/pilots/me": { ...PILOT, inventory: { beam_rifle: 1, beam_saber: 1, hyper_bazooka: 4 } },
+      },
+      prepare: async (page) => {
+        await openGundam(page, "武装");
+        await page.getByRole("button", { name: "変更" }).first().click();
+        await page.getByText("利用可能: 1 / 所持: 4").click();
       },
     },
     {

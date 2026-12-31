@@ -57,7 +57,7 @@ interface ShotScenario {
   states: ShotState[];
 }
 
-const PILOT: Pilot = {
+export const PILOT: Pilot = {
   id: "pilot-ui-shots",
   user_id: "user_ui_shots",
   name: "テストパイロット",

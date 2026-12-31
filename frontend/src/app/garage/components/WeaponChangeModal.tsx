@@ -2,7 +2,7 @@
 "use client";
 
 import { MobileSuit, Weapon, WeaponListing, Pilot, PlayerWeapon } from "@/types/battle";
-import { SciFiButton, SciFiCard, SciFiHeading, SciFiPanel } from "@/components/ui";
+import { CloseButton, SciFiButton, SciFiCard, SciFiHeading, SciFiPanel } from "@/components/ui";
 import { getRankColor, getWeaponRank } from "@/utils/rankUtils";
 import { getWeaponSlotLabel } from "../constants";
 import { WEAPON_LABELS } from "@/utils/displayUtils";
@@ -107,9 +107,12 @@ export default function WeaponChangeModal({
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[70] p-4">
       <SciFiPanel variant="accent" chiseled={true} className="w-full max-w-2xl">
         <div className="p-5 sm:p-8 max-h-[85dvh] flex flex-col">
-          <SciFiHeading level={3} className="mb-4" variant="accent">
-            武器変更（{getWeaponSlotLabel(selectedWeaponSlot)}）
-          </SciFiHeading>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <SciFiHeading level={3} variant="accent">
+              武器変更（{getWeaponSlotLabel(selectedWeaponSlot)}）
+            </SciFiHeading>
+            <CloseButton onClick={onClose} className="-my-2 -mr-3" />
+          </div>
 
           {/* Preview — fixed height area to prevent layout shift */}
           <div className="mb-4 p-3 bg-gray-900 rounded border border-green-700 min-h-[80px] flex flex-col justify-center">
@@ -269,29 +272,19 @@ export default function WeaponChangeModal({
             )}
           </div>
 
-          <div className="flex gap-4">
-            <SciFiButton
-              onClick={onClose}
-              variant="danger"
-              size="md"
-              className="flex-1"
-            >
-              閉じる
-            </SciFiButton>
-            <SciFiButton
-              onClick={() => {
-                if (previewWeaponId) {
-                  onEquipWeapon(previewWeaponId);
-                }
-              }}
-              variant="accent"
-              size="md"
-              className="flex-1"
-              disabled={!previewWeaponId}
-            >
-              装備する
-            </SciFiButton>
-          </div>
+          <SciFiButton
+            onClick={() => {
+              if (previewWeaponId) {
+                onEquipWeapon(previewWeaponId);
+              }
+            }}
+            variant="accent"
+            size="md"
+            className="w-full shrink-0"
+            disabled={!previewWeaponId}
+          >
+            装備する
+          </SciFiButton>
         </div>
       </SciFiPanel>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { CloseButton } from "@/components/ui";
 import { usePlayerProfile } from "@/services/api";
 import { Tactics } from "@/types/battle";
 import { getRankColor, getWeaponRank } from "@/utils/rankUtils";
@@ -57,12 +58,7 @@ export default function PlayerProfileModal({
                 <p className="text-gray-400">Viewing: {profile.pilot_name}</p>
               )}
             </div>
-            <button
-              onClick={onClose}
-              className="px-4 py-2 bg-red-900 hover:bg-red-800 rounded font-bold transition-colors"
-            >
-              ✕ Close
-            </button>
+            <CloseButton onClick={onClose} className="-mt-2 -mr-3" />
           </div>
 
           {/* Loading State */}
