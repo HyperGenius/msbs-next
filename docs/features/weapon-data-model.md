@@ -174,6 +174,7 @@ return Weapon(**merged)
 - `base_snapshot` は「購入時のスペック」ではなく「武器マスターに追従するスペック」として扱う。
 - 同期するのは `WeaponSpecBase` のスペックフィールドと `name`。`id` と `master_weapon_id` は対応付けのキーなので変えない。スロットは `master_weapon_id`、無ければ `id` で武器マスターと対応付ける。
 - 機体マスターの武器は既定値のキーを省いて保存されているため、キーが無いフィールドは既定値として比べる。差分のあるキーだけを書き足す。
+- 武器マスターに無い武器（練習機の専用武器）は、機体の `master_mobile_suit_id` が指す機体マスターの `specs.weapons` を元に、初期装備のスロットだけを同期する（#808）。
 - エースパイロット（`ace_pilots.mobile_suit.weapons`）は武器マスターとの対応付けが保証されないため更新しない。差分の件数だけを表示する。
 - エントリー済みの `battle_entries.mobile_suit_snapshot` はエントリー時点のスナップショットなので対象外。次のエントリーから反映される。
 - 機体強化（`weapon_power`）の加算は `weapon_power_bonus` から足し直すため、同期で消えない（#657）。
