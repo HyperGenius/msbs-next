@@ -1,6 +1,6 @@
 /* frontend/tests/unit/mobileSuitEditFormValidation.test.ts */
 import { describe, it, expect } from "vitest";
-import { masterMobileSuitSchema, weaponSchema } from "@/components/admin/MobileSuitEditForm";
+import { masterMobileSuitSchema, mergeMobileSuitSpecs, weaponSchema } from "@/components/admin/MobileSuitEditForm";
 
 // ============================================================
 // テストデータ
@@ -16,6 +16,7 @@ const validWeapon = {
   optimal_range: 320,
   decay_rate: 0.09,
   is_melee: false,
+  is_two_handed: false,
   en_cost: 10,
   cool_down_turn: 0,
 };
@@ -350,5 +351,43 @@ describe("masterMobileSuitSchema", () => {
       starter_faction: "NEUTRAL",
     });
     expect(result.success).toBe(false);
+  });
+});
+
+describe("両手持ちの武器", () => {
+  const rifle = { ...validWeapon, id: "sniper_rifle", is_two_handed: true };
+  const parse = (weapons: (typeof validWeapon)[]) =>
+    masterMobileSuitSchema.safeParse({ ...validMobileSuit, specs: { ...validMobileSuit.specs, weapons } });
+
+  it("右腕（1番目）なら許可される", () => {
+    expect(parse([rifle, validWeapon]).success).toBe(true);
+  });
+
+  it("2番目以降はエラー", () => {
+    const result = parse([validWeapon, rifle]);
+    expect(result.error?.issues[0].path).toEqual(["specs", "weapons", 1, "is_two_handed"]);
+  });
+});
+
+describe("mergeMobileSuitSpecs", () => {
+  const source = {
+    ...validMobileSuit.specs,
+    missing_parts: ["LEFT_ARM"],
+    weapons: [{ ...validWeapon, cooldown_sec: 5, fire_arc_deg: 15 }],
+  };
+
+  it("フォームに無い項目を残し、編集した値を優先する", () => {
+    const merged = mergeMobileSuitSpecs(
+      { ...validMobileSuit.specs, max_hp: 900, weapons: [{ ...validWeapon, power: 480 }] },
+      source
+    );
+    expect(merged).toMatchObject({ max_hp: 900, missing_parts: ["LEFT_ARM"] });
+    expect(merged.weapons[0]).toMatchObject({ power: 480, cooldown_sec: 5, fire_arc_deg: 15 });
+  });
+
+  it("新規作成と、足した武器では、フォームの値だけを使う", () => {
+    expect(mergeMobileSuitSpecs(validMobileSuit.specs, undefined)).toEqual(validMobileSuit.specs);
+    const added = { ...validWeapon, id: "new_gun" };
+    expect(mergeMobileSuitSpecs({ ...validMobileSuit.specs, weapons: [added] }, source).weapons).toEqual([added]);
   });
 });

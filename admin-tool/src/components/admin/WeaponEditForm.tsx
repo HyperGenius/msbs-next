@@ -36,6 +36,7 @@ export const masterWeaponSchema = z.object({
     optimal_range: z.number({ message: "Must be a number" }).nonnegative(),
     decay_rate: z.number({ message: "Must be a number" }).nonnegative(),
     is_melee: z.boolean(),
+    is_two_handed: z.boolean(),
     max_ammo: z.number().int().nonnegative().nullable().optional(),
     en_cost: z.number({ message: "Must be a number" }).int().nonnegative().optional(),
     cooldown_sec: z.number({ message: "Must be a number" }).nonnegative().optional(),
@@ -76,6 +77,7 @@ const defaultValues: WeaponFormValues = {
     optimal_range: 300,
     decay_rate: 0.08,
     is_melee: false,
+    is_two_handed: false,
     max_ammo: null,
     en_cost: 0,
     cooldown_sec: 1.0,
@@ -101,6 +103,7 @@ function toFormValues(w: MasterWeapon): WeaponFormValues {
       optimal_range: w.weapon.optimal_range ?? 300,
       decay_rate: w.weapon.decay_rate ?? 0.08,
       is_melee: w.weapon.is_melee ?? false,
+      is_two_handed: w.weapon.is_two_handed ?? false,
       max_ammo: w.weapon.max_ammo ?? null,
       en_cost: w.weapon.en_cost ?? 0,
       cooldown_sec: w.weapon.cooldown_sec ?? 1.0,
@@ -293,6 +296,24 @@ export default function WeaponEditForm({
             />
             <label htmlFor="is_melee" className="text-xs text-[#00ff41]/80">
               近接武器 (is_melee)
+            </label>
+          </div>
+          <div className="flex items-center gap-2 mt-3">
+            <Controller
+              control={control}
+              name="weapon.is_two_handed"
+              render={({ field }) => (
+                <input
+                  type="checkbox"
+                  id="is_two_handed"
+                  checked={field.value}
+                  onChange={field.onChange}
+                  className="accent-[#00ff41]"
+                />
+              )}
+            />
+            <label htmlFor="is_two_handed" className="text-xs text-[#00ff41]/80">
+              両手持ち (is_two_handed)
             </label>
           </div>
         </div>

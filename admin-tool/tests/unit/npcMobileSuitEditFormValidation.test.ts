@@ -254,7 +254,11 @@ describe("uniqueWeaponId", () => {
 
 describe("weaponSlotLabel", () => {
   it("Garage と同じく右腕・左腕・ラックN で表示する", () => {
-    expect([0, 1, 2, 3].map(weaponSlotLabel)).toEqual(["右腕", "左腕", "ラック1", "ラック2"]);
+    expect([0, 1, 2, 3].map((i) => weaponSlotLabel(i))).toEqual(["右腕", "左腕", "ラック1", "ラック2"]);
+  });
+
+  it("右腕が両手持ちなら、2番目からラックになる", () => {
+    expect([0, 1, 2].map((i) => weaponSlotLabel(i, true))).toEqual(["右腕", "ラック1", "ラック2"]);
   });
 });
 
