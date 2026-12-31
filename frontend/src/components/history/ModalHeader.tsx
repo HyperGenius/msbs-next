@@ -2,7 +2,7 @@
 "use client";
 
 import { BattleResult } from "@/types/battle";
-import { IconX } from "@/components/icons/TablerIcons";
+import { CloseButton } from "@/components/ui";
 
 interface ModalHeaderProps {
   battle: BattleResult;
@@ -25,13 +25,7 @@ export default function ModalHeader({ battle, missionName, onClose }: ModalHeade
       <h3 className="flex-1 min-w-0 truncate font-bold text-base sm:text-lg" title={missionName}>
         {missionName}
       </h3>
-      <button
-        onClick={onClose}
-        className="flex-none inline-flex items-center justify-center w-11 h-11 text-gray-400 hover:text-white transition-colors"
-        aria-label="閉じる"
-      >
-        <IconX className="w-6 h-6" />
-      </button>
+      <CloseButton onClick={onClose} />
     </div>
   );
 }

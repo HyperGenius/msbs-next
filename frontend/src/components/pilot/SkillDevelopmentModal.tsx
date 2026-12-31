@@ -2,6 +2,7 @@
 
 import { Pilot, SkillDefinition } from "@/types/battle";
 import { KeyedMutator } from "swr";
+import { CloseButton } from "@/components/ui";
 import SciFiModal from "@/components/ui/SciFiModal";
 import SkillDevelopmentPanel from "./SkillDevelopmentPanel";
 
@@ -21,13 +22,7 @@ export default function SkillDevelopmentModal({ pilot, skills, mutatePilot, onCl
     <SciFiModal isOpen onClose={onClose} variant="accent" maxWidthClass="max-w-3xl">
       <div className="relative">
         {/* 閉じるボタン */}
-        <button
-          onClick={onClose}
-          className="absolute top-3 right-3 z-10 text-gray-400 hover:text-[#00f0ff] transition-colors font-mono text-sm"
-          aria-label="閉じる"
-        >
-          ✕ CLOSE
-        </button>
+        <CloseButton onClick={onClose} className="absolute top-3 right-3 z-10" />
 
         <SkillDevelopmentPanel pilot={pilot} skills={skills} mutatePilot={mutatePilot} />
       </div>

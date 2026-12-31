@@ -10,3 +10,4 @@ export { default as HoldSciFiButton } from "./HoldSciFiButton";
 export { default as HelpButton } from "./HelpButton";
 export { default as TitledModal } from "./TitledModal";
 export { default as HelpSteps } from "./HelpSteps";
+export { default as CloseButton } from "./CloseButton";
