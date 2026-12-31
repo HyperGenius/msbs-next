@@ -7,13 +7,16 @@ import {
     getRootBones,
 } from "@/components/BattleViewer/models/buildGeometry";
 import { getPartPivot } from "@/components/BattleViewer/models/joints";
+import { ACGUY_MODEL } from "@/components/BattleViewer/models/acguy";
 import { DEFAULT_MODEL } from "@/components/BattleViewer/models/default";
 import { DOM_MODEL } from "@/components/BattleViewer/models/dom";
 import { GELGOOG_MODEL } from "@/components/BattleViewer/models/gelgoog";
 import { GM_MODEL } from "@/components/BattleViewer/models/gm";
 import { GOUF_MODEL } from "@/components/BattleViewer/models/gouf";
 import { GUNDAM_MODEL } from "@/components/BattleViewer/models/gundam";
+import { GYAN_MODEL } from "@/components/BattleViewer/models/gyan";
 import { resolveMobileSuitModel } from "@/components/BattleViewer/models";
+import { Z_GOK_MODEL } from "@/components/BattleViewer/models/z_gok";
 import { ZAKU_II_MODEL } from "@/components/BattleViewer/models/zaku_ii";
 import type { MobileSuitModel } from "@/components/BattleViewer/models/types";
 import { getModelHeight, MODEL_BASE_HEIGHT } from "@/components/BattleViewer/utils/modelScale";
@@ -52,6 +55,9 @@ describe.each([
     ["gouf", GOUF_MODEL],
     ["gundam", GUNDAM_MODEL],
     ["gelgoog", GELGOOG_MODEL],
+    ["acguy", ACGUY_MODEL],
+    ["z_gok", Z_GOK_MODEL],
+    ["gyan", GYAN_MODEL],
     ["default", DEFAULT_MODEL],
 ])("機体モデル %s", (_id, model) => {
     it("足元が 0、全高が 1 である", () => {
@@ -167,6 +173,16 @@ describe("resolveMobileSuitModel", () => {
         expect(resolveMobileSuitModel({ name: "x", master_mobile_suit_id: "zaku_ii_trainer" })).toBe(ZAKU_II_MODEL);
     });
 
+    it.each([
+        ["rick_dom", "Rick Dom", DOM_MODEL],
+        ["acguy", "Acguy", ACGUY_MODEL],
+        ["z_gok", "Z'Gok", Z_GOK_MODEL],
+        ["gyan", "Gyan", GYAN_MODEL],
+    ])("%s は、ID が無い NPC と同じ形になる", (masterId, name, model) => {
+        expect(resolveMobileSuitModel({ name: `${name} (NPC)`, master_mobile_suit_id: masterId })).toBe(model);
+        expect(resolveMobileSuitModel({ name: `${name} (NPC)`, master_mobile_suit_id: null })).toBe(model);
+    });
+
     it("ID が無いときは、NPC の印を除いた名前で探す", () => {
         expect(resolveMobileSuitModel({ name: "Zaku II (NPC)" })).toBe(ZAKU_II_MODEL);
         expect(resolveMobileSuitModel({ name: "Rick Dom (NPC)", master_mobile_suit_id: null })).toBe(DOM_MODEL);
@@ -174,7 +190,7 @@ describe("resolveMobileSuitModel", () => {
 
     it("未登録の ID と名前は、既定の形にする", () => {
         expect(resolveMobileSuitModel({ name: "Zaku II", master_mobile_suit_id: "unknown" })).toBe(DEFAULT_MODEL);
-        expect(resolveMobileSuitModel({ name: "Acguy (NPC)" })).toBe(DEFAULT_MODEL);
+        expect(resolveMobileSuitModel({ name: "Unknown (NPC)" })).toBe(DEFAULT_MODEL);
         expect(resolveMobileSuitModel({ name: "constructor" })).toBe(DEFAULT_MODEL);
     });
 });
