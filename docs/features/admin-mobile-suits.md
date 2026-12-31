@@ -65,6 +65,7 @@ X-API-Key: <ADMIN_API_KEY>
 - 機体 `id`: スネークケース英数字のみ（例: `rx_78_2`）。正規表現 `^[a-z0-9_]+$`
 - `specs.weapons`: 最低1件必須
 - `weapon_slot_count`: 1以上の整数。`specs.weapons` の件数が `weapon_slot_count` を超える場合は `422`（Issue #383）
+- `specs.weapons` の2番目以降に `is_two_handed` の武器が含まれる場合は `422`（Issue #854）
 - `beam_generator_lv`: 0以上の整数。`specs.weapons` 内に `type == "BEAM"` かつ `required_beam_generator_lv` が `beam_generator_lv` を超える武器が含まれる場合は `422`（Issue #383）
 - `blueprint.duplicate_credit_value`: 0以上の整数。負の場合は `422`（Issue #554）
 - `blueprint.tech_requirements`: 購入に必要な技術Lvの一覧。存在しない技術・最大Lv超え・1未満・重複は `422`。指定するとその内容で置き換え、省略すると変更しない（Issue #569）

@@ -1417,6 +1417,7 @@ BattleDetailModal
 
 | 形 | 武器名の例 |
 |---|---|
+| `sniperRifle` | スナイパーライフル、Sniper Rifle。`rifle` より先に探す |
 | `rifle` | Beam Rifle、ビームライフル |
 | `sprayGun` | Beam Spray Gun |
 | `machineGun` | Zaku Machine Gun、ザクマシンガン改 |
@@ -1436,6 +1437,7 @@ BattleDetailModal
 | 3・4 番目 | 背中（X 字に交差） |
 | 5 番目以降 | 表示しない |
 
+- 1 番目が両手持ち（`is_two_handed`）なら、2・3 番目を背中に付け、4 番目以降は表示しない（Issue #854）
 - `missing_parts` にある腕の武器と盾は表示しない
 - 戦闘中の持ち替えは表示しない。両手の武器を常に見せる
 - 取り付け位置は機体の `mounts` で決める。省略すると肩の位置から決まる
@@ -1504,6 +1506,17 @@ BattleDetailModal
 | 格闘・鍔迫り合い | 振りかぶって振り下ろす | -0.4〜0.7 秒 |
 | 被弾 | 上体がのけぞる | 0〜0.9 秒 |
 
+**両手持ち（Issue #854）。** 1 番目の武器が両手持ちで両腕があれば、移動の姿勢の腕を置き換える。
+
+| 場面 | 姿勢 |
+|---|---|
+| 移動・待機 | 銃を体の前で斜めに抱え、左手を添える |
+| 射撃 | 左肩を前へ出して半身になり、銃を正面へ向ける |
+| 格闘 | 抱える姿勢をやめ、右腕で振る |
+
+腕は曲がらないので、左手が銃に届くように、胴のひねりと腕の角度を組で決めている。変えたら `unitMotion.test.ts` の「左手が銃に届く」と、Storybook の `TwoHanded` で確かめる。
+ガレージとショップの静止画には姿勢を付けていないため、左手は添えない。
+
 - `prefers-reduced-motion` では、足踏み・振りかぶり・のけぞり・揺れ・反動を止める。傾きと構えは残す
 - 小さい表示でも動きは省かない
 - 射線は、構えた姿勢の銃口から出す。`getMuzzleOffset()` に姿勢を渡す。骨の親子関係を変えたら `applyArmPose()` も直す
@@ -1571,7 +1584,7 @@ npm run storybook   # http://localhost:6006 → BattleViewer/Effects, BattleView
 | `frontend/src/components/BattleViewer/MobileSuitModel.stories.tsx` | 機体モデルのストーリー |
 | `frontend/src/components/BattleViewer/__stories__/ModelPreviewStage.tsx` | 機体モデルを並べる表示 |
 | `frontend/src/components/BattleViewer/models/types.ts` | 機体モデルの型と、座標の決まり（足元が原点、正面が +X、右手側が +Z、全高 1） |
-| `frontend/src/components/BattleViewer/models/{gm,zaku_ii,gundam,gouf,dom,gelgoog,acguy,z_gok,gyan,default}.ts` | 機体ごとのパーツ。ファイル名は機体マスターの ID |
+| `frontend/src/components/BattleViewer/models/{gm,gm_sniper_custom,zaku_ii,gundam,gouf,dom,gelgoog,acguy,z_gok,gyan,default}.ts` | 機体ごとのパーツ。ファイル名は機体マスターの ID |
 | `frontend/src/components/BattleViewer/models/zakuFrame.ts` | ザク系で共通の頭と脚 |
 | `frontend/src/components/BattleViewer/models/gear.ts` | 武器と盾の形と、武器名からの選び方 |
 | `frontend/src/components/BattleViewer/models/loadout.ts` | 装備の取り付けと、銃口の位置 |
