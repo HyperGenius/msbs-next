@@ -565,7 +565,7 @@ class ActionHandlerMixin:
             target: 選択されたターゲット
             reason: 選択理由（戦術名）
             details: 詳細情報（スコア値など）
-            fuzzy_scores: ファジィ推論のスコア（reason が "FUZZY" の場合に提供される）
+            fuzzy_scores: ファジィ推論のスコア（推論を通さずに選んだ場合は None）
         """
         _tactics_label: dict[str, str] = {
             "CLOSEST": "近距離優先",
