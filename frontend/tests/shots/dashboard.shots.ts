@@ -74,7 +74,7 @@ const MISSIONS: AvailableMissionsResponse = {
 
 /** 初回のチュートリアルを閉じて、見せたい要素まで動かす。 */
 async function showDashboard(page: Page, target: Locator, block: ScrollLogicalPosition) {
-  await page.getByText("SKIP").click();
+  await page.getByRole("button", { name: "はじめる" }).click();
   await target.evaluate((el, position) => el.scrollIntoView({ block: position }), block);
 }
 
@@ -148,7 +148,7 @@ defineShots({
       },
       ready: (page) => page.getByRole("button", { name: "エントリーをキャンセル" }),
       prepare: async (page) => {
-        await page.getByText("SKIP").click();
+        await page.getByRole("button", { name: "はじめる" }).click();
         await page.getByRole("button", { name: "Zaku II" }).click();
         await waitUntilVisible(page, page.getByRole("dialog"));
       },
@@ -159,10 +159,16 @@ defineShots({
       path: "/",
       ready: (page) => page.getByRole("button", { name: "出撃確定" }),
       prepare: async (page) => {
-        await page.getByText("SKIP").click();
+        await page.getByRole("button", { name: "はじめる" }).click();
         await page.getByRole("button", { name: "出撃のしかた" }).click();
         await waitUntilVisible(page, page.getByRole("dialog"));
       },
+    },
+    {
+      id: "tutorial",
+      title: "初回のチュートリアル",
+      path: "/",
+      ready: (page) => page.getByRole("button", { name: "はじめる" }),
     },
   ],
 });

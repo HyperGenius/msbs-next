@@ -5,8 +5,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { SciFiPanel, SciFiHeading, SciFiInput } from "@/components/ui";
 import { registerPilot, usePilot } from "@/services/api";
-import backgroundsData from "@/data/backgrounds.json";
 
+import { BACKGROUNDS, BONUS_POINTS_TOTAL, INITIAL_BONUS, STAT_KEYS } from "./_constants";
 import type { Faction, Background, BonusAllocation, StatKey } from "./_types";
 import { StepIndicator } from "./_components/StepIndicator";
 import { ErrorBanner } from "./_components/ErrorBanner";
@@ -14,26 +14,15 @@ import { NavButtons } from "./_components/NavButtons";
 import { FactionCard } from "./_components/FactionCard";
 import { BackgroundCard } from "./_components/BackgroundCard";
 import { StatAllocationRow } from "./_components/StatAllocationRow";
+import { RegistrationHelp } from "./_components/RegistrationHelp";
+import { RegistrationSummary } from "./_components/RegistrationSummary";
 
-const BACKGROUNDS: Background[] = backgroundsData as Background[];
-const BONUS_POINTS_TOTAL = 5;
-const STAT_KEYS: StatKey[] = ["SHT", "MEL", "INT", "REF", "TOU", "LUK"];
-
-const STAT_DESCRIPTIONS: Record<StatKey, string> = {
-  SHT: "射撃精度 (SHT): 射撃攻撃力の補正",
-  MEL: "格闘技巧 (MEL): 格闘攻撃力の補正",
-  INT: "直感 (INT): 状況判断力",
-  REF: "反応 (REF): 反射神経",
-  TOU: "耐久 (TOU): 体力・頑丈さ",
-  LUK: "幸運 (LUK): 運の良さ",
-};
-
-const INITIAL_BONUS: BonusAllocation = { SHT: 0, MEL: 0, INT: 0, REF: 0, TOU: 0, LUK: 0 };
+const STEP_LABELS = ["勢力", "経歴", "ボーナス", "確認"];
 
 export default function OnboardingPage() {
   const router = useRouter();
   const { mutate: mutatePilot } = usePilot();
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
 
   // Step 1
   const [pilotName, setPilotName] = useState("");
@@ -81,12 +70,17 @@ export default function OnboardingPage() {
     setStep(3);
   };
 
-  const handleSubmit = async () => {
+  const handleStep3Next = () => {
     setError(null);
     if (remainingPoints !== 0) {
       setError(`ボーナスポイントを全て割り振ってください（残り ${remainingPoints} pt）`);
       return;
     }
+    setStep(4);
+  };
+
+  const handleSubmit = async () => {
+    setError(null);
     if (!selectedFaction || !selectedBackground) return;
 
     setIsSubmitting(true);
@@ -114,20 +108,21 @@ export default function OnboardingPage() {
         <SciFiPanel variant="primary" chiseled>
           <div className="p-6 sm:p-8 space-y-8">
             {/* ヘッダー */}
-            <div className="text-center">
-              <SciFiHeading level={1} variant="primary" className="text-2xl sm:text-3xl mb-2">
-                PILOT REGISTRATION
-              </SciFiHeading>
-              <StepIndicator currentStep={step} />
+            <div>
+              <div className="flex items-center justify-between gap-3">
+                <SciFiHeading level={1} variant="primary" className="text-2xl sm:text-3xl">
+                  REGISTRATION
+                </SciFiHeading>
+                <RegistrationHelp />
+              </div>
+              <StepIndicator currentStep={step} labels={STEP_LABELS} />
             </div>
 
             {/* ── STEP 1: 勢力 & コールサイン ── */}
             {step === 1 && (
               <div className="space-y-6">
-                <p className="text-[#00ff41]/70 text-sm text-center">勢力選択 &amp; コールサイン入力</p>
-
                 <SciFiInput
-                  label="パイロット名 / CALLSIGN"
+                  label="パイロット名"
                   variant="primary"
                   value={pilotName}
                   onChange={(e) => setPilotName(e.target.value)}
@@ -135,18 +130,17 @@ export default function OnboardingPage() {
                   minLength={2}
                   maxLength={15}
                   disabled={isSubmitting}
-                  helpText="2〜15文字で入力してください"
+                  helpText="2〜15文字"
                 />
 
                 <div className="space-y-3">
                   <p className="text-sm font-bold text-[#00ff41]/80 uppercase tracking-wider">
-                    勢力選択 / FACTION
+                    勢力
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <FactionCard
                       faction="FEDERATION"
                       label="地球連邦軍"
-                      subLabel="Earth Federation Forces"
                       mobilesuit="RGM-79T GM Trainer"
                       isSelected={selectedFaction === "FEDERATION"}
                       onSelect={setSelectedFaction}
@@ -154,15 +148,11 @@ export default function OnboardingPage() {
                     <FactionCard
                       faction="ZEON"
                       label="ジオン公国軍"
-                      subLabel="Principality of Zeon"
                       mobilesuit="MS-06T Zaku II Trainer"
                       isSelected={selectedFaction === "ZEON"}
                       onSelect={setSelectedFaction}
                     />
                   </div>
-                  <p className="text-xs text-[#00ff41]/40">
-                    ※ 両練習機の性能は同一です。選択した勢力によってショップの品揃えが変わります。
-                  </p>
                 </div>
 
                 <ErrorBanner message={error} />
@@ -177,8 +167,6 @@ export default function OnboardingPage() {
             {/* ── STEP 2: 経歴選択 ── */}
             {step === 2 && (
               <div className="space-y-6">
-                <p className="text-[#00ff41]/70 text-md text-center">あなたの経歴を教えてください</p>
-
                 <div className="space-y-4">
                   {BACKGROUNDS.map((bg) => (
                     <BackgroundCard
@@ -203,7 +191,6 @@ export default function OnboardingPage() {
             {/* ── STEP 3: ボーナスポイント割り振り ── */}
             {step === 3 && selectedBackground && (
               <div className="space-y-6">
-                <p className="text-[#00ff41]/70 text-sm text-center">ボーナスポイント割り振り</p>
                 <div className="flex justify-center">
                   <div className="border border-[#00ff41]/40 bg-[#00ff41]/5 px-4 py-2 text-center flex items-center gap-2">
                     <div className="text-xs text-[#00ff41]/60 pt-2">残り</div>
@@ -218,7 +205,6 @@ export default function OnboardingPage() {
                     <StatAllocationRow
                       key={stat}
                       stat={stat}
-                      description={STAT_DESCRIPTIONS[stat]}
                       bonus={bonusAllocation[stat]}
                       canDecrement={bonusAllocation[stat] > 0}
                       canIncrement={remainingPoints > 0}
@@ -228,17 +214,33 @@ export default function OnboardingPage() {
                   ))}
                 </div>
 
-                <p className="text-xs text-[#00ff41]/40 text-center">
-                  ※ ステータスはレベルアップ時にも成長します。初期配分はいつでも確認できます。
-                </p>
-
                 <ErrorBanner message={error} />
 
                 <NavButtons
                   onBack={() => { setStep(2); setError(null); }}
+                  onNext={handleStep3Next}
+                  nextDisabled={remainingPoints !== 0}
+                />
+              </div>
+            )}
+
+            {/* ── STEP 4: 確認 ── */}
+            {step === 4 && selectedFaction && selectedBackground && (
+              <div className="space-y-6">
+                <RegistrationSummary
+                  pilotName={pilotName.trim()}
+                  faction={selectedFaction}
+                  background={selectedBackground}
+                  bonus={bonusAllocation}
+                />
+
+                <ErrorBanner message={error} />
+
+                <NavButtons
+                  onBack={() => { setStep(3); setError(null); }}
                   onSubmit={handleSubmit}
-                  submitDisabled={isSubmitting || remainingPoints !== 0}
-                  submitLabel={isSubmitting ? "SUBMITTING..." : "SUBMIT!"}
+                  submitDisabled={isSubmitting}
+                  submitLabel={isSubmitting ? "登録中..." : "登録する"}
                 />
               </div>
             )}

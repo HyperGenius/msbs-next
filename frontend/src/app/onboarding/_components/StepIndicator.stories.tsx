@@ -7,15 +7,7 @@ const meta: Meta<typeof StepIndicator> = {
   parameters: {
     layout: "centered",
   },
-  argTypes: {
-    currentStep: {
-      control: { type: "select" },
-      options: [1, 2, 3],
-    },
-    totalSteps: {
-      control: { type: "number", min: 1, max: 5 },
-    },
-  },
+  args: { labels: ["勢力", "経歴", "ボーナス", "確認"] },
 };
 
 export default meta;
@@ -31,7 +23,7 @@ export const Step2: Story = {
   args: { currentStep: 2 },
 };
 
-/** Step 3 — 最終ステップ（全バー点灯） */
-export const Step3Complete: Story = {
-  args: { currentStep: 3 },
+/** 最終ステップ（全バー点灯） */
+export const LastStep: Story = {
+  args: { currentStep: 4 },
 };

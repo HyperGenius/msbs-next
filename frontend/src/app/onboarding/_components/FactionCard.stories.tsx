@@ -28,7 +28,6 @@ export const FederationUnselected: Story = {
   args: {
     faction: "FEDERATION",
     label: "地球連邦軍",
-    subLabel: "Earth Federation Forces",
     mobilesuit: "RGM-79T GM Trainer",
     isSelected: false,
     onSelect: fn(),
@@ -40,7 +39,6 @@ export const FederationSelected: Story = {
   args: {
     faction: "FEDERATION",
     label: "地球連邦軍",
-    subLabel: "Earth Federation Forces",
     mobilesuit: "RGM-79T GM Trainer",
     isSelected: true,
     onSelect: fn(),
@@ -52,7 +50,6 @@ export const ZeonUnselected: Story = {
   args: {
     faction: "ZEON",
     label: "ジオン公国軍",
-    subLabel: "Principality of Zeon",
     mobilesuit: "MS-06T Zaku II Trainer",
     isSelected: false,
     onSelect: fn(),
@@ -64,7 +61,6 @@ export const ZeonSelected: Story = {
   args: {
     faction: "ZEON",
     label: "ジオン公国軍",
-    subLabel: "Principality of Zeon",
     mobilesuit: "MS-06T Zaku II Trainer",
     isSelected: true,
     onSelect: fn(),

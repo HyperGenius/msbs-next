@@ -22,7 +22,6 @@ const FACTION_STYLES: Record<
 interface FactionCardProps {
   faction: Faction;
   label: string;
-  subLabel: string;
   mobilesuit: string;
   isSelected: boolean;
   onSelect: (faction: Faction) => void;
@@ -31,7 +30,6 @@ interface FactionCardProps {
 export function FactionCard({
   faction,
   label,
-  subLabel,
   mobilesuit,
   isSelected,
   onSelect,
@@ -49,8 +47,7 @@ export function FactionCard({
         <span className={`absolute top-2 right-2 text-xs ${styles.badge}`}><IconPlayerPlayFilled className={INLINE_ICON} /> SELECTED</span>
       )}
       <div className="text-lg font-bold mb-1">{label}</div>
-      <div className="text-xs opacity-80">{subLabel}</div>
-      <div className="mt-2 text-xs opacity-60">練習機: {mobilesuit}</div>
+      <div className="text-xs opacity-60">練習機 {mobilesuit}</div>
     </button>
   );
 }

@@ -10,6 +10,8 @@ interface TitledModalProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
+  /** 閉じるボタンの文言 */
+  closeLabel?: string;
   children: ReactNode;
 }
 
@@ -17,7 +19,7 @@ interface TitledModalProps {
  * 見出しと「閉じる」だけの小さなモーダル。補足の情報を見せるときに使う。
  * 固定ヘッダーの中から開いても下部ナビに隠れないよう、body の直下に描く。
  */
-export default function TitledModal({ isOpen, onClose, title, children }: TitledModalProps) {
+export default function TitledModal({ isOpen, onClose, title, closeLabel = "閉じる", children }: TitledModalProps) {
   const titleId = useId();
   if (!isOpen) return null;
 
@@ -31,7 +33,7 @@ export default function TitledModal({ isOpen, onClose, title, children }: Titled
             </SciFiHeading>
           </div>
           <SciFiButton autoFocus variant="accent" size="sm" className="shrink-0" onClick={onClose}>
-            閉じる
+            {closeLabel}
           </SciFiButton>
         </div>
         {children}
