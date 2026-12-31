@@ -33,6 +33,8 @@ interface StatusRadarChartProps {
   current: Record<StatKey, number>;
   /** 保留中の加算分（未保存） */
   pending: Record<StatKey, number>;
+  /** 軸ラベル。省略時は略称 */
+  labels?: Record<StatKey, string>;
 }
 
 const STAT_ORDER: StatKey[] = ["sht", "mel", "intel", "ref", "tou", "luk"];
@@ -66,9 +68,9 @@ function CustomAxisLabel(props: any) {
  * 6ステータスを正六角形レーダーチャートで可視化するコンポーネント。
  * 現在値（緑実線）と保留後予測値（シアン破線）を 2 レイヤーで重ねて表示する。
  */
-export default function StatusRadarChart({ current, pending }: StatusRadarChartProps) {
+export default function StatusRadarChart({ current, pending, labels = STAT_ABBR }: StatusRadarChartProps) {
   const data: RadarDataPoint[] = STAT_ORDER.map((stat) => ({
-    stat: STAT_ABBR[stat],
+    stat: labels[stat],
     current: current[stat] ?? 0,
     afterPending: (current[stat] ?? 0) + (pending[stat] ?? 0),
   }));

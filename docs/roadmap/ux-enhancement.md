@@ -41,7 +41,7 @@
         3. 「ステップ 2: バトルエントリー」- バトル参加方法
         4. 「ステップ 3: 報酬の獲得」- バトル後の報酬説明
         5. 「ステップ 4: Engineering へ」- 機体強化・カスタマイズ
-    * ✅ フロントエンド：`frontend/src/components/Tutorial/OnboardingOverlay.tsx` でステップバイステップガイダンス実装。
+    * ✅ フロントエンド：`frontend/src/components/Tutorial/OnboardingOverlay.tsx` で実装（現在は、出撃までの流れを1枚のモーダルで案内する）。
     * ✅ localStorage を使用してオンボーディング完了状態を保存し、リピートユーザーには表示しない仕組みを実装。
 
 ---

@@ -6,9 +6,8 @@ import { useRouter } from "next/navigation";
 import { registerPilot } from "@/services/api";
 import type { Background, BonusAllocation, StatKey } from "@/app/onboarding/_types";
 import type { Faction } from "@/app/onboarding/_types";
+import { BONUS_POINTS_TOTAL, INITIAL_BONUS } from "@/app/onboarding/_constants";
 import {
-  BONUS_POINTS_TOTAL,
-  INITIAL_BONUS,
   FACTION_UNIT_NAME,
   WizardPhase,
   ThemeVariant,
@@ -44,7 +43,7 @@ export function useSignUpFlow() {
   const [selectedBackground, setSelectedBackground] = useState<Background | null>(null);
   const [bonusAllocation, setBonusAllocation] = useState<BonusAllocation>(INITIAL_BONUS);
 
-  // Phase 5: 入隊完了状態
+  // Phase 6: 入隊完了状態
   const [enrollmentComplete, setEnrollmentComplete] = useState(false);
   const [enrollmentUnitName, setEnrollmentUnitName] = useState("");
 
@@ -161,11 +160,8 @@ export function useSignUpFlow() {
     setBonusAllocation((prev) => ({ ...prev, [stat]: next }));
   };
 
-  /**
-   * Phase 4→5: パイロット登録APIを呼び出し入隊手続きを完了させる
-   * useCallbackでメモ化しているのはPhase 5の再試行ボタンから同じ関数を参照するため
-   */
-  const handlePhase4Submit = useCallback(async () => {
+  /** Phase 4: 入力を確かめてPhase 5（確認）へ進む */
+  const handlePhase4Next = () => {
     setError(null);
     if (!pilotName.trim() || pilotName.trim().length < 2 || pilotName.trim().length > 15) {
       setError("パイロット名は2〜15文字で入力してください");
@@ -179,9 +175,18 @@ export function useSignUpFlow() {
       setError(`ボーナスポイントを全て割り振ってください（残り ${remainingPoints} pt）`);
       return;
     }
-    if (!faction) return;
-
     setPhase(5);
+  };
+
+  /**
+   * Phase 5→6: パイロット登録APIを呼び出し入隊手続きを完了させる
+   * useCallbackでメモ化しているのはPhase 6の再試行ボタンから同じ関数を参照するため
+   */
+  const handlePhase5Submit = useCallback(async () => {
+    setError(null);
+    if (!faction || !selectedBackground) return;
+
+    setPhase(6);
     setIsSubmitting(true);
     try {
       await registerPilot(pilotName.trim(), faction, selectedBackground.id, {
@@ -199,7 +204,7 @@ export function useSignUpFlow() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [pilotName, selectedBackground, remainingPoints, faction, bonusAllocation]);
+  }, [pilotName, selectedBackground, faction, bonusAllocation]);
 
   return {
     isLoaded,
@@ -233,6 +238,7 @@ export function useSignUpFlow() {
     handlePhase2Submit,
     handlePhase3Verify,
     handleBonusChange,
-    handlePhase4Submit,
+    handlePhase4Next,
+    handlePhase5Submit,
   };
 }

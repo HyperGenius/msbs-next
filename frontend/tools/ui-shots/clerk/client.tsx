@@ -41,9 +41,18 @@ export function useUser() {
   return { ...user, isLoaded, isSignedIn: isLoaded && user.isSignedIn };
 }
 
-// signIn・signUp が undefined なら、呼び出し側は送信処理を行わない。
+/** 何を入力しても成功する登録処理。入隊手続きの後半の画面まで進めるために使う。 */
+const SIGN_UP = {
+  status: null,
+  create: async () => {},
+  prepareEmailAddressVerification: async () => {},
+  attemptEmailAddressVerification: async () => ({ status: "complete", createdSessionId: null }),
+};
+const setActive = async () => {};
+
+// signIn が undefined なら、呼び出し側は送信処理を行わない。
 export const useSignIn = () => ({ isLoaded: useIsReady(), signIn: undefined, setActive: undefined });
-export const useSignUp = () => ({ isLoaded: useIsReady(), signUp: undefined, setActive: undefined });
+export const useSignUp = () => ({ isLoaded: useIsReady(), signUp: SIGN_UP, setActive });
 export const AuthenticateWithRedirectCallback = () => null;
 
 export { SignedIn, SignedOut, SignInButton, UserButton };

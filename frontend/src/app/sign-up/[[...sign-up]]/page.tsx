@@ -11,12 +11,14 @@ import { FactionCard } from "@/app/onboarding/_components/FactionCard";
 import { BackgroundCard } from "@/app/onboarding/_components/BackgroundCard";
 import { StatAllocationRow } from "@/app/onboarding/_components/StatAllocationRow";
 import { ErrorBanner } from "@/app/onboarding/_components/ErrorBanner";
-import { PhaseIndicator } from "./_components/PhaseIndicator";
+import { RegistrationHelp } from "@/app/onboarding/_components/RegistrationHelp";
+import { RegistrationSummary } from "@/app/onboarding/_components/RegistrationSummary";
+import { StepIndicator } from "@/app/onboarding/_components/StepIndicator";
+import { BACKGROUNDS, STAT_KEYS } from "@/app/onboarding/_constants";
+import { FACTION_LABELS } from "@/utils/blueprintCollection";
 import { useSignUpFlow } from "./_hooks/useSignUpFlow";
 import {
-  BACKGROUNDS,
-  STAT_KEYS,
-  STAT_DESCRIPTIONS,
+  PHASE_LABELS,
   themeTextClass,
   themeLabelClass,
   themeBorderBgClass,
@@ -56,7 +58,8 @@ export default function SignUpPage() {
     handlePhase2Submit,
     handlePhase3Verify,
     handleBonusChange,
-    handlePhase4Submit,
+    handlePhase4Next,
+    handlePhase5Submit,
   } = useSignUpFlow();
 
   if (!isLoaded) {
@@ -77,16 +80,20 @@ export default function SignUpPage() {
         >
           <div className="space-y-8">
             {/* ─── ヘッダー ─── */}
-            <div className="text-center">
-              <SciFiHeading
-                level={1}
-                variant={phase === 1 ? "accent" : themeVariant}
-                className="text-2xl sm:text-3xl mb-2 border-l-0 pl-0 text-center"
-              >
-                入隊手続き / ENLISTMENT
-              </SciFiHeading>
-              <PhaseIndicator
-                currentPhase={phase}
+            <div>
+              <div className="flex items-center justify-between gap-3">
+                <SciFiHeading
+                  level={1}
+                  variant={phase === 1 ? "accent" : themeVariant}
+                  className="text-2xl sm:text-3xl"
+                >
+                  ENLISTMENT
+                </SciFiHeading>
+                <RegistrationHelp />
+              </div>
+              <StepIndicator
+                currentStep={phase}
+                labels={PHASE_LABELS}
                 variant={phase === 1 ? "accent" : themeVariant}
               />
             </div>
@@ -94,15 +101,10 @@ export default function SignUpPage() {
             {/* ─── Phase 1: 勢力選択 ─── */}
             {phase === 1 && (
               <div className="space-y-6">
-                <p className="text-[#00f0ff]/70 text-sm text-center">
-                  入隊許可証提出先を選択してください
-                </p>
-
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <FactionCard
                     faction="FEDERATION"
                     label="地球連邦軍"
-                    subLabel="Earth Federation Forces"
                     mobilesuit="RGM-79T GM Trainer"
                     isSelected={faction === "FEDERATION"}
                     onSelect={setFaction}
@@ -110,16 +112,11 @@ export default function SignUpPage() {
                   <FactionCard
                     faction="ZEON"
                     label="ジオン公国軍"
-                    subLabel="Principality of Zeon"
                     mobilesuit="MS-06T Zaku II Trainer"
                     isSelected={faction === "ZEON"}
                     onSelect={setFaction}
                   />
                 </div>
-
-                <p className="text-xs text-[#00f0ff]/40">
-                  ※ 選択した勢力によってUIテーマカラーと初期配備機体が決まります。
-                </p>
 
                 <ErrorBanner message={error} />
 
@@ -140,12 +137,8 @@ export default function SignUpPage() {
             {/* ─── Phase 2: メールアドレス・パスワード ─── */}
             {phase === 2 && (
               <div className="space-y-6">
-                <p className={`text-sm text-center ${themeTextClass(themeVariant)}`}>
-                  連絡先と認証情報を入力してください
-                </p>
-
                 <SciFiInput
-                  label="メールアドレス / EMAIL"
+                  label="メールアドレス"
                   variant={themeVariant}
                   type="email"
                   value={email}
@@ -155,7 +148,7 @@ export default function SignUpPage() {
                 />
 
                 <SciFiInput
-                  label="ユーザー名 / USERNAME"
+                  label="ユーザー名"
                   variant={themeVariant}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
@@ -165,14 +158,14 @@ export default function SignUpPage() {
                 />
 
                 <SciFiInput
-                  label="パスワード / PASSWORD"
+                  label="パスワード"
                   variant={themeVariant}
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   disabled={isSubmitting}
-                  helpText="8文字以上で入力してください"
+                  helpText="8文字以上"
                 />
 
                 <div id="clerk-captcha" />
@@ -185,19 +178,18 @@ export default function SignUpPage() {
                     variant="secondary"
                     size="lg"
                     onClick={() => { setPhase(1); setError(null); }}
-                    className="flex-1"
+                    className="shrink-0 !px-4"
                   >
                     BACK
                   </SciFiButton>
                   <SciFiButton
-                    icon={!isSubmitting && <IconPlayerPlayFilled className="w-[1em] h-[1em]" />}
                     variant={themeVariant}
                     size="lg"
                     onClick={handlePhase2Submit}
                     disabled={isSubmitting || !email.trim() || !username.trim() || !password}
-                    className="flex-1"
+                    className="flex-1 whitespace-nowrap !px-3"
                   >
-                    {isSubmitting ? "PROCESSING..." : "SUBMIT"}
+                    {isSubmitting ? "送信中..." : "認証コードを送る"}
                   </SciFiButton>
                 </div>
               </div>
@@ -206,12 +198,8 @@ export default function SignUpPage() {
             {/* ─── Phase 3: OTP 検証 ─── */}
             {phase === 3 && (
               <div className="space-y-6">
-                <p className={`text-sm text-center ${themeTextClass(themeVariant)}`}>
-                  メールに送信された認証コードを入力してください
-                </p>
-
                 <SciFiInput
-                  label="認証コード / VERIFICATION CODE"
+                  label="メールに届いた認証コード"
                   variant={themeVariant}
                   value={otpCode}
                   onChange={(e) => setOtpCode(e.target.value)}
@@ -229,20 +217,19 @@ export default function SignUpPage() {
                       variant="secondary"
                       size="lg"
                       onClick={() => { setPhase(2); setError(null); }}
-                      className="flex-1"
+                      className="shrink-0 !px-4"
                     >
                       BACK
                     </SciFiButton>
                   )}
                   <SciFiButton
-                    icon={!isSubmitting && <IconPlayerPlayFilled className="w-[1em] h-[1em]" />}
                     variant={themeVariant}
                     size="lg"
                     onClick={handlePhase3Verify}
                     disabled={isSubmitting || !otpCode.trim()}
-                    className="flex-1"
+                    className="flex-1 whitespace-nowrap !px-3"
                   >
-                    {isSubmitting ? "VERIFYING..." : "VERIFY"}
+                    {isSubmitting ? "認証中..." : "認証する"}
                   </SciFiButton>
                 </div>
               </div>
@@ -251,24 +238,20 @@ export default function SignUpPage() {
             {/* ─── Phase 4: パイロット情報入力 ─── */}
             {phase === 4 && (
               <div className="space-y-6">
-                <p className={`text-sm text-center ${themeTextClass(themeVariant)}`}>
-                  パイロット情報を入力してください
-                </p>
-
                 <SciFiInput
-                  label="パイロット名 / CALLSIGN"
+                  label="パイロット名"
                   variant={themeVariant}
                   value={pilotName}
                   onChange={(e) => setPilotName(e.target.value)}
                   placeholder="例: Amuro Ray"
                   minLength={2}
                   maxLength={15}
-                  helpText="2〜15文字で入力してください"
+                  helpText="2〜15文字"
                 />
 
                 <div className="space-y-3">
                   <p className={`text-sm font-bold uppercase tracking-wider font-mono ${themeLabelClass(themeVariant)}`}>
-                    経歴選択 / BACKGROUND
+                    経歴
                   </p>
                   {BACKGROUNDS.map((bg) => (
                     <BackgroundCard
@@ -282,7 +265,7 @@ export default function SignUpPage() {
 
                 <div className="space-y-3">
                   <p className={`text-sm font-bold uppercase tracking-wider font-mono ${themeLabelClass(themeVariant)}`}>
-                    ボーナスポイント割り振り / BONUS ALLOCATION
+                    ボーナス
                   </p>
                   <div className="flex justify-center">
                     <div className={`border px-4 py-2 text-center flex items-center gap-2 ${themeBorderBgClass(themeVariant)}`}>
@@ -296,7 +279,6 @@ export default function SignUpPage() {
                     <StatAllocationRow
                       key={stat}
                       stat={stat}
-                      description={STAT_DESCRIPTIONS[stat]}
                       bonus={bonusAllocation[stat]}
                       canDecrement={bonusAllocation[stat] > 0}
                       canIncrement={remainingPoints > 0}
@@ -310,30 +292,52 @@ export default function SignUpPage() {
 
                 <div className="flex gap-3">
                   <SciFiButton
-                    icon={<IconPlayerPlayFilled className="w-[1em] h-[1em] -scale-x-100" />}
-                    variant="secondary"
-                    size="lg"
-                    onClick={() => { setPhase(3); setError(null); }}
-                    className="flex-1"
-                  >
-                    BACK
-                  </SciFiButton>
-                  <SciFiButton
                     icon={<IconPlayerPlayFilled className="w-[1em] h-[1em]" />}
                     variant={themeVariant}
                     size="lg"
-                    onClick={handlePhase4Submit}
+                    onClick={handlePhase4Next}
                     disabled={!pilotName.trim() || !selectedBackground || remainingPoints !== 0}
                     className="flex-1"
                   >
-                    入隊手続きを完了する
+                    NEXT
                   </SciFiButton>
                 </div>
               </div>
             )}
 
-            {/* ─── Phase 5: 入隊許可証 ─── */}
-            {phase === 5 && (
+            {/* ─── Phase 5: 確認 ─── */}
+            {phase === 5 && faction && selectedBackground && (
+              <div className="space-y-6">
+                <RegistrationSummary
+                  pilotName={pilotName.trim()}
+                  faction={faction}
+                  background={selectedBackground}
+                  bonus={bonusAllocation}
+                />
+                <div className="flex gap-3">
+                  <SciFiButton
+                    icon={<IconPlayerPlayFilled className="w-[1em] h-[1em] -scale-x-100" />}
+                    variant="secondary"
+                    size="lg"
+                    onClick={() => { setPhase(4); setError(null); }}
+                    className="flex-1"
+                  >
+                    BACK
+                  </SciFiButton>
+                  <SciFiButton
+                    variant={themeVariant}
+                    size="lg"
+                    onClick={handlePhase5Submit}
+                    className="flex-1"
+                  >
+                    入隊する
+                  </SciFiButton>
+                </div>
+              </div>
+            )}
+
+            {/* ─── Phase 6: 入隊許可 ─── */}
+            {phase === 6 && (
               <div className="space-y-6 text-center">
                 {!enrollmentComplete ? (
                   <div className="space-y-4 py-8">
@@ -341,16 +345,15 @@ export default function SignUpPage() {
                     <p className={`text-sm ${themeTextClass(themeVariant)}`}>
                       入隊手続き処理中...
                     </p>
-                    <p className="text-xs opacity-40">PROCESSING ENLISTMENT REQUEST...</p>
                     <ErrorBanner message={error} />
                     {error && (
                       <SciFiButton
                         variant={themeVariant}
                         size="md"
-                        onClick={handlePhase4Submit}
+                        onClick={handlePhase5Submit}
                         disabled={isSubmitting}
                       >
-                        再試行 / RETRY
+                        再試行
                       </SciFiButton>
                     )}
                   </div>
@@ -364,9 +367,6 @@ export default function SignUpPage() {
                     >
                       入隊許可
                     </SciFiHeading>
-                    <p className={`text-sm ${themeTextClass(themeVariant)}`}>
-                      ENLISTMENT APPROVED
-                    </p>
 
                     <div
                       className={`border-2 p-6 mx-auto max-w-sm space-y-3 transition-all duration-700 ${
@@ -376,16 +376,13 @@ export default function SignUpPage() {
                       }`}
                     >
                       <div className="text-xs opacity-60 uppercase tracking-widest">
-                        {faction === "FEDERATION"
-                          ? "EARTH FEDERATION FORCES"
-                          : "PRINCIPALITY OF ZEON"}
+                        {faction && FACTION_LABELS[faction]}
                       </div>
                       <div className="text-xl font-bold">{pilotName}</div>
                       <div className="border-t border-current/20 pt-2 mt-2">
                         <div className="text-xs opacity-60">
-                          初期配備機体: {enrollmentUnitName}
+                          配備機体 {enrollmentUnitName}
                         </div>
-                        <div className="text-xs opacity-60 mt-1">STATUS: ACTIVE</div>
                       </div>
                     </div>
 
@@ -395,7 +392,7 @@ export default function SignUpPage() {
                       size="lg"
                       onClick={() => router.push("/")}
                     >
-                      ダッシュボードへ / GO TO DASHBOARD
+                      ホームへ
                     </SciFiButton>
                   </div>
                 )}
@@ -405,9 +402,9 @@ export default function SignUpPage() {
             {/* ─── サインインリンク ─── */}
             {phase <= 2 && (
               <p className="text-center text-xs opacity-40">
-                既にアカウントをお持ちですか？{" "}
+                アカウントをお持ちの方は{" "}
                 <Link href="/sign-in" className="underline hover:opacity-80">
-                  ログイン / SIGN IN
+                  ログイン
                 </Link>
               </p>
             )}

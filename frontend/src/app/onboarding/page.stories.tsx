@@ -83,7 +83,7 @@ export const Step2BackgroundSelected: Story = {
     const nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
     // 経歴選択
-    const academyOption = canvas.getByText("士官学校卒 (Academy Elite)");
+    const academyOption = canvas.getByText("士官学校卒");
     await userEvent.click(academyOption);
   },
 };
@@ -100,14 +100,14 @@ export const Step3BonusAllocation: Story = {
     await userEvent.click(federationButton);
     let nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
-    const academyOption = canvas.getByText("士官学校卒 (Academy Elite)");
+    const academyOption = canvas.getByText("士官学校卒");
     await userEvent.click(academyOption);
     nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
   },
 };
 
-/** Step 3 — ポイント全割り振り済み（送信可能） */
+/** Step 3 — ポイント全割り振り済み（確認へ進める） */
 export const Step3AllPointsAllocated: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -119,7 +119,7 @@ export const Step3AllPointsAllocated: Story = {
     let nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
     // Step 2
-    const survivorOption = canvas.getByText("現場叩き上げ (Street Survivor)");
+    const survivorOption = canvas.getByText("現場叩き上げ");
     await userEvent.click(survivorOption);
     nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
@@ -133,6 +133,16 @@ export const Step3AllPointsAllocated: Story = {
     await userEvent.click(incrementButtons[1]);
     // LUK +1
     await userEvent.click(incrementButtons[4]);
+  },
+};
+
+// ── Step 4 ──────────────────────────────────────────────────────────────────
+
+/** Step 4 — 確認（所属・経歴・能力のチャート） */
+export const Step4Confirm: Story = {
+  play: async (context) => {
+    await Step3AllPointsAllocated.play?.(context);
+    await userEvent.click(within(context.canvasElement).getByText("NEXT"));
   },
 };
 
@@ -181,7 +191,7 @@ export const SubmitSuccess: Story = {
     let nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
     // Step 2
-    const academyOption = canvas.getByText("士官学校卒 (Academy Elite)");
+    const academyOption = canvas.getByText("士官学校卒");
     await userEvent.click(academyOption);
     nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
@@ -192,8 +202,9 @@ export const SubmitSuccess: Story = {
     await userEvent.click(incrementButtons[1]);
     await userEvent.click(incrementButtons[1]);
     await userEvent.click(incrementButtons[4]);
-    // 送信
-    const submitButton = canvas.getByText("SUBMIT!");
+    // 確認して送信
+    await userEvent.click(canvas.getByText("NEXT"));
+    const submitButton = canvas.getByText("登録する");
     await userEvent.click(submitButton);
   },
 };
@@ -220,7 +231,7 @@ export const SubmitError: Story = {
     let nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
     // Step 2
-    const academyOption = canvas.getByText("士官学校卒 (Academy Elite)");
+    const academyOption = canvas.getByText("士官学校卒");
     await userEvent.click(academyOption);
     nextButton = canvas.getByText("NEXT");
     await userEvent.click(nextButton);
@@ -231,8 +242,9 @@ export const SubmitError: Story = {
     await userEvent.click(incrementButtons[1]);
     await userEvent.click(incrementButtons[1]);
     await userEvent.click(incrementButtons[4]);
-    // 送信
-    const submitButton = canvas.getByText("SUBMIT!");
+    // 確認して送信
+    await userEvent.click(canvas.getByText("NEXT"));
+    const submitButton = canvas.getByText("登録する");
     await userEvent.click(submitButton);
   },
 };

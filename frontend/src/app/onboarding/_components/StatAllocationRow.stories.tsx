@@ -18,7 +18,7 @@ const meta: Meta<typeof StatAllocationRow> = {
   argTypes: {
     stat: {
       control: "select",
-      options: ["DEX", "INT", "REF", "TOU", "LUK"],
+      options: ["SHT", "MEL", "INT", "REF", "TOU", "LUK"],
     },
     onDecrement: { action: "decremented" },
     onIncrement: { action: "incremented" },
@@ -32,7 +32,6 @@ type Story = StoryObj<typeof StatAllocationRow>;
 export const SHTDefault: Story = {
   args: {
     stat: "SHT",
-    description: "射撃精度 (SHT): 射撃攻撃力の補正",
     bonus: 0,
     canDecrement: false,
     canIncrement: true,
@@ -45,7 +44,6 @@ export const SHTDefault: Story = {
 export const INTWithBonus: Story = {
   args: {
     stat: "INT",
-    description: "直感 (INT): クリティカル率・回避率",
     bonus: 3,
     canDecrement: true,
     canIncrement: true,
@@ -58,7 +56,6 @@ export const INTWithBonus: Story = {
 export const REFMaxReached: Story = {
   args: {
     stat: "REF",
-    description: "反応 (REF): イニシアチブ・機動性乗算",
     bonus: 2,
     canDecrement: true,
     canIncrement: false,
@@ -71,7 +68,6 @@ export const REFMaxReached: Story = {
 export const TOU: Story = {
   args: {
     stat: "TOU",
-    description: "耐久 (TOU): 攻撃ダメージ加算・被クリティカル率低下",
     bonus: 1,
     canDecrement: true,
     canIncrement: true,
@@ -84,7 +80,6 @@ export const TOU: Story = {
 export const LUK: Story = {
   args: {
     stat: "LUK",
-    description: "幸運 (LUK): ダメージ乱数偏り・完全回避",
     bonus: 2,
     canDecrement: true,
     canIncrement: false,

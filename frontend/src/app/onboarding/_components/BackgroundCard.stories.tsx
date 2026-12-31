@@ -5,22 +5,22 @@ import type { Background } from "../_types";
 
 const ACADEMY_ELITE: Background = {
   id: "ACADEMY_ELITE",
-  name: "士官学校卒 (Academy Elite)",
-  description: "正規の軍事教育を受けたエリート。高度な戦術理解とバランスの取れた能力を持つ。",
+  name: "士官学校卒",
+  description: "正規の軍事教育を受けたエリート。",
   baseStats: { SHT: 10, MEL: 10, INT: 8, REF: 12, TOU: 10, LUK: 5 },
 };
 
 const STREET_SURVIVOR: Background = {
   id: "STREET_SURVIVOR",
-  name: "現場叩き上げ (Street Survivor)",
-  description: "過酷な環境を生き抜いてきた叩き上げ。野性の勘と並外れた反射神経を誇る。",
+  name: "現場叩き上げ",
+  description: "過酷な環境を生き抜いてきた叩き上げ。",
   baseStats: { SHT: 7, MEL: 7, INT: 12, REF: 7, TOU: 14, LUK: 8 },
 };
 
 const EX_MECHANIC: Background = {
   id: "EX_MECHANIC",
-  name: "元メカニック (Ex-Mechanic)",
-  description: "機械の構造を知り尽くした技術者出身。機体の挙動を正確に制御する器用さを持つ。",
+  name: "元メカニック",
+  description: "機械の構造を知り尽くした技術者出身。",
   baseStats: { SHT: 14, MEL: 14, INT: 8, REF: 6, TOU: 12, LUK: 3 },
 };
 

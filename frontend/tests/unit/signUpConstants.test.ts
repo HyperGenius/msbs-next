@@ -3,13 +3,11 @@ import {
   themeTextClass,
   themeLabelClass,
   themeBorderBgClass,
-  BONUS_POINTS_TOTAL,
-  STAT_KEYS,
-  INITIAL_BONUS,
   FACTION_UNIT_NAME,
   PHASE_LABELS,
   type ThemeVariant,
 } from "@/app/sign-up/[[...sign-up]]/_constants";
+import { BACKGROUNDS, BONUS_POINTS_TOTAL, INITIAL_BONUS, STAT_KEYS, initialStats } from "@/app/onboarding/_constants";
 
 // ─────────────────────────────────────────────
 // themeTextClass — 説明テキストの色クラス
@@ -118,13 +116,30 @@ describe("定数値", () => {
     expect(FACTION_UNIT_NAME.ZEON.length).toBeGreaterThan(0);
   });
 
-  it("PHASE_LABELS は 5 フェーズ分のラベルを持つ", () => {
-    expect(PHASE_LABELS).toHaveLength(5);
+  it("PHASE_LABELS は 6 フェーズ分のラベルを持つ", () => {
+    expect(PHASE_LABELS).toHaveLength(6);
   });
 
   it("PHASE_LABELS のすべての要素が空文字でない", () => {
     for (const label of PHASE_LABELS) {
       expect(label.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("initialStats", () => {
+  it("経歴の基本値にボーナスを足す", () => {
+    const [background] = BACKGROUNDS;
+    const stats = initialStats(background, { ...INITIAL_BONUS, SHT: 3, LUK: 2 });
+    expect(stats.SHT).toBe(background.baseStats.SHT + 3);
+    expect(stats.LUK).toBe(background.baseStats.LUK + 2);
+    expect(stats.REF).toBe(background.baseStats.REF);
+  });
+
+  it("経歴の基本値を書き換えない", () => {
+    const [background] = BACKGROUNDS;
+    const before = { ...background.baseStats };
+    initialStats(background, { ...INITIAL_BONUS, SHT: 5 });
+    expect(background.baseStats).toEqual(before);
   });
 });
