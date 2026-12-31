@@ -219,8 +219,50 @@ def test_unrelated_weapons_are_untouched(
     assert report.updated_rows[TARGET_PURCHASED_SLOT] == 0
 
 
+def test_suit_only_weapon_follows_own_suit_master(session: Session) -> None:
+    """武器マスターに無い武器は、その機体の機体マスターの値で同期する."""
+    master = session.get(MasterMobileSuit, "gm_trainer")
+    assert master is not None
+    old_weapon = dict(master.specs["weapons"][0])
+    weapon_id = old_weapon["id"]
+    master.specs = {
+        **master.specs,
+        "weapons": [{**old_weapon, "range": 550.0}, *master.specs["weapons"][1:]],
+    }
+    suits = [
+        MobileSuit(
+            user_id="trainer_user",
+            name="Trainer",
+            max_hp=500,
+            current_hp=500,
+            armor=10,
+            mobility=1.0,
+            weapon_power_bonus=4,
+            weapons=[{**old_weapon, "power": old_weapon["power"] + 4}],
+            master_mobile_suit_id=suit_master_id,
+        )
+        for suit_master_id in ("gm_trainer", "gm", None)
+    ]
+    session.add_all([master, *suits])
+    session.commit()
+
+    report = sync_weapon_master(session, [weapon_id], fields=["range", "power"])
+    session.commit()
+
+    assert report.updated_rows[TARGET_INITIAL_SLOT] == 1
+    for suit in suits:
+        session.refresh(suit)
+    assert [s.weapons[0]["range"] for s in suits] == [
+        550.0,
+        old_weapon["range"],
+        old_weapon["range"],
+    ]
+    assert suits[0].weapons[0]["power"] == old_weapon["power"] + 4
+    assert not sync_weapon_master(session, [weapon_id]).has_changes
+
+
 def test_unknown_weapon_id_raises(session: Session) -> None:
-    """武器マスターに無いIDはエラーにする."""
+    """武器マスターにも機体マスターにも無いIDはエラーにする."""
     with pytest.raises(ValueError, match="no_such_weapon"):
         sync_weapon_master(session, ["no_such_weapon"])
 

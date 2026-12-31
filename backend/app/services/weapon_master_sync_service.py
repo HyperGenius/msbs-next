@@ -8,6 +8,9 @@
 - ``mobile_suits.weapons`` の初期装備のスロット（``player_weapons`` の行が無い）
 - ``master_mobile_suits.specs.weapons``（機体の購入・作成時のコピー元）
 
+練習機の専用武器のように武器マスターに無い武器は、機体マスターの武器を元に、
+その機体から作られた機体の初期装備へ同期する。
+
 エースパイロットの武器は武器マスターとの対応付けが保証されないため更新せず、
 差分の件数だけを数える。
 """
@@ -130,7 +133,24 @@ def validate_fields(fields: list[str] | None) -> tuple[str, ...]:
     return tuple(fields)
 
 
-def _load_masters(session: Session, weapon_ids: list[str] | None) -> dict[str, dict]:
+def _load_suit_only_weapons(
+    session: Session, weapon_ids: list[str] | None
+) -> dict[tuple[str, str], dict]:
+    """武器マスターに無い武器を、(機体マスター ID, 武器 ID) をキーにして返す."""
+    master_ids = set(session.exec(select(MasterWeapon.id)).all())
+    return {
+        (suit.id, weapon_id): weapon
+        for suit in session.exec(select(MasterMobileSuit)).all()
+        for weapon in (suit.specs or {}).get("weapons", [])
+        if (weapon_id := _master_weapon_id(weapon)) is not None
+        and weapon_id not in master_ids
+        and (not weapon_ids or weapon_id in weapon_ids)
+    }
+
+
+def _load_masters(
+    session: Session, weapon_ids: list[str] | None, suit_only_ids: set[str]
+) -> dict[str, dict]:
     stmt = select(MasterWeapon)
     if weapon_ids:
         stmt = stmt.where(col(MasterWeapon.id).in_(weapon_ids))
@@ -138,9 +158,11 @@ def _load_masters(session: Session, weapon_ids: list[str] | None) -> dict[str, d
         mw.id: {"name": mw.name, **MasterWeaponSpec(**mw.weapon).model_dump()}
         for mw in session.exec(stmt).all()
     }
-    missing = sorted(set(weapon_ids or []) - masters.keys())
+    missing = sorted(set(weapon_ids or []) - masters.keys() - suit_only_ids)
     if missing:
-        raise ValueError(f"武器マスターに無いIDです: {', '.join(missing)}")
+        raise ValueError(
+            f"武器マスターにも機体マスターにも無いIDです: {', '.join(missing)}"
+        )
     return masters
 
 
@@ -158,12 +180,13 @@ def sync_weapon_master(
     report = WeaponMasterSyncReport()
 
     with session.no_autoflush:
-        masters = _load_masters(session, weapon_ids)
-        if not masters:
+        suit_only = _load_suit_only_weapons(session, weapon_ids)
+        masters = _load_masters(session, weapon_ids, {key[1] for key in suit_only})
+        if not masters and not suit_only:
             return report
 
         resync_ms_ids = _sync_base_snapshots(session, masters, sync_fields, report)
-        _sync_initial_slots(session, masters, sync_fields, report)
+        _sync_initial_slots(session, masters, suit_only, sync_fields, report)
         _resync_purchased_slots(session, resync_ms_ids, report)
         _sync_master_mobile_suits(session, masters, sync_fields, report)
         _count_ace_pilot_diffs(session, masters, sync_fields, report)
@@ -210,6 +233,7 @@ def _with_power_bonus(master: dict, ms: MobileSuit) -> dict:
 def _sync_initial_slots(
     session: Session,
     masters: dict[str, dict],
+    suit_only: dict[tuple[str, str], dict],
     fields: tuple[str, ...],
     report: WeaponMasterSyncReport,
 ) -> None:
@@ -229,15 +253,14 @@ def _sync_initial_slots(
         changed = False
         for slot_index, raw in enumerate(ms.weapons or []):
             weapon = _as_dict(raw)
-            weapon_id = _master_weapon_id(weapon)
-            if (
-                (ms.id, slot_index) in purchased_slots
-                or weapon_id is None
-                or weapon_id not in masters
-            ):
+            weapon_id = _master_weapon_id(weapon) or ""
+            source = masters.get(weapon_id) or suit_only.get(
+                (ms.master_mobile_suit_id or "", weapon_id)
+            )
+            if (ms.id, slot_index) in purchased_slots or source is None:
                 new_weapons.append(raw)
                 continue
-            diffs = _diff(weapon, _with_power_bonus(masters[weapon_id], ms), fields)
+            diffs = _diff(weapon, _with_power_bonus(source, ms), fields)
             if not diffs:
                 new_weapons.append(raw)
                 continue
