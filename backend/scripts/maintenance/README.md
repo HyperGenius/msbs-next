@@ -313,13 +313,39 @@ python scripts/maintenance/backfill_npc_master_id.py --apply
   Gouf (NPC): NULL → gouf (3件)
 
 == 機体マスターが無いため変えない機体（2 行）
-  Acguy (NPC) (2件)
+  Unknown (NPC) (2件)
 ```
 
 - 対象は `user_id` が `npc-` で始まり、`master_mobile_suit_id` が NULL の機体です。エース機とプレイヤー機は対象外です。
 - 末尾の ` (NPC)` を除いた機体名で照合します。練習機とは対応づけません。
 - 機体マスターを足したあとに再実行すると、その機体名の NPC 機にも設定します。
 - 何度実行しても結果は同じです。設定済みなら「変更なし」と表示します。
+
+---
+
+# add_npc_mobile_suit_masters.py
+
+NPC だけに出ていた 4 機（リック・ドム・アッガイ・ズゴック・ギャン）を、機体マスターに追加するスクリプトです（Issue #844）。
+設計図マスターも一緒に作ります。詳細は `docs/features/admin-npcs.md` の「NPC だけに出ていた 4 機の機体マスター」を参照してください。
+
+> ⚠️ `--apply` を付けると実DB（Neon）へ書き込みます。本番に対しては、読み取りのみの実行結果を確認・承認してから実行してください。
+> 先にフロントエンドをデプロイしてください。順序が逆だと、リック・ドムがバトルビューアで既定の形になります。
+
+## 使い方
+
+```bash
+cd backend
+
+# 追加する機体を表示するだけ（書き込まない）
+python scripts/maintenance/add_npc_mobile_suit_masters.py
+
+# 書き込む
+python scripts/maintenance/add_npc_mobile_suit_masters.py --apply
+```
+
+- 登録済みの機体は変えません。値の調整は管理画面で行います。
+- 初期装備の性能は、武器マスターの今の値を使います。
+- 既存の NPC 機には、続けて `backfill_npc_master_id.py` と `sync_mobile_suit_en.py --include-npc` で反映します。
 
 ---
 

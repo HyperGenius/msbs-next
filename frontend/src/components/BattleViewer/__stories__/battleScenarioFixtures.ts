@@ -444,6 +444,30 @@ export function buildStepScenario(): BattleScenario {
     return { logs: logs.sort((a, b) => a.timestamp - b.timestamp), player: left.ms, enemies: others.map(({ ms }) => ms) };
 }
 
+/** 自動生成の NPC だけに出る機種を、自機のまわりに並べたバトル。機種ごとの形を見比べる。 */
+export function buildNpcLineupScenario(): BattleScenario {
+    const durationS = 6;
+    const { BEAM_SABER, HEAT_HAWK, MACHINE_GUN } = WEAPONS;
+    // 初期カメラから見て横一列になるよう、斜めに並べる
+    const lineup: [name: string, x: number, z: number, weapons: Weapon[]][] = [
+        ["Rick Dom (NPC)", 2370, 2630, [MACHINE_GUN]],
+        ["Acguy (NPC)", 2435, 2565, [MACHINE_GUN]],
+        ["Z'Gok (NPC)", 2565, 2435, [HEAT_HAWK]],
+        ["Gyan (NPC)", 2630, 2370, [BEAM_SABER]],
+    ];
+    const start: Vector3 = { x: 2500, y: 0, z: 2500 };
+    const player = makeMobileSuit({ id: PLAYER_ID, name: "Gundam", master_mobile_suit_id: "gundam", side: "PLAYER", position: start });
+    const logs = moveLogs(player, [[0, start], [durationS, { ...start, x: start.x + 60 }]], durationS);
+    const enemies = lineup.map(([name, x, z, weapons], i) => {
+        const from: Vector3 = { x, y: 0, z };
+        const enemy = makeMobileSuit({ id: `story-lineup-${i}`, name, weapons, side: "ENEMY", position: from, is_npc: true });
+        logs.push(detectionLog(0, player, enemy, start));
+        logs.push(...moveLogs(enemy, [[0, from], [durationS, { ...from, x: x + 60 }]], durationS));
+        return enemy;
+    });
+    return { logs: logs.sort((a, b) => a.timestamp - b.timestamp), player, enemies };
+}
+
 /** 50 機のバトルに出す機体。名前は backend の機体マスターと、自動生成の NPC の名前に合わせる。 */
 const CROWD_UNITS: { name: string; masterId?: string; weapons: Weapon[] }[] = [
     { name: "Zaku II", masterId: "zaku_ii", weapons: [WEAPONS.MACHINE_GUN, WEAPONS.HEAT_HAWK] },

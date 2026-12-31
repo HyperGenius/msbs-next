@@ -3,6 +3,7 @@ import type { BattleResult, BuildFinding } from "@/types/battle";
 import {
   buildCrowdScenario,
   buildMotionScenario,
+  buildNpcLineupScenario,
   buildPlayerDestroyedScenario,
   buildSkirmishObstacles,
   buildSkirmishScenario,
@@ -50,6 +51,10 @@ const LONG_LOGS = logs.map((log) => (log.chatter ? { ...log, chatter: LONG_TEXT 
 /** 50機のバトル。機体の見分けやすさと、混み具合を確かめる。 */
 const crowd = buildCrowdScenario();
 const CROWD_BATTLE: BattleResult = { ...BATTLE, player_info: crowd.player, enemies_info: crowd.enemies, ms_snapshot: crowd.player };
+
+/** 自動生成の NPC だけに出る機種を並べたバトル。 */
+const lineup = buildNpcLineupScenario();
+const LINEUP_BATTLE: BattleResult = { ...BATTLE, player_info: lineup.player, enemies_info: lineup.enemies, ms_snapshot: lineup.player };
 
 /** 歩行・後退・ブースト・射撃・格闘などを並べたバトル。機体の姿勢を確かめる。 */
 const motion = buildMotionScenario();
@@ -266,6 +271,13 @@ defineShots({
       ...DETAIL,
       id: "enemy-hit-near",
       title: "自機の攻撃が命中（寄り）",
+      prepare: (page) => seekReplay(page, 2.5, { zoomIn: true }),
+    },
+    {
+      ...DETAIL,
+      id: "npc-lineup",
+      title: "NPC だけに出る機種（寄り）",
+      api: { "/api/battles": [LINEUP_BATTLE], [`/api/battles/${BATTLE.id}/logs`]: ndjson(lineup.logs) },
       prepare: (page) => seekReplay(page, 2.5, { zoomIn: true }),
     },
     { ...DETAIL, id: "enemy-attack", title: "敵の攻撃で被弾", prepare: (page) => seekReplay(page, 3) },

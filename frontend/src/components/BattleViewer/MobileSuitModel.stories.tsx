@@ -1,13 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { WEAPONS, type WeaponKey } from "./__stories__/battleLogFixtures";
 import { ModelComparison, ModelLoadouts, ModelSizes, ModelTurntable, ModelViews } from "./__stories__/ModelPreviewStage";
+import { ACGUY_MODEL } from "./models/acguy";
 import { DEFAULT_MODEL } from "./models/default";
 import { DOM_MODEL } from "./models/dom";
 import { GELGOOG_MODEL } from "./models/gelgoog";
 import { GM_MODEL } from "./models/gm";
 import { GOUF_MODEL } from "./models/gouf";
 import { GUNDAM_MODEL } from "./models/gundam";
+import { GYAN_MODEL } from "./models/gyan";
 import { buildLoadout } from "./models/loadout";
+import { Z_GOK_MODEL } from "./models/z_gok";
 import { ZAKU_II_MODEL } from "./models/zaku_ii";
 import { getHpColor } from "./utils";
 
@@ -18,6 +21,9 @@ const MODELS = {
     gouf: GOUF_MODEL,
     dom: DOM_MODEL,
     gelgoog: GELGOOG_MODEL,
+    acguy: ACGUY_MODEL,
+    z_gok: Z_GOK_MODEL,
+    gyan: GYAN_MODEL,
     default: DEFAULT_MODEL,
 };
 
@@ -31,6 +37,9 @@ const STANDARD_WEAPONS: Record<ModelId, WeaponKey[]> = {
     gouf: ["HEAT_ROD"],
     dom: ["GIANT_BAZOOKA"],
     gelgoog: ["BEAM_RIFLE"],
+    acguy: ["MACHINE_GUN"],
+    z_gok: ["SPRAY_GUN"],
+    gyan: ["BEAM_SABER"],
     default: ["MACHINE_GUN"],
 };
 

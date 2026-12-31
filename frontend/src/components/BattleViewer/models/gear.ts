@@ -89,6 +89,12 @@ export const GEAR = {
     gelgoogShield: {
         parts: [{ shape: "cylinder", size: [0.5, 0.04, 0.36], pos: [0, 0, 0], rot: [0, 0, 90], tone: SHIELD_TONE }],
     },
+    gyanShield: {
+        parts: [
+            { shape: "cylinder", size: [0.42, 0.035, 0.42], pos: [0, 0, 0], rot: [-90, 0, 0], taper: 0.8, tone: SHIELD_TONE },
+            { shape: "cylinder", size: [0.13, 0.05, 0.13], pos: [0, 0, -0.035], rot: [-90, 0, 0], taper: 0.4, tone: JOINT_TONE },
+        ],
+    },
 } satisfies Record<string, GearModel>;
 
 export type GearId = keyof typeof GEAR;

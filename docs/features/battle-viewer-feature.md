@@ -1352,6 +1352,9 @@ BattleDetailModal
 
 練習機は元の機体、リック・ドムはドムの形を使う。
 
+機体名でも形を選べる機体を機体マスターに足すときは、**フロントエンドを先にデプロイする**。
+`master_mobile_suit_id` が付くと機体名は見なくなり、ID が `models/index.ts` に無ければ既定の形に戻るため。
+
 ### 機体を足すとき
 
 1. `models/<機体マスターの ID>.ts` にパーツを並べ、`models/index.ts` に登録する
@@ -1567,7 +1570,7 @@ npm run storybook   # http://localhost:6006 → BattleViewer/Effects, BattleView
 | `frontend/src/components/BattleViewer/MobileSuitModel.stories.tsx` | 機体モデルのストーリー |
 | `frontend/src/components/BattleViewer/__stories__/ModelPreviewStage.tsx` | 機体モデルを並べる表示 |
 | `frontend/src/components/BattleViewer/models/types.ts` | 機体モデルの型と、座標の決まり（足元が原点、正面が +X、右手側が +Z、全高 1） |
-| `frontend/src/components/BattleViewer/models/{gm,zaku_ii,gundam,gouf,dom,gelgoog,default}.ts` | 機体ごとのパーツ。ファイル名は機体マスターの ID |
+| `frontend/src/components/BattleViewer/models/{gm,zaku_ii,gundam,gouf,dom,gelgoog,acguy,z_gok,gyan,default}.ts` | 機体ごとのパーツ。ファイル名は機体マスターの ID |
 | `frontend/src/components/BattleViewer/models/zakuFrame.ts` | ザク系で共通の頭と脚 |
 | `frontend/src/components/BattleViewer/models/gear.ts` | 武器と盾の形と、武器名からの選び方 |
 | `frontend/src/components/BattleViewer/models/loadout.ts` | 装備の取り付けと、銃口の位置 |

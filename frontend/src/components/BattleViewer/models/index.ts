@@ -1,15 +1,18 @@
 /* frontend/src/components/BattleViewer/models/index.ts */
 
+import { ACGUY_MODEL } from "./acguy";
 import { DEFAULT_MODEL } from "./default";
 import { DOM_MODEL } from "./dom";
 import { GELGOOG_MODEL } from "./gelgoog";
 import { GM_MODEL } from "./gm";
 import { GOUF_MODEL } from "./gouf";
 import { GUNDAM_MODEL } from "./gundam";
+import { GYAN_MODEL } from "./gyan";
 import type { MobileSuitModel } from "./types";
+import { Z_GOK_MODEL } from "./z_gok";
 import { ZAKU_II_MODEL } from "./zaku_ii";
 
-/** 機体マスターの ID → モデル。練習機は元の機体の形を使う。 */
+/** 機体マスターの ID → モデル。練習機は元の機体の形を、外見がほぼ同じリック・ドムはドムの形を使う。 */
 const MODELS_BY_MASTER_ID: Record<string, MobileSuitModel> = {
     gundam: GUNDAM_MODEL,
     gm: GM_MODEL,
@@ -19,6 +22,10 @@ const MODELS_BY_MASTER_ID: Record<string, MobileSuitModel> = {
     gouf: GOUF_MODEL,
     dom: DOM_MODEL,
     gelgoog: GELGOOG_MODEL,
+    rick_dom: DOM_MODEL,
+    acguy: ACGUY_MODEL,
+    z_gok: Z_GOK_MODEL,
+    gyan: GYAN_MODEL,
 };
 
 /** 機体名 → 機体マスターの ID。ID の無い、自動生成の NPC と古いバトルの機体に使う。 */
@@ -34,11 +41,16 @@ const MASTER_ID_BY_NAME: Record<string, string> = {
     "グフ": "gouf",
     "Dom": "dom",
     "ドム": "dom",
-    // ドムの宇宙用で、外見がほぼ同じ
-    "Rick Dom": "dom",
-    "リック・ドム": "dom",
+    "Rick Dom": "rick_dom",
+    "リック・ドム": "rick_dom",
     "Gelgoog": "gelgoog",
     "ゲルググ": "gelgoog",
+    "Acguy": "acguy",
+    "アッガイ": "acguy",
+    "Z'Gok": "z_gok",
+    "ズゴック": "z_gok",
+    "Gyan": "gyan",
+    "ギャン": "gyan",
 };
 const NPC_SUFFIX = / \(NPC\)$/;
 
