@@ -93,6 +93,18 @@ defineShots({
   },
   states: [
     {
+      id: "overview",
+      title: "通常",
+      path: "/",
+      ready: (page) => page.getByRole("button", { name: "出撃確定" }),
+      prepare: async (page) => {
+        await showDashboard(page, page.getByText("今回の戦域"), "start");
+        // 次のバトルまでの残り時間は、1秒たってから出る
+        await page.clock.runFor(1100);
+      },
+      fullPage: true,
+    },
+    {
       id: "entry",
       title: "未エントリー",
       path: "/",

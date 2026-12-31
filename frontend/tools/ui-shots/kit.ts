@@ -43,6 +43,8 @@ interface ShotState {
   /** `ready` の後にする操作（ダイアログを開く、再生位置を動かすなど） */
   prepare?: (page: Page) => Promise<void>;
   viewports?: ViewportId[];
+  /** true ならページの下端まで写す。ページの中の一覧だけがスクロールする部分は、見えている範囲だけ写る */
+  fullPage?: boolean;
 }
 
 interface ShotScenario {
@@ -81,8 +83,13 @@ const PILOT: Pilot = {
 /** ヘッダーなど、どの画面でも呼ぶ API の応答。 */
 const COMMON_API: ApiMocks = { "/api/pilots/me": PILOT };
 
+/** `npm run shots -- all` で撮る、ページの通常表示の状態。cli.mjs がシナリオの文字列から探す。 */
+const OVERVIEW_STATE = "overview";
+
 export function defineShots(scenario: ShotScenario) {
-  const targets = scenario.states.flatMap((state) =>
+  const onlyOverview = process.env.UI_SHOTS_ONLY_OVERVIEW === "1";
+  const states = scenario.states.filter((state) => !onlyOverview || state.id === OVERVIEW_STATE);
+  const targets = states.flatMap((state) =>
     (state.viewports ?? DEFAULT_VIEWPORTS).map((viewport) => ({ state, viewport })),
   );
   targets.forEach(({ state, viewport }, order) => {
@@ -109,6 +116,7 @@ export function defineShots(scenario: ShotScenario) {
         await waitUntilVisible(page, state.ready(page));
         await page.evaluate(() => document.fonts.ready);
         await state.prepare?.(page);
+        if (state.fullPage) await growToFullPage(page);
       };
       await Promise.race([open(), crashed]);
       await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
@@ -166,6 +174,21 @@ export async function waitUntilVisible(page: Page, locator: Locator) {
   while (!(await locator.isVisible())) {
     if (Date.now() > deadline) throw new Error(`要素が見えません: ${locator}`);
     await advanceFrames(page, { frames: 1, ms: 20 });
+  }
+}
+
+/**
+ * スクロールが無くなるまで、画面の高さを伸ばす。
+ * スマートフォンの幅では main がスクロールするため、Playwright の `fullPage` では下端まで写らない。
+ */
+async function growToFullPage(page: Page) {
+  // 高さに合わせて伸びる要素があると、1回では足りない
+  for (let i = 0; i < 3; i++) {
+    const { scrollY } = await page.evaluate(measureLayout);
+    if (scrollY <= 0) break;
+    const { width, height } = page.viewportSize()!;
+    await page.setViewportSize({ width, height: height + scrollY });
+    await advanceFrames(page, SETTLE);
   }
 }
 

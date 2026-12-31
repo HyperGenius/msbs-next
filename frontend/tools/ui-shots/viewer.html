@@ -106,7 +106,8 @@ function group(label, items, current, onPick) {
 }
 
 function figure(name, shot) {
-  const caption = el("figcaption", {}, el("b", { textContent: PHASES[name] }))
+  const isOverview = DATA[sel.issue].issue === "overview"
+  const caption = el("figcaption", {}, el("b", { textContent: isOverview ? "今の画面" : PHASES[name] }))
   if (!shot) return el("figure", {}, caption, el("div", { className: "none", textContent: "画像なし" }))
   const { phase } = shot
   caption.append(el("small", { textContent: [when(phase.takenAt), phase.branch, phase.commit].filter(Boolean).join("・") }))
@@ -140,9 +141,9 @@ function render() {
       : []),
     group("状態", v.states, sel.state, (i) => { sel.state = i }),
     group("画面の幅", v.viewports, sel.viewport, (i) => { sel.viewport = i }),
-    group("表示", modes, modes.findIndex((m) => m.key === sel.mode), (i) => { sel.mode = modes[i].key }),
+    ...(v.issue.issue === "overview" ? [] : [group("表示", modes, modes.findIndex((m) => m.key === sel.mode), (i) => { sel.mode = modes[i].key })]),
   )
-  const names = sel.mode === "pair" ? ["before", "after"].filter((n) => v.screen[n]) : [sel.mode]
+  const names = sel.mode === "pair" || v.issue.issue === "overview" ? ["before", "after"].filter((n) => v.screen[n]) : [sel.mode]
   $("#shots").className = names.length > 1 ? "pair" : ""
   $("#shots").replaceChildren(...names.map((n) => figure(n, v[n])))
 

@@ -7,6 +7,7 @@ defineShots({
   title: "パイロット登録",
   api: {},
   states: [
+    { id: "overview", title: "通常", path: "/onboarding", ready: (page) => page.getByText("地球連邦軍"), fullPage: true },
     {
       id: "faction",
       title: "勢力選択",

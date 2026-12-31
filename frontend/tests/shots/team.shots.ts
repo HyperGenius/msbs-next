@@ -26,6 +26,20 @@ defineShots({
     "/api/mobile_suits": [],
   },
   states: [
-    { id: "forming", title: "編成中", path: "/team", ready: (page) => page.getByText("user_friend_1").first() },
+    {
+      id: "overview",
+      title: "通常（編成中）",
+      path: "/team",
+      ready: (page) => page.getByText("user_friend_1").first(),
+      fullPage: true,
+    },
+    {
+      id: "no-team",
+      title: "チーム未所属",
+      path: "/team",
+      api: { "/api/teams/current": null },
+      ready: (page) => page.getByText("チームを作成").first(),
+      fullPage: true,
+    },
   ],
 });

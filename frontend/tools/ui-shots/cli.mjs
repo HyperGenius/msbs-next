@@ -11,11 +11,14 @@ import { hasShots, isValidIssue, PHASES, prune, saveScreen, shotsRoot, writeView
 
 const FRONTEND = path.resolve(import.meta.dirname, "../..")
 const SCENARIOS = path.join(FRONTEND, "tests", "shots")
+/** 一括撮影の保存先。Issue番号の代わりに使う */
+const OVERVIEW = "overview"
 const API_URL = "http://127.0.0.1:8000"
 
 const USAGE = `使い方:
   npm run shots -- before <Issue番号> <画面...>   変更前（現状）を撮る。撮影済みなら残す（撮り直すのは --force）
   npm run shots -- after  <Issue番号> <画面...>   変更後を撮る。前の「変更後」は置き換える
+  npm run shots -- all                            全画面の通常表示を撮る。前の画像は置き換える
   npm run shots -- open                           ビューアを開く
 
 オプション:
@@ -31,6 +34,13 @@ function listScreens() {
     .readdirSync(SCENARIOS)
     .filter((name) => name.endsWith(".shots.ts"))
     .map((name) => name.replace(/\.shots\.ts$/, ""))
+}
+
+/** 通常表示（状態 overview）のある画面 */
+function listOverviewScreens() {
+  return listScreens().filter((screen) =>
+    /\bid: "overview"/.test(fs.readFileSync(path.join(SCENARIOS, `${screen}.shots.ts`), "utf8")),
+  )
 }
 
 function capture(command, args) {
@@ -135,9 +145,20 @@ async function shoot(phase, issue, requested, options) {
     if (keep) console.log(`${screen}: 「変更前」は撮影済みなので残します（撮り直すときは --force）`)
     return !keep
   })
-  let failed = []
-  if (screens.length > 0) failed = await capturePages(root, phase, issue, screens)
+  const failed = screens.length > 0 ? await capturePages(root, phase, issue, screens) : []
+  finish(root, failed, options)
+}
 
+async function shootAll(options) {
+  const root = shotsRoot()
+  const screens = listOverviewScreens()
+  const skipped = listScreens().filter((screen) => !screens.includes(screen))
+  if (skipped.length > 0) console.log(`通常表示（overview）が無いので撮らない画面: ${skipped.join(", ")}`)
+  const failed = await capturePages(root, "before", OVERVIEW, screens, { UI_SHOTS_ONLY_OVERVIEW: "1" })
+  finish(root, failed, options)
+}
+
+function finish(root, failed, options) {
   const removed = prune(root)
   if (removed.length > 0) console.log(`古い画像を片付けました: ${removed.map((i) => `#${i}`).join(", ")}`)
   openViewer(writeViewer(root), !options["no-open"])
@@ -146,7 +167,7 @@ async function shoot(phase, issue, requested, options) {
   }
 }
 
-async function capturePages(root, phase, issue, screens) {
+async function capturePages(root, phase, issue, screens, extraEnv = {}) {
   if (!fs.existsSync(path.join(FRONTEND, "node_modules"))) throw new UserError("先に npm ci を実行してください")
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "ui-shots-"))
   // UI_SHOTS=1 で Clerk をモックに差し替える（next.config.ts）。API の応答は kit.ts がすべて固定する
@@ -165,10 +186,10 @@ async function capturePages(root, phase, issue, screens) {
   try {
     server = await startServer(env, path.join(work, "next.log"))
     await runPlaywright(
-      { ...env, UI_SHOTS_WORK: work, UI_SHOTS_API_URL: API_URL, UI_SHOTS_BASE_URL: server.baseURL },
+      { ...env, ...extraEnv, UI_SHOTS_WORK: work, UI_SHOTS_API_URL: API_URL, UI_SHOTS_BASE_URL: server.baseURL },
       screens,
     )
-    const title = /^\d+$/.test(issue)
+    const title = issue === OVERVIEW ? "主要ページ" : /^\d+$/.test(issue)
       ? capture("gh", ["issue", "view", issue, "--json", "title", "-q", ".title"])
       : null
     const commit = capture("git", ["rev-parse", "--short", "HEAD"])
@@ -184,7 +205,8 @@ async function capturePages(root, phase, issue, screens) {
       const { unmocked, title: screenTitle, states } = staged
       const meta = { title: screenTitle, takenAt: new Date().toISOString(), branch, commit, states }
       const dest = saveScreen(root, { issue, title, phase, screen, stagedDir, meta })
-      console.log(`\n${screenTitle}（${phase === "before" ? "変更前" : "変更後"}）`)
+      const label = issue === OVERVIEW ? "今の画面" : phase === "before" ? "変更前" : "変更後"
+      console.log(`\n${screenTitle}（${label}）`)
       for (const state of states) {
         for (const shot of state.shots) {
           const overflow = shot.overflowX > 0 ? `  ※横に${shot.overflowX}pxはみ出し` : ""
@@ -209,6 +231,10 @@ async function main() {
   const [command, issue, ...screens] = positionals
   if (values.help || !command) return console.log(USAGE)
   if (command === "open") return openViewer(writeViewer(shotsRoot()), !values["no-open"])
+  if (command === "all") {
+    if (issue) throw new UserError(`all に画面や Issue番号は指定できません\n\n${USAGE}`)
+    return shootAll(values)
+  }
   if (!PHASES.includes(command)) throw new UserError(USAGE)
   await shoot(command, issue, screens, values)
 }
