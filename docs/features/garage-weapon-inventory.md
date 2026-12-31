@@ -15,8 +15,8 @@ Garageページ（`frontend/src/app/garage/page.tsx`）にタブ切り替えを�
 
 | タブ | 内容 |
 |------|------|
-| 機体一覧 | 既存の `MobileSuitList`（所持MSのグリッド表示） |
-| 所持武器一覧 | 新規追加。所持する全 `PlayerWeapon` インスタンスの一覧 |
+| 機体 | 既存の `MobileSuitList`（所持MSのグリッド表示） |
+| 武器 | 新規追加。所持する全 `PlayerWeapon` インスタンスの一覧 |
 
 ### 所持武器一覧（`WeaponInventoryList.tsx`）
 
@@ -42,7 +42,7 @@ Garageページ（`frontend/src/app/garage/page.tsx`）にタブ切り替えを�
 
 - 常時表示（高頻度）: 「未装備のみ表示」トグル（漏斗アイコン）、属性フィルタ（すべて / BEAM / PHYSICAL、着弾点アイコン + `SciFiSelect`）
 - アイコン + ポップアップメニュー（低頻度）: 並び替え（新しい順 / 古い順 / 装備中が上）は上下矢印アイコンのみのボタンにまとめ、タップ時にメニューを開く方式にして常時表示領域を圧迫しないようにした
-- 見出し横に `件数 / 全件数` を表示し、フィルタ適用中であることが分かるようにしている。フィルタで0件になった場合は「フィルタをリセット」ボタンを表示する
+- 並び替えボタンの横に `件数/全件数` を表示し、フィルタ適用中であることが分かるようにしている。フィルタで0件になった場合は「フィルタをリセット」ボタンを表示する
 
 属性フィルタ・並び替えはクライアント側でのフィルタリング/ソートだが、「未装備のみ表示」だけは `WeaponInventoryList` 内で `usePlayerWeapons(true)` を呼び直し、`GET /api/player-weapons?unequipped=true` のサーバー側フィルタを使う（`usePlayerWeapons(false)` と同一URLはSWRのグローバルキャッシュで重複排除されるため、OFF時は他画面の全件フェッチと共有される）。所持数が多いユーザーで、装備済み分を毎回無駄に取得しないための対応。
 アイコン（`FilterIcon` / `TypeIcon` / `SortIcon` / `EmptyBoxIcon`、`WeaponInventoryList.tsx` 内にインラインSVGで定義）でラベルを短縮している。プロジェクトにアイコンライブラリの導入がないため、依存追加を避けて `currentColor` ベースの最小限のSVGを直接実装した。
@@ -57,18 +57,18 @@ Garageページ（`frontend/src/app/garage/page.tsx`）にタブ切り替えを�
 
 ### スマホでのスクロール構成（Issue #665）
 
-モバイル幅（`md` 未満）では、GARAGE見出し・タブ・一覧の見出しと件数・フィルタ行を画面上部に固定し、カードのリストだけをスクロールさせる。機体一覧タブ（`MobileSuitList.tsx`）も同じ構成にして、タブを切り替えても見出しの位置が変わらないようにしている。
+モバイル幅（`md` 未満）では、GARAGE見出し・タブ・ヘルプ・フィルタ行（件数を含む）を画面上部に固定し、カードのリストだけをスクロールさせる。機体一覧タブ（`MobileSuitList.tsx`）も同じ構成にして、タブを切り替えても見出しの位置が変わらないようにしている。
 
 - ルートレイアウトはモバイル幅で `main` を高さ固定のスクロール領域にしている（`frontend/CLAUDE.md`「ルートレイアウトとページルート要素の規約」）。Garageページのルート要素を `h-full overflow-hidden flex flex-col` にして `main` の高さに合わせ、パネルを `flex-1 min-h-0`、`<ul>` を `flex-1 min-h-0 overflow-y-auto` にしている（`/history` の Records カードと同じパターン）
 - `md` 以上は `md:h-auto md:overflow-visible` で高さ固定を外し、従来どおりページ全体をスクロールさせる。スクロール領域はどちらの幅でも1箇所になる
 - `<ul>` の `px-1 py-1`（と打ち消しの `-mx-1`）は、`SciFiCard` の hover 時の `scale-[1.02]` でカードの縁がスクロール領域に切られないための余白。`overflow-x-hidden` で横スクロールも出さない
-- 固定部分が高いとリストに使える高さが残らないため、スマホ幅ではGARAGE見出しとタブを1行に並べ、ページ・パネルの余白とパネル見出しの文字を小さくしている（`sm` 以上は従来のレイアウト）。375×667 の画面では、未ログイン時の大きいヘッダーを含めても、リスト領域に約220px（カード約1.6枚分）が残る
+- 固定部分が高いとリストに使える高さが残らないため、スマホ幅ではGARAGE見出し・タブ・ヘルプを1行に並べ、ページ・パネルの余白を小さくしている（`sm` 以上は従来のレイアウト）。375×667 の画面では、未ログイン時の大きいヘッダーを含めても、リスト領域に約220px（カード約1.6枚分）が残る
 - カードの余白は `!p-3`。`SciFiCard` の既定の `p-6` が `p-3` より優先されるため、important 修飾子で上書きしている
 - 並び替えポップアップはスクロール領域の外（フィルタ行）にあるので、リストのスクロールで切れない
 
 ### 武器改造モーダル（`WeaponUpgradeModal.tsx`、Issue #413 / #665）
 
-ヘッダー（武器名・属性・弾数・EN消費・閉じるボタン）の下に「改造」「狙う部位配分」「装備」の3タブを置く（Issue #665）。以前は「武器改造」と「狙う部位配分」を1画面に縦に並べていて、スマホではスクロールしないと操作できなかった。
+ヘッダー（武器名・属性・弾数・EN消費・閉じるボタン）の下に「改造」「狙う部位」「装備」の3タブを置く（Issue #665）。以前は「武器改造」と「狙う部位配分」を1画面に縦に並べていて、スマホではスクロールしないと操作できなかった。
 
 - モーダルは `SciFiModal` に `fixedHeightClass="h-[min(85dvh,40rem)]"` を渡して高さを固定する。タブごとに中身の量が違っても、ヘッダーとタブの位置が変わらない（タブ付きモーダルの規約。下記 `CustomizationModal` の項を参照）。`40rem` の上限は、デスクトップで中身の少ないタブが間延びしないため
 - 各タブは「`flex-1 min-h-0 overflow-y-auto` の中身 + `shrink-0` のフッター」で組み、確定ボタン（改造の `HoldSciFiButton`、部位配分の「配分を適用」、装備の「装備する」）をフッターに固定する。中身をスクロールしなくても押せる
@@ -89,7 +89,7 @@ MS強化タブ（`CustomizationModal` の `StatusTab.tsx`）とレイアウト�
 - 改造成功時は最後のレスポンスの `player_weapon` を `onUpgraded` で呼び出し元（`WeaponInventoryList`）に渡し、一覧側の `resolveWeaponSpec`（`base_snapshot + custom_stats` をマージして実効スペックを計算）がランクバッジに即座に反映する。同時に `usePlayerWeapons` のSWRキャッシュとパイロットのクレジット残高（`usePilot`）も再検証する（`useGarageEditor.handleWeaponUpgraded`）
 - `GET /api/player-weapons/{pw_id}/upgrade-preview/{stat_type}`（バックエンド実装済み）はこのUIからは呼び出していない。`StatusTab.tsx` が機体強化側の `GET /api/engineering/preview/...` を使わずクライアント計算のみで完結させているのと同じ判断で、コスト計算をクライアント側で完結させてAPI往復を減らしている
 
-#### 「狙う部位配分」タブ（`AimDistributionEditor.tsx`、Issue #505）
+#### 「狙う部位」タブ（`AimDistributionEditor.tsx`、Issue #505）
 
 - 部位ごとのスライダー（5%刻み）で配分を決める。行の高さは 40px にして、指で操作しやすくしている
 - 合計がちょうど100%でないと適用できないため、フッターに「合計」と「残り N%」「N% 超過」「OK」を表示する（Issue #665）。以前は合計値しか出ておらず、あといくつ動かせばよいかが分からなかった
@@ -141,7 +141,7 @@ MS強化タブ（`CustomizationModal` の `StatusTab.tsx`）とレイアウト�
 - `frontend/src/app/garage/weaponUpgrade.ts` — 武器改造の定数・コスト計算（`WEAPON_UPGRADE_STATS` ほか）、改造段階数（`countUpgradeSteps`）、実効スペック（`resolveWeaponSpec`）（Issue #665 で切り出し）
 - `frontend/src/app/garage/components/WeaponUpgradeModal.tsx` — 武器改造モーダル。ヘッダーと3タブの切り替え（Issue #413 / #665）
 - `frontend/src/app/garage/components/WeaponUpgradePanel.tsx` — 「改造」タブ（Issue #665 で `WeaponUpgradeModal.tsx` から切り出し）
-- `frontend/src/app/garage/components/AimDistributionEditor.tsx` — 「狙う部位配分」タブ（Issue #505 / #665）
+- `frontend/src/app/garage/components/AimDistributionEditor.tsx` — 「狙う部位」タブ（Issue #505 / #665）
 - `frontend/src/app/garage/components/WeaponEquipPanel.tsx` — 「装備」タブ（Issue #665）
 - `frontend/src/app/garage/components/WeaponResourceBadges.tsx` — 弾数・EN消費のバッジ。一覧とモーダルのヘッダーで共有する（Issue #665）
 - `frontend/src/components/ui/SciFiModal.tsx` — `fixedHeightClass` を追加。指定時は高さ固定の flex 列になり、スクロールは中身が持つ（Issue #665）

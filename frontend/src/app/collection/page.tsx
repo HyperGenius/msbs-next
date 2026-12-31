@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useBlueprintCollection, useTechnologies } from "@/services/api";
 import { BlueprintCollectionItem } from "@/types/battle";
-import { SciFiButton, SciFiPanel } from "@/components/ui";
+import { HelpButton, HelpSteps, SciFiButton, SciFiPanel } from "@/components/ui";
 import BlueprintCollectionCard from "@/components/collection/BlueprintCollectionCard";
 import TechnologyProgressCard from "@/components/collection/TechnologyProgressCard";
 import {
@@ -24,6 +24,18 @@ const TABS: { value: TabType; label: string }[] = [
   { value: "TECHNOLOGY", label: "Tech" },
 ];
 
+const HELP_STEPS = [
+  { label: "設計図を集める", desc: "バトルでドロップします。「入手先」の戦域で戦うと、手に入ることがあります。" },
+  {
+    label: "ショップで買う",
+    desc: "設計図を手に入れた機体と武器は、ショップで買えるようになります。技術Lvも必要なものがあります。",
+  },
+  {
+    label: "技術Lvを上げる",
+    desc: "バトルで手に入る技術断片を集めると上がります。最大Lvになった後の断片は、クレジットに換わります。",
+  },
+];
+
 const FILTERS: CollectionFilter[] = ["all", "unowned", "owned", "standard"];
 
 /** 設計図コレクション（図鑑）ページ。技術タブでは技術Lvの進捗を表示する */
@@ -34,8 +46,7 @@ export default function CollectionPage() {
   const [filter, setFilter] = useState<CollectionFilter>("all");
   const isTechTab = activeTab === "TECHNOLOGY";
 
-  const all = collection ?? [];
-  const tabItems = all.filter((item) => item.target_type === activeTab);
+  const tabItems = (collection ?? []).filter((item) => item.target_type === activeTab);
   const visibleItems = filterAndSortCollection(tabItems, filter);
   const countOf = (f: CollectionFilter) =>
     f === "all" ? tabItems.length : tabItems.filter((item) => collectionStatus(item) === f).length;
@@ -44,11 +55,17 @@ export default function CollectionPage() {
     <div className="min-h-full bg-[#050505] text-[#00ff41] font-mono">
       <div className="sticky top-0 z-40 bg-[#0a0a0a] border-b border-[#00ff41]/30 pt-3 pb-3 px-4 sm:px-6 md:px-8">
         <div className="max-w-4xl mx-auto">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between gap-3 mb-3">
             <h1 className="text-lg sm:text-xl font-bold tracking-widest text-[#00f0ff]">
               BLUEPRINT COLLECTION
             </h1>
-            <span className="text-xs text-[#00ff41]/40">設計図図鑑</span>
+            <HelpButton title="図鑑の見かた">
+              <HelpSteps steps={HELP_STEPS} />
+              <div className="pt-3 border-t border-[#00f0ff]/20">
+                <p className="font-bold text-[#00f0ff]">標準配備</p>
+                <p>設計図なしで買える機体と武器です。収集率には含めません。</p>
+              </div>
+            </HelpButton>
           </div>
 
           <div className="flex gap-2 mb-3">
@@ -65,18 +82,11 @@ export default function CollectionPage() {
             ))}
           </div>
 
-          {isTechTab ? (
-            <p className="text-[10px] text-[#00ff41]/50">
-              技術断片はバトルでドロップします。レア機体・武器の購入には、設計図に加えて技術Lvが必要な場合があります。
-            </p>
-          ) : (
+          {!isTechTab && (
             <>
               {collection && (
-                <div className="mb-3 space-y-1">
+                <div className="mb-3">
                   <ProgressBar label="収集率" progress={collectionProgress(tabItems)} />
-                  <p className="text-[10px] text-[#00ff41]/40 text-right">
-                    全体 {formatProgress(collectionProgress(all))}（標準配備を除く）
-                  </p>
                 </div>
               )}
 
@@ -156,9 +166,9 @@ function FetchError() {
   );
 }
 
-/** 収集率を「所持数 / 対象数（N%）」で返す */
+/** 収集率を「所持数 / 対象数」で返す */
 function formatProgress({ owned, total, percent }: CollectionProgress): string {
-  return percent === null ? "対象なし" : `${owned} / ${total}（${percent}%）`;
+  return percent === null ? "対象なし" : `${owned} / ${total}`;
 }
 
 /** 収集率のバー */

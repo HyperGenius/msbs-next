@@ -35,9 +35,6 @@ export default function TechnologyProgressCard({ technology }: TechnologyProgres
             <span className="opacity-60">/{technology.max_level}</span>
           </span>
         </div>
-        {technology.description && (
-          <p className="text-[11px] text-gray-400">{technology.description}</p>
-        )}
 
         <div
           className={`h-1.5 border bg-[#0a0a0a] ${barBorder}`}
@@ -50,10 +47,9 @@ export default function TechnologyProgressCard({ technology }: TechnologyProgres
           <div className={`h-full transition-all ${barFill}`} style={{ width: `${percent}%` }} />
         </div>
         <p className="text-[11px] opacity-80">
-          累計 {technology.fragment_count} 個
           {isMax
-            ? `・最大Lv（以降の断片は +${technology.overflow_credit_value.toLocaleString()} C に換金）`
-            : `・次のLvまであと ${technology.fragments_to_next_level ?? 0} 個`}
+            ? `最大Lv（以降の断片は +${technology.overflow_credit_value.toLocaleString()} C に換金）`
+            : `次のLvまであと ${technology.fragments_to_next_level ?? 0} 個`}
         </p>
 
         {technology.obtainable_theaters.length === 0 ? (

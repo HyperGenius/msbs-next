@@ -118,10 +118,6 @@ export default function AimDistributionEditor({
   return (
     <>
       <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
-        <p className="text-xs text-[#00ff41]/50 mb-2">
-          命中時に狙う部位の割合（合計100%）。実際の命中部位には相対角度・距離の補正も加わります
-        </p>
-
         <div>
           {PART_LABELS.map(({ key, label }) => (
             <div key={key} className="flex items-center gap-2 min-h-10">
@@ -187,7 +183,7 @@ export default function AimDistributionEditor({
           disabled={!isValidTotal || isSaving}
           className="min-h-11"
         >
-          {isSaving ? "更新中..." : "配分を適用"}
+          {isSaving ? "更新中..." : "適用"}
         </SciFiButton>
       </div>
     </>

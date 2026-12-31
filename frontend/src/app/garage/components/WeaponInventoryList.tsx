@@ -4,7 +4,7 @@
 import { useMemo, useState } from "react";
 import { PlayerWeapon, Pilot } from "@/types/battle";
 import { EnrichedMobileSuit } from "@/utils/rankUtils";
-import { SciFiButton, SciFiCard, SciFiHeading, SciFiPanel, SciFiSelect } from "@/components/ui";
+import { SciFiButton, SciFiCard, SciFiPanel, SciFiSelect } from "@/components/ui";
 import { getWeaponRank } from "@/utils/rankUtils";
 import { getWeaponSlotLabel } from "../constants";
 import { countUpgradeSteps, resolveWeaponSpec } from "../weaponUpgrade";
@@ -237,26 +237,9 @@ export default function WeaponInventoryList({
           md 以上はページ全体のスクロールに任せる（ルートレイアウトが md 以上で main の高さ固定を外すため）。 */}
       <SciFiPanel variant="primary" className="flex flex-col flex-1 min-h-0 md:flex-none">
       <div className="flex flex-col flex-1 min-h-0 p-3 sm:p-6">
-        <div className="shrink-0 flex items-baseline justify-between mb-2 sm:mb-3">
-          <SciFiHeading level={3} className="text-base sm:text-xl">
-            所持武器一覧
-          </SciFiHeading>
-          {playerWeapons && (
-            <span className="text-xs text-[#00ff41]/50">
-              {rows.length}
-              {/* 未装備のみ表示ON時は playerWeapons 自体がサーバー側で絞り込み済みのため、
-                  母数として使えるのは属性フィルタのみが効いている場合に限る */}
-              {typeFilter !== "ALL" && equipFilter === "ALL"
-                ? ` / ${playerWeapons.length}`
-                : ""}
-              件
-            </span>
-          )}
-        </div>
-
         {/* フィルタ: 使用頻度の高い2つ（未装備のみ／属性）だけを常時表示し、
             並び替えはアイコンボタンからポップアップメニューで選ばせる（1行に3種のUIを混在させない） */}
-        <div className="shrink-0 flex items-center gap-2 mb-3 sm:mb-4">
+        <div className="shrink-0 flex flex-wrap items-center gap-2 mb-3 sm:mb-4">
           <button
             type="button"
             title="未装備のみ表示"
@@ -277,7 +260,7 @@ export default function WeaponInventoryList({
           </button>
 
           <div className="flex items-center gap-1.5">
-            <TypeIcon className="w-4 h-4 text-[#00ff41]/60 shrink-0" />
+            <TypeIcon className="hidden sm:block w-4 h-4 text-[#00ff41]/60 shrink-0" />
             <SciFiSelect
               value={typeFilter}
               onChange={(v) => setTypeFilter(v as TypeFilter)}
@@ -291,7 +274,15 @@ export default function WeaponInventoryList({
           </div>
 
           {/* 並び替え: 使用頻度が低いため、アイコンボタン+ポップアップメニューに格納 */}
-          <div className="relative ml-auto">
+          <div className="relative ml-auto flex items-center gap-2">
+            {playerWeapons && (
+              <span className="text-xs text-[#00ff41]/50 whitespace-nowrap">
+                {rows.length}
+                {/* 未装備のみ表示ON時は playerWeapons 自体がサーバー側で絞り込み済みのため、
+                    母数として使えるのは属性フィルタのみが効いている場合に限る */}
+                {typeFilter !== "ALL" && equipFilter === "ALL" ? `/${playerWeapons.length}` : ""}件
+              </span>
+            )}
             <button
               type="button"
               title="並び替え"
@@ -317,7 +308,7 @@ export default function WeaponInventoryList({
                 <div
                   role="menu"
                   aria-label="並び替え"
-                  className="absolute right-0 z-50 mt-1 w-44 border-2 border-[#00ff41]/50 bg-[#0a0a0a] shadow-lg"
+                  className="absolute right-0 top-full z-50 mt-1 w-44 border-2 border-[#00ff41]/50 bg-[#0a0a0a] shadow-lg"
                 >
                   {SORT_OPTIONS.map((opt) => (
                     <button

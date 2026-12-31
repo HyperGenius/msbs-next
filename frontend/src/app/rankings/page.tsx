@@ -4,6 +4,8 @@
 import { useState } from "react";
 import { useRankings } from "@/services/api";
 import { useUser } from "@clerk/nextjs";
+import { SciFiHeading } from "@/components/ui";
+import { LeaderboardEntry } from "@/types/battle";
 import PlayerProfileModal from "@/components/Social/PlayerProfileModal";
 
 export default function RankingsPage() {
@@ -12,148 +14,32 @@ export default function RankingsPage() {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
   return (
-    <div className="min-h-full bg-gray-900 text-green-400 p-4 sm:p-8 font-mono">
+    <div className="min-h-full bg-[#050505] text-[#00ff41] p-4 sm:p-8 font-mono">
       <div className="max-w-6xl mx-auto">
+        <SciFiHeading level={1} className="mb-6">
+          Pilot Rankings
+        </SciFiHeading>
 
-        <div className="mb-6 flex flex-col sm:flex-row gap-4 sm:gap-0 justify-between items-start sm:items-center">
-          <h1 className="text-2xl sm:text-3xl font-bold border-l-4 border-green-500 pl-2">
-            Pilot Rankings
-          </h1>
-        </div>
-
-        {isLoading && (
-          <div className="text-center py-12">
-            <p className="text-xl">Loading rankings...</p>
-          </div>
-        )}
+        {isLoading && <p className="text-center py-12 text-xl animate-pulse">LOADING RANKINGS...</p>}
 
         {isError && (
-          <div className="bg-red-900/30 border border-red-500 p-4 rounded">
-            <p className="text-red-400">
-              Failed to load rankings. Check if backend is running.
-            </p>
-          </div>
+          <p className="border border-red-500 bg-red-900/30 p-4 text-red-400">ランキングを取得できませんでした</p>
         )}
 
         {rankings && rankings.length === 0 && !isLoading && (
-          <div className="bg-gray-800 border border-gray-700 p-8 rounded text-center">
-            <p className="text-xl text-gray-400">No ranking data available.</p>
-            <p className="text-sm text-gray-500 mt-2">
-              Complete battles to appear on the leaderboard.
-            </p>
-          </div>
+          <p className="border border-[#00ff41]/30 p-8 text-center text-[#00ff41]/60">まだ記録がありません</p>
         )}
 
         {rankings && rankings.length > 0 && (
-          <div className="bg-gray-800 border border-green-800 rounded-lg overflow-hidden">
-            {/* Table Header - Hidden on mobile, shown on desktop */}
-            <div className="hidden md:grid bg-green-900/30 px-6 py-4 grid-cols-6 gap-4 font-bold text-green-300 border-b border-green-800">
-              <div className="text-center">Rank</div>
-              <div className="col-span-2">Pilot Name</div>
-              <div className="text-center">Wins</div>
-              <div className="text-center">Kills</div>
-              <div className="text-center">Credits</div>
-            </div>
-
-            {/* Table Body */}
-            <div className="divide-y divide-gray-700">
-              {rankings.map((entry) => {
-                const isCurrentUser = user?.id === entry.user_id;
-                return (
-                  <button
-                    key={entry.user_id}
-                    onClick={() => setSelectedUserId(entry.user_id)}
-                    className={`w-full px-4 sm:px-6 py-3 sm:py-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 sm:gap-4 transition-colors text-left ${
-                      isCurrentUser
-                        ? "bg-green-900/20 hover:bg-green-900/30"
-                        : "hover:bg-gray-700/50"
-                    }`}
-                  >
-                    {/* Rank */}
-                    <div className="text-center font-bold col-span-2 sm:col-span-1">
-                      {entry.rank <= 3 ? (
-                        <span
-                          className={`inline-block px-2 sm:px-3 py-1 rounded text-xs sm:text-sm ${
-                            entry.rank === 1
-                              ? "bg-yellow-600 text-yellow-100"
-                              : entry.rank === 2
-                              ? "bg-gray-400 text-gray-900"
-                              : "bg-orange-700 text-orange-100"
-                          }`}
-                        >
-                          #{entry.rank}
-                        </span>
-                      ) : (
-                        <span className="text-gray-400 text-sm sm:text-base">#{entry.rank}</span>
-                      )}
-                    </div>
-
-                    {/* Pilot Name */}
-                    <div className="col-span-2 sm:col-span-2 md:col-span-2 flex items-center">
-                      <span
-                        className={`truncate text-sm sm:text-base ${
-                          isCurrentUser ? "text-green-300 font-bold" : ""
-                        }`}
-                      >
-                        {entry.pilot_name}
-                      </span>
-                      {isCurrentUser && (
-                        <span className="ml-2 px-2 py-0.5 bg-green-900 text-green-300 text-xs rounded shrink-0">
-                          YOU
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Wins */}
-                    <div className="text-center">
-                      <div className="md:hidden text-xs text-gray-400 mb-0.5">Wins</div>
-                      <span className="text-green-400 font-bold text-sm sm:text-base">
-                        {entry.wins}
-                      </span>
-                      <span className="text-gray-500 text-xs sm:text-sm ml-1">
-                        / {entry.losses}
-                      </span>
-                    </div>
-
-                    {/* Kills */}
-                    <div className="text-center">
-                      <div className="md:hidden text-xs text-gray-400 mb-0.5">Kills</div>
-                      <span className="text-red-400 text-sm sm:text-base">{entry.kills}</span>
-                    </div>
-
-                    {/* Credits */}
-                    <div className="text-center col-span-2 sm:col-span-1">
-                      <div className="md:hidden text-xs text-gray-400 mb-0.5">Credits</div>
-                      <span className="text-yellow-400 text-sm sm:text-base">
-                        {entry.credits_earned.toLocaleString()}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Legend */}
-        {rankings && rankings.length > 0 && (
-          <div className="mt-6 p-4 bg-gray-800 border border-gray-700 rounded">
-            <h3 className="text-sm font-bold mb-2 text-gray-400">Legend:</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 text-xs text-gray-500">
-              <div>
-                <span className="text-green-400">●</span> Wins / Losses
-              </div>
-              <div>
-                <span className="text-red-400">●</span> Total Kills
-              </div>
-              <div>
-                <span className="text-yellow-400">●</span> Credits Earned
-              </div>
-            </div>
-            <p className="text-xs text-gray-500 mt-2">
-              Click on a pilot name to view their profile and mobile suit
-              configuration.
-            </p>
+          <div className="border border-[#00ff41]/30 bg-[#0a0a0a] divide-y divide-[#00ff41]/20">
+            {rankings.map((entry) => (
+              <RankingRow
+                key={entry.user_id}
+                entry={entry}
+                isCurrentUser={user?.id === entry.user_id}
+                onSelect={() => setSelectedUserId(entry.user_id)}
+              />
+            ))}
           </div>
         )}
       </div>
@@ -166,5 +52,55 @@ export default function RankingsPage() {
         />
       )}
     </div>
+  );
+}
+
+/** 順位の色。4位以下は控えめにする。 */
+const RANK_TONES: Record<number, string> = {
+  1: "text-[#ffb000]",
+  2: "text-gray-300",
+  3: "text-orange-500",
+};
+
+/** ランキングの1行。押すとプロフィールを開く。 */
+function RankingRow({
+  entry,
+  isCurrentUser,
+  onSelect,
+}: {
+  entry: LeaderboardEntry;
+  isCurrentUser: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={`w-full px-3 sm:px-6 py-3 sm:py-4 flex items-center gap-3 sm:gap-6 text-left transition-colors ${
+        isCurrentUser ? "bg-[#00ff41]/10 hover:bg-[#00ff41]/20" : "hover:bg-[#00ff41]/5"
+      }`}
+    >
+      <span className={`w-12 shrink-0 text-lg font-bold ${RANK_TONES[entry.rank] ?? "text-[#00ff41]/50"}`}>
+        #{entry.rank}
+      </span>
+      <div className="min-w-0 flex-1 md:flex md:items-center md:justify-between md:gap-6">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate font-bold">{entry.pilot_name}</span>
+          {isCurrentUser && <span className="shrink-0 border border-[#00ff41] px-1.5 text-xs">YOU</span>}
+        </div>
+        <div className="mt-1 md:mt-0 flex flex-wrap gap-x-4 text-xs sm:text-sm text-[#00ff41]/70 md:shrink-0 md:text-right">
+          <span className="md:w-32">
+            <span className="font-bold text-[#00ff41]">{entry.wins}</span>勝 {entry.losses}敗
+          </span>
+          <span className="md:w-24">
+            <span className="font-bold text-[#00ff41]">{entry.kills}</span>撃破
+          </span>
+          <span className="text-[#ffb000] md:w-32">{entry.credits_earned.toLocaleString()} C</span>
+        </div>
+      </div>
+      <span aria-hidden="true" className="shrink-0 text-[#00ff41]/60">
+        ›
+      </span>
+    </button>
   );
 }

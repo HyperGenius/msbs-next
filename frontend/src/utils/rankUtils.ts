@@ -20,20 +20,6 @@ export function getRankColor(rank: string): string {
   }
 }
 
-/**
- * 地形適正ランク（S〜D）に対応する補正値文字列を返す.
- */
-export function getRankModifier(rank: string): string {
-  switch (rank) {
-    case "S": return "+20%";
-    case "A": return "±0%";
-    case "B": return "-20%";
-    case "C": return "-40%";
-    case "D": return "-60%";
-    default:  return "±0%";
-  }
-}
-
 type RankThreshold = { rank: string; min: number };
 
 /**
@@ -248,10 +234,14 @@ export function getDecayRateRank(value: number): string {
   return "E";
 }
 
+/** 地形適正を表示する環境。並び順もこのとおりにする。 */
+export const TERRAIN_KEYS = ["SPACE", "GROUND", "FOREST", "COLONY", "UNDERWATER"] as const;
+
 /** 地形環境ごとのラベル */
 const TERRAIN_LABELS: Record<string, string> = {
   SPACE: "宇宙",
   GROUND: "地上",
+  FOREST: "森林",
   COLONY: "コロニー",
   UNDERWATER: "水中",
 };
@@ -260,7 +250,6 @@ const TERRAIN_LABELS: Record<string, string> = {
 export interface TerrainDisplayInfo {
   rank: string;
   colorClass: string;
-  modifier: string;
   icon: IconComponent;
   label: string;
 }
@@ -285,7 +274,6 @@ export function getTerrainDisplayInfo(env: string, rank: string): TerrainDisplay
   return {
     rank,
     colorClass: getRankColor(rank),
-    modifier: getRankModifier(rank),
     icon: ENVIRONMENT_ICONS[env] ?? IconQuestionMark,
     label: TERRAIN_LABELS[env] ?? env,
   };
@@ -296,9 +284,8 @@ export function getTerrainDisplayInfo(env: string, rank: string): TerrainDisplay
  * EnrichedMobileSuit を返す.
  */
 export function enrichMobileSuit(ms: MobileSuit): EnrichedMobileSuit {
-  const terrainKeys = ["SPACE", "GROUND", "COLONY", "UNDERWATER"];
   const terrain: Record<string, TerrainDisplayInfo> = {};
-  for (const env of terrainKeys) {
+  for (const env of TERRAIN_KEYS) {
     const rank = ms.terrain_adaptability?.[env] ?? "A";
     terrain[env] = getTerrainDisplayInfo(env, rank);
   }

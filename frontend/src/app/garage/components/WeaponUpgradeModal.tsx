@@ -16,7 +16,7 @@ export type WeaponModalTab = "UPGRADE" | "AIM" | "EQUIP";
 
 const TABS: { key: WeaponModalTab; label: string }[] = [
   { key: "UPGRADE", label: "改造" },
-  { key: "AIM", label: "狙う部位配分" },
+  { key: "AIM", label: "狙う部位" },
   { key: "EQUIP", label: "装備" },
 ];
 

@@ -72,14 +72,9 @@ export default function CustomizationModal({
             {/* Header */}
             <div className="p-4 sm:p-6 border-b border-[#00f0ff]/30 flex-shrink-0">
               <div className="flex justify-between items-start">
-                <div>
-                  <SciFiHeading level={3} variant="accent" className="text-lg sm:text-xl">
-                    {mobileSuit.name}
-                  </SciFiHeading>
-                  <p className="text-xs text-[#00f0ff]/60 mt-1">
-                    CUSTOMIZATION INTERFACE
-                  </p>
-                </div>
+                <SciFiHeading level={3} variant="accent" className="text-lg sm:text-xl">
+                  {mobileSuit.name}
+                </SciFiHeading>
                 <SciFiButton variant="danger" size="sm" onClick={onClose}>
                   ✕ CLOSE
                 </SciFiButton>

@@ -62,5 +62,15 @@ defineShots({
       },
       fullPage: true,
     },
+    {
+      id: "help",
+      title: "ヘルプを開いた",
+      path: "/collection",
+      ready: (page) => page.getByText("リック・ドム"),
+      prepare: async (page) => {
+        await page.getByRole("button", { name: "図鑑の見かた" }).click();
+        await waitUntilVisible(page, page.getByRole("dialog"));
+      },
+    },
   ],
 });
