@@ -1,8 +1,8 @@
 # トップ画面のブート画面（SYSTEM BOOTING）
 
-**バージョン**: 1.0.0
+**バージョン**: 1.1.0
 **作成日**: 2026-10-19
-**最終更新**: 2026-10-19
+**最終更新**: 2026-12-31
 **ステータス**: 実装済み（Issue #672）
 **対象ファイル**: `frontend/src/app/page.tsx`, `frontend/src/components/Dashboard/SystemBootScreen.tsx`
 
@@ -46,5 +46,7 @@ SWR の `isLoading` は「キャッシュにデータがなく、取得中」の
 猶予を過ぎると起動演出を始める（350ms ごとにログを1行ずつ表示し、プログレスバーを進める）。演出は応答を待たせない。応答が揃った時点で、演出の途中でもダッシュボードに切り替わる。
 
 ## 4. レイアウト
+
+いちばん上にゲーム名（`GameTitle`）、その下に小さく「SYSTEM BOOTING」を出す（Issue #827）。
 
 ルート要素は `<div className="min-h-full ...">` にしている。`layout.tsx` 側に `<main>` があるため、ページ側で `<main>` や `min-h-screen` を使わない（`frontend/CLAUDE.md`「ルートレイアウトとページルート要素の規約」、`docs/features/layout-bottomnav-spacing.md`）。Issue #672 以前は `<main className="min-h-screen ...">` で、この規約を守っていなかった。

@@ -9,7 +9,7 @@ type AvatarProps = {
 };
 
 /*
- * ヘッダー用アバター表示
+ * PC のヘッダー用アバター表示
  * - 装飾ではなくステータス表示の一部として扱い、グラデーションは使用しない
  * - UserButtonのトリガー部分は avatarBox/avatarImage ではなく
  *   userButtonAvatarBox/userButtonAvatarImage というappearanceキーで制御する
@@ -49,6 +49,33 @@ export default function Avatar({ sizePx = 40 }: AvatarProps) {
       {!hasCustomImage && (
         <IconUser className="absolute inset-0 m-auto w-5 h-5 text-[#00ff41] pointer-events-none z-10" />
       )}
+    </div>
+  );
+}
+
+/**
+ * メニューの1行として出すアカウントのボタン。押すと、ログアウトなどを含む Clerk のメニューが開く。
+ * UserButton はアバターの大きさしか押せないため、トリガーを透明にして行全体に広げる
+ */
+export function AccountMenuButton({ className = "" }: { className?: string }) {
+  return (
+    <div className={`relative ${className}`}>
+      <IconUser className="w-5 h-5 shrink-0" />
+      <span aria-hidden="true">アカウント</span>
+      <UserButton
+        appearance={{
+          elements: {
+            userButtonTrigger: {
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              borderRadius: 0,
+            },
+            userButtonAvatarBox: { display: "none" },
+          },
+        }}
+      />
     </div>
   );
 }

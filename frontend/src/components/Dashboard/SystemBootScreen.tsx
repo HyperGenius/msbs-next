@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SciFiHeading } from "@/components/ui";
+import GameTitle from "@/components/GameTitle";
 
 const BOOT_SEQUENCE = [
   "INITIALIZING MOBILE SUIT BATTLE SYSTEM...",
@@ -48,9 +48,10 @@ export default function SystemBootScreen() {
       className="min-h-full bg-[#050505] text-[#00ff41] p-4 sm:p-6 md:p-8 font-mono flex flex-col items-center justify-center"
     >
       <div className="w-full max-w-2xl space-y-8">
-        <SciFiHeading level={1} variant="primary" className="text-center">
-          SYSTEM BOOTING
-        </SciFiHeading>
+        <div className="space-y-3 text-center">
+          <GameTitle />
+          <p className="text-sm tracking-widest text-[#00ff41]/60">SYSTEM BOOTING</p>
+        </div>
 
         {/* ターミナル風ログ */}
         <div className="bg-[#0a0a0a] border border-[#00ff41]/30 p-4 sm:p-6 space-y-2 min-h-[200px]">
