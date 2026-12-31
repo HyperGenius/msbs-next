@@ -119,7 +119,7 @@ class SuppressionMixin:
         config: SuppressionConfig | None = self.suppression  # type: ignore[attr-defined]
         if config is None or is_melee_weapon(weapon):
             return log_details
-        resources = self.unit_resources[str(target.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[target.id_str]  # type: ignore[attr-defined]
         value = add_suppression(
             config, resources, shot_suppression(config, weapon, is_hit)
         )
@@ -132,7 +132,7 @@ class SuppressionMixin:
         """
         if self.suppression is None or target.current_hp <= 0:  # type: ignore[attr-defined]
             return
-        resources = self.unit_resources[str(target.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[target.id_str]  # type: ignore[attr-defined]
         value = resources.get("suppression", 0.0)
         if resources.get("suppression_logged") or value < SUPPRESSION_LOG_ENTER_VALUE:
             return
@@ -147,7 +147,7 @@ class SuppressionMixin:
         for unit in self.units:  # type: ignore[attr-defined]
             if unit.current_hp <= 0:
                 continue
-            resources = self.unit_resources[str(unit.id)]  # type: ignore[attr-defined]
+            resources = self.unit_resources[unit.id_str]  # type: ignore[attr-defined]
             value = decay_suppression(config, resources, dt)
             if (
                 resources.get("suppression_logged")
@@ -177,7 +177,7 @@ class SuppressionMixin:
     ) -> None:
         """制圧の始まり（SUPPRESSED）と終わり（SUPPRESSION_END）をログに出す."""
         config: SuppressionConfig = self.suppression  # type: ignore[attr-defined]
-        resources = self.unit_resources[str(unit.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[unit.id_str]  # type: ignore[attr-defined]
         name = self._format_actor_name(unit)  # type: ignore[attr-defined]
         message = (
             f"{name}が弾幕に押さえ込まれた"

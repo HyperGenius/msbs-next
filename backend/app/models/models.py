@@ -378,6 +378,11 @@ class MobileSuit(SQLModel, table=True):
                 self.max_hp, self.armor, self.missing_parts
             )
 
+    @property
+    def id_str(self) -> str:
+        """ID の文字列."""
+        return str(self.id)
+
     def get_active_weapon(self) -> Weapon | None:
         """現在選択中の武器を返す."""
         if 0 <= self.active_weapon_index < len(self.weapons):

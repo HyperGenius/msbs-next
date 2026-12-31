@@ -21,6 +21,7 @@ from sqlmodel import Session, desc, select
 from app.core.auth import get_current_user, get_current_user_optional
 from app.db import get_session
 from app.engine.battle_digest import compute_unit_kill_ids
+from app.engine.battle_unit import to_battle_units
 from app.engine.battle_utils import serialize_obstacles
 from app.engine.replay_log import to_replay_logs
 from app.engine.simulation import BattleSimulator
@@ -309,8 +310,7 @@ async def simulate_battle(
 
     # 5. シミュレーション実行（スキルと環境を渡す）
     sim = BattleSimulator(
-        player,
-        enemies,
+        *to_battle_units(player, enemies),
         player_skills=player_skills,
         environment=mission.environment,
         player_pilot_stats=player_pilot_stats,

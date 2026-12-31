@@ -102,7 +102,7 @@ class MeleeClashMixin:
 
     def _can_clash(self, unit: MobileSuit) -> bool:
         """前回の鍔迫り合いから `MELEE_CLASH_COOLDOWN_SEC` 以上たったかを返す."""
-        last = self.unit_resources[str(unit.id)].get("last_melee_clash_at")  # type: ignore[attr-defined]
+        last = self.unit_resources[unit.id_str].get("last_melee_clash_at")  # type: ignore[attr-defined]
         return last is None or self.elapsed_time - last >= MELEE_CLASH_COOLDOWN_SEC  # type: ignore[attr-defined]
 
     def _pending_melee_weapon(
@@ -117,7 +117,7 @@ class MeleeClashMixin:
             格闘を出さない（ターゲットが違う・持ち替え中・バックステップ中・射程外など）
             場合は None。
         """
-        unit_id = str(unit.id)
+        unit_id = unit.id_str
         resources = self.unit_resources[unit_id]  # type: ignore[attr-defined]
         step = resources.get("step")
         if (
@@ -151,8 +151,8 @@ class MeleeClashMixin:
         """互いの攻撃セクタがどちらも FRONT かを返す."""
         pos_a = a.position.to_numpy()
         pos_b = b.position.to_numpy()
-        heading_a = self.unit_resources[str(a.id)].get("body_heading_deg", 0.0)  # type: ignore[attr-defined]
-        heading_b = self.unit_resources[str(b.id)].get("body_heading_deg", 0.0)  # type: ignore[attr-defined]
+        heading_a = self.unit_resources[a.id_str].get("body_heading_deg", 0.0)  # type: ignore[attr-defined]
+        heading_b = self.unit_resources[b.id_str].get("body_heading_deg", 0.0)  # type: ignore[attr-defined]
         return (
             calculate_attack_sector(pos_a, pos_b, heading_b) == "FRONT"
             and calculate_attack_sector(pos_b, pos_a, heading_a) == "FRONT"
@@ -160,7 +160,7 @@ class MeleeClashMixin:
 
     def _clash_power(self, unit: MobileSuit, weapon: Weapon) -> float:
         """鍔迫り合いで押す力を返す. 武器の威力・格闘適性・パイロットの MEL で決まる."""
-        stats = self.unit_pilot_stats.get(str(unit.id), PilotStats())  # type: ignore[attr-defined]
+        stats = self.unit_pilot_stats.get(unit.id_str, PilotStats())  # type: ignore[attr-defined]
         return (
             float(weapon.power)
             * float(getattr(unit, "melee_aptitude", 1.0))
@@ -179,8 +179,8 @@ class MeleeClashMixin:
         ダメージは無い。両機の武器は攻撃したものとして再使用待ちに入る。
         両機の速度を 0 にする。突進の速度が残ると、押し離しを打ち消すため。
         """
-        actor_resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
-        target_resources = self.unit_resources[str(target.id)]  # type: ignore[attr-defined]
+        actor_resources = self.unit_resources[actor.id_str]  # type: ignore[attr-defined]
+        target_resources = self.unit_resources[target.id_str]  # type: ignore[attr-defined]
         for unit_weapon, resources in (
             (actor_weapon, actor_resources),
             (target_weapon, target_resources),

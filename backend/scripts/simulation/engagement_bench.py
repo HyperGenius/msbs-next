@@ -39,6 +39,7 @@ import numpy as np  # noqa: E402
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 from app.engine import combat  # noqa: E402
+from app.engine.battle_unit import to_battle_units  # noqa: E402
 from app.engine.calculator import PilotStats  # noqa: E402
 from app.engine.constants import (  # noqa: E402
     FLEE_ENTER_THRESHOLD,
@@ -425,8 +426,7 @@ def run_battle(
     )
     player, enemy = (unit_a, unit_b) if a_is_player else (unit_b, unit_a)
     sim = BattleSimulator(
-        player,
-        [enemy],
+        *to_battle_units(player, [enemy]),
         player_pilot_stats=pilot,
         npc_pilot_stats={str(enemy.id): pilot},
         suppression=suppression,

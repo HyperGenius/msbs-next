@@ -398,7 +398,7 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
                 continue
             if dist < 1e-6:
                 # 完全に重なったときは ID の大小で逆向きに分ける。
-                sign = 1.0 if str(unit.id) < str(enemy.id) else -1.0
+                sign = 1.0 if unit.id_str < enemy.id_str else -1.0
                 direction = np.array([sign, 0.0, 0.0])
             else:
                 direction = vec_away / dist
@@ -439,7 +439,7 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
         Returns:
             3D 引力ベクトル（未正規化）。未発動または EN 不足時はゼロベクトル。
         """
-        unit_id = str(unit.id)
+        unit_id = unit.id_str
         resources = self.unit_resources[unit_id]  # type: ignore[attr-defined]
 
         skill_level = resources.get("flanking_skill_level", 0)
@@ -454,7 +454,7 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
         resources["current_en"] -= flanking_en_cost
 
         # ターゲット後方 = body_heading + 180°
-        target_heading_deg = self.unit_resources[str(target.id)].get(  # type: ignore[attr-defined]
+        target_heading_deg = self.unit_resources[target.id_str].get(  # type: ignore[attr-defined]
             "body_heading_deg", 0.0
         )
         rear_rad = math.radians(target_heading_deg + 180.0)
@@ -509,7 +509,7 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
         合う武器が無ければ `selected` を使う。
         """
         setting = tactics_range(unit)
-        if self._prefers_ranged(str(unit.id)) or setting in ("RANGED", "FLEE"):  # type: ignore[attr-defined]
+        if self._prefers_ranged(unit.id_str) or setting in ("RANGED", "FLEE"):  # type: ignore[attr-defined]
             wants_melee = False
         elif setting == "MELEE":
             wants_melee = True
@@ -579,7 +579,7 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
 
         `hash()` はプロセスごとに変わるため、UUID 文字列を数値に変換して使う。
         """
-        uid_int = int(str(unit.id).replace("-", ""), 16)
+        uid_int = int(unit.id_str.replace("-", ""), 16)
         return 1 if uid_int % 2 == 0 else -1
 
     def _hit_and_away_target_repulsion(
@@ -617,7 +617,7 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
 
     def _needs_flank_reentry(self, unit: MobileSuit) -> bool:
         """射撃武器の無い機体が、仕切り直しの後に再突入する期間かを返す."""
-        resources = self.unit_resources[str(unit.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[unit.id_str]  # type: ignore[attr-defined]
         return (
             resources.get("disengage") is None
             and float(self.elapsed_time) < resources.get("ranged_preference_until", 0.0)  # type: ignore[attr-defined]
@@ -632,7 +632,7 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
         ターゲットの胴体の向きに対して、自機に近い側の側面を目指す。
         """
         pos_target = target.position.to_numpy()
-        heading = self.unit_resources[str(target.id)].get("body_heading_deg", 0.0)  # type: ignore[attr-defined]
+        heading = self.unit_resources[target.id_str].get("body_heading_deg", 0.0)  # type: ignore[attr-defined]
         side_rad = math.radians(heading + 90.0)
         side = np.array([math.cos(side_rad), 0.0, math.sin(side_rad)])
         if float(np.dot(pos_unit - pos_target, side)) < 0.0:
@@ -691,7 +691,7 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
             retreat_points = []
 
         pos_unit = unit.position.to_numpy()
-        unit_id = str(unit.id)
+        unit_id = unit.id_str
         current_action = self.unit_resources[unit_id].get("current_action", "MOVE")  # type: ignore[attr-defined]
         total_force = np.zeros(3)
 
@@ -802,9 +802,9 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
                     message=f"{self._format_actor_name(actor)}が移動中 (残距離: {int(distance)}m)",  # type: ignore[attr-defined]
                     position_snapshot=actor.position,
                     velocity_snapshot=Vector3.from_numpy(
-                        self.unit_resources[str(actor.id)]["velocity_vec"]  # type: ignore[attr-defined]
+                        self.unit_resources[actor.id_str]["velocity_vec"]  # type: ignore[attr-defined]
                     ),
-                    heading=self.unit_resources[str(actor.id)].get(  # type: ignore[attr-defined]
+                    heading=self.unit_resources[actor.id_str].get(  # type: ignore[attr-defined]
                         "body_heading_deg"
                     ),
                 )
@@ -839,7 +839,7 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
         if self._advance_step(actor, dt):  # type: ignore[attr-defined]
             return
 
-        unit_id = str(actor.id)
+        unit_id = actor.id_str
         resources = self.unit_resources[unit_id]  # type: ignore[attr-defined]
 
         current_velocity: np.ndarray = resources["velocity_vec"]
@@ -984,7 +984,7 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
             True: ブーストをキャンセルした（is_boosting を False に変更）
             False: ブーストを継続
         """
-        unit_id = str(actor.id)
+        unit_id = actor.id_str
         resources = self.unit_resources[unit_id]  # type: ignore[attr-defined]
 
         if not resources.get("is_boosting", False):
@@ -1025,7 +1025,7 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
         self, actor: MobileSuit, target: MobileSuit
     ) -> str | None:
         """ターゲットとの位置関係でブーストを終える理由を返す. 終えないなら None."""
-        resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[actor.id_str]  # type: ignore[attr-defined]
         pos_actor = actor.position.to_numpy()
         pos_target = target.position.to_numpy()
         distance_to_target = float(np.linalg.norm(pos_target - pos_actor))
@@ -1100,7 +1100,7 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
 
     def _start_boost(self, actor: MobileSuit) -> None:
         """ブーストを開始して BOOST_START ログを記録する."""
-        resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[actor.id_str]  # type: ignore[attr-defined]
         resources["is_boosting"] = True
         resources["boost_elapsed"] = 0.0
         self.logs.append(  # type: ignore[attr-defined]
@@ -1120,7 +1120,7 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
         self, actor: MobileSuit, cancel_reason: str, reason_code: str | None = None
     ) -> None:
         """ブーストを終えて再使用待ちを始め、BOOST_END ログを記録する."""
-        resources = self.unit_resources[str(actor.id)]  # type: ignore[attr-defined]
+        resources = self.unit_resources[actor.id_str]  # type: ignore[attr-defined]
         resources["is_boosting"] = False
         resources["boost_cooldown_remaining"] = getattr(
             actor, "boost_cooldown", DEFAULT_BOOST_COOLDOWN
@@ -1189,7 +1189,7 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
                     message=f"{self._format_actor_name(actor)}が{activity} (残距離: {int(distance)}m)",  # type: ignore[attr-defined]
                     position_snapshot=actor.position,
                     velocity_snapshot=Vector3.from_numpy(
-                        self.unit_resources[str(actor.id)]["velocity_vec"]  # type: ignore[attr-defined]
+                        self.unit_resources[actor.id_str]["velocity_vec"]  # type: ignore[attr-defined]
                     ),
                 )
             )

@@ -33,6 +33,7 @@ import numpy as np  # noqa: E402
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", ".."))
 
+from app.engine.battle_unit import to_battle_units  # noqa: E402
 from app.engine.environment import EnvironmentProfile  # noqa: E402
 from app.engine.simulation import BattleSimulator  # noqa: E402
 from app.models.models import (  # noqa: E402
@@ -158,8 +159,7 @@ def _run_one(
     player = _build_unit(_suits[first.master_id], first, "PLAYER")
     enemy = _build_unit(_suits[second.master_id], second, "ENEMY")
     sim = BattleSimulator(
-        player,
-        [enemy],
+        *to_battle_units(player, [enemy]),
         battlefield=BattleField(),
         minovsky_density=minovsky,
         environment_profile=profile,

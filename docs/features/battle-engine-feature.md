@@ -3986,3 +3986,46 @@ Issue #601（Epic #594 Sub-Issue 7）。ガレージの戦術設定 `tactics.ran
 ### 46.4 テスト
 
 * `tests/unit/test_tactics_priority_targeting.py`: priority ごとに狙う敵が変わる、射程内を優先する、同じ値の敵、`RANDOM` が狙いを保つ
+
+## 47. 戦闘中のユニット表現の軽量化（Issue #734）
+
+`MobileSuit` は `table=True` の SQLModel で、属性を読むたびに SQLAlchemy の計装を通る。ID は UUID 型で、辞書のキーに使うたびに文字列化していた。戦闘の入口で `BattleUnit`（`backend/app/engine/battle_unit.py`）に変換し、どちらも省く。
+
+### 47.1 方式
+
+| 方式 | 判断 |
+|---|---|
+| `__slots__` 付きクラスへ値をコピー | 不採用。速さは採用案と同じだが、戦闘後の HP や部位を元の機体へ書き戻す処理が要る |
+| `table=True` でない SQLModel へ変換 | 不採用。値のコピーになり、書き戻しが要る点が上と同じ |
+| `MobileSuit` と `__dict__` を共有する薄いクラス | 採用。書き戻しが要らず、`BattleResult` を作る 2 箇所はそのまま動く |
+
+ID の文字列は変換時に 1 回だけ作り、`id_str` に持つ。`MobileSuit` にも同じ名前のプロパティがある（こちらは毎回文字列化する）。エンジン内では `str(unit.id)` ではなく `unit.id_str` を使う。
+
+### 47.2 使い方
+
+`BattleSimulator(*to_battle_units(player, enemies), ...)` のように、シミュレーターへ渡す直前に変換する。`run_battle()`、`main.py`、主な計測ツールで変換している。`MobileSuit` をそのまま渡しても、遅いだけで結果は同じ。
+
+* 変換した側と元の機体は別のオブジェクト。`sim.units` の要素と元の機体を `is` で比べない。ID で引く
+* `model_dump()` は元の機体で呼ぶ。`BattleUnit` は、エンジンが使う属性とメソッドだけを持つ
+* DB セッションに属する機体は `ValueError` になる。計装を通さない代入は変更として検出されず、保存されないため
+
+### 47.3 計測
+
+| 項目 | 変更前 | 変更後 |
+|---|---|---|
+| `melee_duel` 6 戦の `attributes.__get__` | 1,455,377 回 | 19,032 回 |
+| `melee_duel` 6 戦の `uuid.__str__` | 345,054 回 | 5,139 回 |
+| `melee_duel` 1 戦 | 315 ms | 243 ms（-23%） |
+| `sim_scale_bench` 8 機 | 3.62 ms/step | 3.09 ms/step（-15%） |
+| `sim_scale_bench` 50 機 | 40.2 ms/step | 30.5 ms/step（-24%） |
+
+時間は、変更前後を交互に 6 回ずつ測った中央値。`melee_duel` は `AGGRESSIVE` の先頭の条件、機体の ID とシードは固定。
+
+変更前後で同じシードの結果が一致することを確かめた。
+
+* `engagement_bench.py run`（フィクスチャの機体、全シナリオ・全条件、各 2 戦）: `results` が完全一致
+* `run_battle()`（3 対 3 〜 8 対 8 の 6 戦）: ログ、配信用ログ、`player_info` / `enemies_info`、勝敗、撃墜数が一致
+
+### 47.4 テスト
+
+* `tests/unit/test_battle_unit.py`: 全フィールドの読み取り、双方向の反映、セッションに属する機体の拒否、変換の有無で戦闘結果が同じ、`run_battle()` 後に元の機体の HP が更新される

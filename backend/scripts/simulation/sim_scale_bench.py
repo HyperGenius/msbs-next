@@ -23,6 +23,7 @@ import time
 # パスを通す
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", ".."))
 
+from app.engine.battle_unit import to_battle_units
 from app.engine.simulation import BattleSimulator
 from app.models.models import MobileSuit, Vector3, Weapon
 
@@ -99,7 +100,7 @@ def bench_room_size(room_size: int, steps: int) -> tuple[float, int]:
     """指定ユニット数でのシミュレーションを実行し、(1ステップあたりの平均秒数, 総ユニット数) を返す."""
     player, enemies = _build_units(room_size)
     total_units = 1 + len(enemies)
-    sim = BattleSimulator(player, enemies)
+    sim = BattleSimulator(*to_battle_units(player, enemies))
 
     start = time.perf_counter()
     executed = 0
