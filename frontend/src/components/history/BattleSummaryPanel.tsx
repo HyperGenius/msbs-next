@@ -6,7 +6,7 @@ import { usePartHitSummary } from "@/hooks/usePartHitSummary";
 import { useWeaponAccuracySummary } from "@/hooks/useWeaponAccuracySummary";
 import { useDetectionSummary } from "@/hooks/useDetectionSummary";
 import PartHitSummaryTable from "./PartHitSummaryTable";
-import OperatorMessage from "./OperatorMessage";
+import OperatorMessage from "@/components/operator/OperatorMessage";
 import LootList from "@/components/loot/LootList";
 import { Operator } from "@/types/operator";
 import { createSummaryMessage } from "@/utils/operatorReport";

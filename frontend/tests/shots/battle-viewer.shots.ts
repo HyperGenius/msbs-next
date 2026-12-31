@@ -3,11 +3,12 @@ import type { BattleResult, BuildFinding } from "@/types/battle";
 import {
   buildCrowdScenario,
   buildMotionScenario,
+  buildPlayerDestroyedScenario,
   buildSkirmishObstacles,
   buildSkirmishScenario,
   buildStepScenario,
 } from "@/components/BattleViewer/__stories__/battleScenarioFixtures";
-import { defineShots, ndjson, seekReplay } from "../../tools/ui-shots/kit";
+import { defineShots, ndjson, seekReplay, waitUntilVisible } from "../../tools/ui-shots/kit";
 
 /** バトル履歴の詳細（BattleViewer の再生画面）。Storybook と同じ、自機1機と敵2機のバトルを使う。 */
 
@@ -68,6 +69,44 @@ const MOTION_LOGS = ndjson(motion.logs);
 const step = buildStepScenario();
 const STEP_BATTLE: BattleResult = { ...MOTION_BATTLE, player_info: step.player, enemies_info: step.enemies, ms_snapshot: step.player };
 const STEP_API = { "/api/battles": [STEP_BATTLE], [`/api/battles/${BATTLE.id}/logs`]: ndjson(step.logs) };
+
+/** 自機が 5.0 秒で撃破されるバトル。 */
+const destroyed = buildPlayerDestroyedScenario();
+const DESTROYED_BATTLE: BattleResult = {
+  ...BATTLE,
+  win_loss: "LOSE",
+  kills: 0,
+  player_info: destroyed.player,
+  enemies_info: destroyed.enemies,
+  ms_snapshot: destroyed.player,
+};
+const DESTROYED_LOGS = ndjson(destroyed.logs);
+
+/** 撤退支援の結果。友軍 3 機のうち 2 機の離脱で成功する。 */
+const MISSION_SUCCESS = {
+  mission_id: 1,
+  win_loss: "WIN",
+  objective_status: "SUCCESS",
+  objective_progress: 2,
+  objective_required: 2,
+  objective_detail: { total: 3, lost: 1 },
+} satisfies Partial<BattleResult>;
+const MISSION_FAILURE = {
+  ...MISSION_SUCCESS,
+  win_loss: "LOSE",
+  objective_status: "FAILURE",
+  objective_progress: 1,
+  objective_detail: { total: 3, lost: 2 },
+} satisfies Partial<BattleResult>;
+
+/** ログの末尾まで進める。 */
+const seekToEnd = (page: Page) => seekReplay(page, logs[logs.length - 1].timestamp);
+
+/** 撃破の時刻まで進め、終了のウィンドウに切り替わるのを待つ。 */
+async function seekToDestroyed(page: Page) {
+  await seekReplay(page, 5);
+  await waitUntilVisible(page, page.getByText("獲得EXP"));
+}
 
 /** 森林のバトル。地面と木立があるときの見え方を確かめる。 */
 const FOREST_BATTLE: BattleResult = {
@@ -231,6 +270,66 @@ defineShots({
     },
     { ...DETAIL, id: "enemy-attack", title: "敵の攻撃で被弾", prepare: (page) => seekReplay(page, 3) },
     { ...DETAIL, id: "enemy-destroyed", title: "敵を撃破", prepare: (page) => seekReplay(page, 4.5) },
+    {
+      ...DETAIL,
+      id: "ending-survived",
+      title: "終了（バトルロイヤル・生存）",
+      viewports: ["pc", "phone", "phoneShort"],
+      prepare: seekToEnd,
+    },
+    {
+      ...DETAIL,
+      id: "ending-replayed",
+      title: "終了から巻き戻し、もう一度末尾へ",
+      viewports: ["pc"],
+      prepare: async (page) => {
+        const ending = page.getByText("獲得EXP");
+        await seekToEnd(page);
+        await waitUntilVisible(page, ending);
+        await seekReplay(page, 2.5);
+        await ending.waitFor({ state: "detached" });
+        await seekToEnd(page);
+        await waitUntilVisible(page, ending);
+      },
+    },
+    {
+      ...DETAIL,
+      id: "ending-withdrawn",
+      title: "終了（バトルロイヤル・被撃墜）",
+      api: { "/api/battles": [DESTROYED_BATTLE], [`/api/battles/${BATTLE.id}/logs`]: DESTROYED_LOGS },
+      prepare: seekToDestroyed,
+    },
+    {
+      ...DETAIL,
+      id: "ending-destroyed-message",
+      title: "撃破の直後（撃破されました）",
+      api: { "/api/battles": [DESTROYED_BATTLE], [`/api/battles/${BATTLE.id}/logs`]: DESTROYED_LOGS },
+      prepare: (page) => seekReplay(page, 5),
+    },
+    {
+      ...DETAIL,
+      id: "ending-success",
+      title: "終了（撤退支援・成功）",
+      api: { "/api/battles": [{ ...BATTLE, ...MISSION_SUCCESS }] },
+      prepare: seekToEnd,
+    },
+    {
+      ...DETAIL,
+      id: "ending-success-destroyed",
+      title: "終了（撤退支援・自機が撃破されて成功）",
+      api: {
+        "/api/battles": [{ ...DESTROYED_BATTLE, ...MISSION_SUCCESS }],
+        [`/api/battles/${BATTLE.id}/logs`]: DESTROYED_LOGS,
+      },
+      prepare: seekToDestroyed,
+    },
+    {
+      ...DETAIL,
+      id: "ending-failure",
+      title: "終了（撤退支援・失敗）",
+      api: { "/api/battles": [{ ...BATTLE, ...MISSION_FAILURE }] },
+      prepare: seekToEnd,
+    },
     {
       ...DETAIL,
       id: "motion",

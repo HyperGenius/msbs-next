@@ -12,6 +12,7 @@ import BattleSummaryPanel from "./BattleSummaryPanel";
 import DebriefingPanel from "./DebriefingPanel";
 import { useOperator } from "@/hooks/useOperator";
 import { createDebriefing } from "@/utils/operatorReport";
+import { getObjectiveSummary } from "@/utils/missionName";
 import { getViewerEnvironment } from "@/utils/theater";
 import { UnsupportedReplayVersionError } from "@/utils/replayLog";
 import { INLINE_ICON, IconAlertTriangle } from "@/components/icons/TablerIcons";
@@ -172,6 +173,8 @@ export default function BattleReplayPanel({
                   recenterToken={recenterToken}
                   retreatPoints={battle.objective_detail?.retreat_points}
                   unitRoles={battle.objective_detail?.unit_roles}
+                  objectiveStatus={getObjectiveSummary(battle)?.status}
+                  isLogsComplete={!logsStreaming && !logsError}
                   rewards={
                     battle.exp_gained != null && battle.credits_gained != null
                       ? { exp: battle.exp_gained, credits: battle.credits_gained }
