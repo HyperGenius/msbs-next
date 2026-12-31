@@ -98,6 +98,17 @@ defineShots({
   },
   states: [
     {
+      id: "overview",
+      title: "通常",
+      path: "/shop",
+      ready: MS_MODAL.ready,
+      // 詳細のパネルは PC の幅だけに出る
+      prepare: async (page) => {
+        if ((page.viewportSize()?.width ?? 0) >= 1024) await settle(page);
+      },
+      fullPage: true,
+    },
+    {
       id: "ms-panel",
       title: "機体（PC のパネル）",
       path: "/shop",

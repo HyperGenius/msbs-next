@@ -1,7 +1,7 @@
 import type { MobileSuit, Weapon } from "@/types/battle";
 import { defineShots, waitUntilVisible } from "../../tools/ui-shots/kit";
 
-/** ガレージの機体詳細モーダル。装備中の武器がそろった機体を使い、最後のスロットだけ空けておく。 */
+/** ガレージの一覧と、機体詳細モーダル。装備中の武器がそろった機体を使い、最後のスロットだけ空けておく。 */
 
 const WEAPONS: Weapon[] = [
   { id: "beam_rifle", name: "Beam Rifle", power: 300, range: 600, accuracy: 80, type: "BEAM", en_cost: 30 },
@@ -40,13 +40,14 @@ const MODAL = {
 
 defineShots({
   screen: "garage",
-  title: "ガレージの機体詳細",
+  title: "ガレージ",
   api: {
     "/api/mobile_suits": [GUNDAM],
     "/api/shop/weapons": [],
     "/api/player-weapons": [],
   },
   states: [
+    { ...MODAL, id: "overview", title: "通常", fullPage: true },
     {
       ...MODAL,
       id: "status",

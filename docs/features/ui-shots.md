@@ -13,6 +13,7 @@ API の応答はすべてダミーなので、撮影できたことは、API・D
 ```bash
 npm run shots -- before 759 battle-viewer   # 変更前（現状）
 npm run shots -- after 759 battle-viewer    # 変更後
+npm run shots -- all                        # 主要ページの今の画面をまとめて撮る
 npm run shots -- open                       # ビューアを開く
 ```
 
@@ -22,6 +23,14 @@ npm run shots -- open                       # ビューアを開く
 | `--no-open` | 撮影の後にビューアを開かない |
 
 Claude Code からはスキル `/ui-shots`（`.claude/skills/ui-shots/SKILL.md`）で使う。案の作り方と Artifact への公開の手順もそこに書く。
+
+### 主要ページをまとめて撮る
+
+`all` は、全画面の通常表示（状態 `overview`）だけを撮る。UI の改善点を、全ページを見渡して探すときに使う。
+
+- 保存先は `overview/`。撮るたびに置き換える。Before/After の比較には使わない
+- `overview` の無い画面（バトルビューア）は撮らず、名前を出す
+- `next dev` で撮るため、開発環境だけに出る部品（ホームの「即時シミュレーション」など）も写る
 
 ## 動き
 
@@ -56,6 +65,7 @@ Mac では GPU で描くため、線の縁や星にごくわずかな差は残�
 | パス | 内容 |
 |---|---|
 | `index.html` | 全 Issue のビューア |
+| `overview/` | `all` で撮った主要ページ。中の構成は Issue と同じで、画像は `before/` に入る |
 | `<Issue番号>/index.html` | その Issue だけのビューア。画像と一緒に Artifact として公開できる |
 | `<Issue番号>/<before または after>/<画面>/` | 画像 |
 
@@ -81,6 +91,9 @@ Claude Code から Artifact に公開するときは、先に `/add-dir ~/Pictur
 - `ready` には、データが入った後に出て、変更前・変更後の両方にある要素を選ぶ
 - 時計が止まっているので、`prepare` の中で時間のかかる表示を待つときは `waitUntilVisible()` を使う
 - バトルの再生位置は `seekReplay(page, 秒)` で動かす。`{ zoomIn: true }` を渡すと、カメラをいちばん近くまで寄せる
+- 画面には、通常表示の状態 `id: "overview"` を1つ用意する。`all` が `id: "overview"` という文字列で探すので、この形で書く
+- `fullPage: true` を付けると、画面の高さを伸ばしてページの下端まで写す。中の一覧だけがスクロールする部分（戦績一覧など）は、見えている範囲だけ写る
+- 開いたページから別のページへ転送されると、撮影は失敗する
 - ログアウトした画面は `signedOut: true` を付ける
 
 ## 関連ファイル

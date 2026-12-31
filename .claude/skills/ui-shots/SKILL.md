@@ -1,6 +1,6 @@
 ---
 name: ui-shots
-description: 画面の変更前後をダミーデータで撮影し、Before/After で見せる。画面を変える Issue に着手する前（変更前の撮影と、Artifact での画面構成の相談）、画面を変える実装を終えて PR を作る前（変更後）、画面のスクリーンショットを頼まれたときに使う。
+description: 画面の変更前後をダミーデータで撮影し、Before/After で見せる。画面を変える Issue に着手する前（変更前の撮影と、Artifact での画面構成の相談）、画面を変える実装を終えて PR を作る前（変更後）、画面のスクリーンショットを頼まれたとき、主要ページを一覧して改善点を探すときに使う。
 ---
 
 # 画面の変更前後を撮って見せる
@@ -10,6 +10,11 @@ description: 画面の変更前後をダミーデータで撮影し、Before/Aft
 
 Artifact に公開するには、このセッションが保存先を読める必要がある。`Cannot attach` で断られたら、
 `/add-dir ~/Pictures/msbs-next-shots` の実行をユーザーに頼む。画像を別の場所へ写して公開しない。
+
+## 主要ページを見渡す
+
+`npm run shots -- all` で、全画面の通常表示を `~/Pictures/msbs-next-shots/overview/` に撮る。Issue番号は要らない。
+改善点を探すときに使い、変更前後の比較には下の `before` / `after` を使う。
 
 ## 着手前: 画面構成を決める
 

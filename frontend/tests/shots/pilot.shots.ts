@@ -7,7 +7,7 @@ defineShots({
   title: "パイロット",
   api: { "/api/pilots/skills": [] },
   states: [
-    { id: "top", title: "通常", path: "/pilot", ready: (page) => page.getByText("TUNE PARAMETERS") },
+    { id: "overview", title: "通常", path: "/pilot", ready: (page) => page.getByText("TUNE PARAMETERS"), fullPage: true },
     {
       id: "skills-modal",
       title: "スキルのモーダル",
