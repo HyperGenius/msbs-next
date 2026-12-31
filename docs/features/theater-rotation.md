@@ -251,19 +251,16 @@ Epic #573「戦域ローテーションと環境効果」の土台で、本ド�
 
 管理者が戦域の有効化や順番を変えると、次回以降の予報も変わる。今回の分はルームに保存した値なので変わらない。
 
-### ダッシュボードの予報カード
+### トップページの表示
 
-`frontend/src/components/Dashboard/TheaterForecastCard.tsx`。`EntryDashboard` の先頭に表示する（エントリー前・エントリー後の両方）。
-予報は `useTheaterForecast()`（`frontend/src/services/theaters.ts`）で取得し、ホーム画面（`app/page.tsx`）から渡す。
+予報は `useTheaterForecast()`（`frontend/src/services/theaters.ts`）で取得する。トップページの作りは [scene.md](scene.md) を参照。
 
-* 今回の戦域だけを出す: 戦域名、環境、ミノフスキー濃度（低・中・高）、ヒント。次回以降の予報は API が返すが、画面には出さない（Issue #818）
-* 開催日時は、上のカウントダウンに出す
-* エントリー中の機体の地形適正は、エントリー済みカードにランクだけを出す（例: 「宇宙適正 D」）
+* 今回の戦域だけを出す。次回以降の予報は API が返すが、画面には出さない（Issue #818）
+* 戦域名・環境・ミノフスキー濃度（低・中・高）は左上に出す（`components/Dashboard/TheaterStatus.tsx`）。ヒントはオペレーターが伝える（Issue #828）
+* エントリー中の機体の地形適正は、C・D のときだけオペレーターが伝える
   * 機体の `terrain_adaptability` にその環境が無ければ `default_terrain_grade` を使う（戦闘時と同じ）
 * 環境ごとのアイコンと色（`getEnvironmentVisual()`、`frontend/src/utils/theater.ts`）: アイコンは `utils/environmentIcons.ts` にまとめ、地形適正の表示と共有する（Issue #782）。宇宙は惑星とシアン、森林は木と緑、地上は山と既定の色。未知の環境タイプは衛星と既定の色
-* 今回の戦域が無ければ「今回の戦域の情報はありません」を出す
-
-Storybook: `Dashboard/TheaterForecastCard`（宇宙・森林・予報なし・未知の環境タイプ）
+* 今回の戦域が無ければ、戦域の情報は出さない
 
 ---
 

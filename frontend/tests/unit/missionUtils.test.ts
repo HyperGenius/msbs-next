@@ -1,24 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
-  describeObjective,
   formatObjectiveProgress,
   getObjectiveSummary,
 } from "@/utils/missionName";
 import { getRecentRetreatNotices, getRetreatedUnitIds } from "@/components/BattleViewer/utils/retreat";
-import type { AvailableMission, BattleLog } from "@/types/battle";
-
-const mission = (over: Partial<AvailableMission> = {}): AvailableMission => ({
-  id: 4,
-  name: "撤退支援",
-  description: "",
-  difficulty: 2,
-  objective_type: "RETREAT_SUPPORT",
-  objective_params: { required: 2 },
-  environment: "FOREST",
-  ally_count: 3,
-  enemy_count: 4,
-  ...over,
-});
+import type { BattleLog } from "@/types/battle";
 
 const retreatLog = (timestamp: number, actor: string): BattleLog =>
   ({
@@ -27,17 +13,6 @@ const retreatLog = (timestamp: number, actor: string): BattleLog =>
     action_type: "RETREAT_COMPLETE",
     position_snapshot: { x: 1, y: 0, z: 2 },
   }) as BattleLog;
-
-describe("describeObjective", () => {
-  it("撤退支援は友軍の数と必要数を含む", () => {
-    expect(describeObjective(mission())).toBe("友軍を3機中2機以上、撤退ポイントまで逃がす");
-  });
-  it("殲滅は敵を殲滅する", () => {
-    expect(describeObjective(mission({ objective_type: "ANNIHILATION", objective_params: {} }))).toBe(
-      "敵を殲滅する",
-    );
-  });
-});
 
 describe("getObjectiveSummary", () => {
   it("作戦IDが無いバトルロイヤルは null", () => {

@@ -1,5 +1,5 @@
 /* frontend/src/utils/missionName.ts */
-import { AvailableMission, BattleResult, Mission, ObjectiveSummary } from "@/types/battle";
+import { BattleResult, Mission, ObjectiveSummary } from "@/types/battle";
 
 /**
  * バトル結果の表示用のミッション名を返す.
@@ -25,15 +25,6 @@ export function getMissionName(
     return "デイリーバトルロイヤル";
   }
   return "Unknown Mission";
-}
-
-/** 作戦の目的を1文で返す（作戦の選択カード用） */
-export function describeObjective(mission: AvailableMission): string {
-  if (mission.objective_type === "RETREAT_SUPPORT") {
-    const required = Number(mission.objective_params.required ?? 0);
-    return `友軍を${mission.ally_count}機中${required}機以上、撤退ポイントまで逃がす`;
-  }
-  return "敵を殲滅する";
 }
 
 /** 作戦の結果の達成度を返す（例: 離脱 2/3）。数えない目標は null */

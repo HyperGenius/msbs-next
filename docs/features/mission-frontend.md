@@ -10,12 +10,12 @@ Epic #682 の Sub-Issue 5（Issue #687）。プレイヤーが次回バトルの
 | ファイル | 内容 |
 |---|---|
 | `services/missions.ts` | `useAvailableMissions()`。`GET /api/missions/available`（認証不要）から、エントリーできる作戦と今回の戦域を取る |
-| `components/Dashboard/MissionSelector.tsx` | 出撃先のカード一覧。デイリーバトルロイヤルと各作戦を縦に並べる（モバイル幅でも1列） |
-| `components/Dashboard/EntryDashboard.tsx` | 未エントリー時に `MissionSelector` を出す。エントリー済みのときは出撃先の戦域名を表示し、作戦なら作戦名を添える（例: 「ソロモン宙域（作戦: 撤退支援）」）。NPC で補填するため、参加者数は出さない |
+| `components/Dashboard/MissionSelector.tsx` | 出撃先の一覧。デイリーバトルロイヤルと各作戦を縦に並べる（モバイル幅でも1列） |
+| `components/Dashboard/EntryDashboard.tsx` | 未エントリー時に `MissionSelector` を出す。エントリー済みで作戦なら、オペレーターが作戦名を伝える。NPC で補填するため、参加者数は出さない |
 | `components/Dashboard/EntrySelectionModal.tsx` | 機体が複数あるときのモーダルに、出撃先の作戦名を出す |
 | `hooks/useEntryAction.ts` | 選択中の作戦ID（`selectedMissionId`）を持ち、`entryBattle(mobileSuitId, missionId)` に渡す。一覧に無い作戦（無効化など）はバトルロイヤルとして扱う |
 
-作戦カードには、作戦名・難易度・目的（`utils/missionName.ts` の `describeObjective()`）を出す。戦域は予報カードと同じなので出さない。作戦が1件も無いときは選択欄を出さず、今までと同じ画面になる。
+一覧には作戦名と難易度（★の数）だけを出す。目的は、選んだときにオペレーターが伝える（[scene.md](scene.md)、Issue #828）。作戦が1件も無いときは選択欄を出さない。
 
 ## 結果と戦歴
 

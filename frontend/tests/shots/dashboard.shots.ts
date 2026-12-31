@@ -1,5 +1,5 @@
-import type { AvailableMissionsResponse, EntryStatusResponse, MobileSuit, TheaterForecast } from "@/types/battle";
-import type { Locator, Page } from "playwright/test";
+import type { AvailableMissionsResponse, BattleResult, EntryStatusResponse, MobileSuit, TheaterForecast } from "@/types/battle";
+import type { Page } from "playwright/test";
 import { defineShots, waitUntilVisible } from "../../tools/ui-shots/kit";
 
 /** ホーム画面の戦域予報とエントリー。 */
@@ -55,6 +55,19 @@ const ZAKU: MobileSuit = {
   terrain_adaptability: { SPACE: "D", GROUND: "A" },
 };
 
+const UNREAD: BattleResult = {
+  id: "battle-1",
+  user_id: "user_ui_shots",
+  mission_id: null,
+  win_loss: "WIN",
+  created_at: "2026-12-27T12:00:00Z",
+  kills: 2,
+  exp_gained: 320,
+  credits_gained: 1500,
+  theater_name: "ソロモン宙域",
+  environment_name: "宇宙",
+};
+
 const MISSIONS: AvailableMissionsResponse = {
   theater: SPACE,
   missions: [
@@ -72,11 +85,11 @@ const MISSIONS: AvailableMissionsResponse = {
   ],
 };
 
-/** 初回のチュートリアルを閉じて、見せたい要素まで動かす。 */
-async function showDashboard(page: Page, target: Locator, block: ScrollLogicalPosition) {
-  await page.getByRole("button", { name: "はじめる" }).click();
-  await target.evaluate((el, position) => el.scrollIntoView({ block: position }), block);
-}
+// 文言を変える前と後の両方を撮れるようにする
+const sortieButton = (page: Page) => page.getByRole("button", { name: /^出撃(確定)?$/ });
+const cancelButton = (page: Page) => page.getByRole("button", { name: /^(エントリーをキャンセル|出撃を取りやめる)$/ });
+/** 初回のチュートリアルを閉じる */
+const start = (page: Page) => page.getByRole("button", { name: "はじめる" }).click();
 
 defineShots({
   screen: "dashboard",
@@ -95,7 +108,8 @@ defineShots({
       id: "overview",
       title: "通常",
       path: "/",
-      ready: (page) => page.getByRole("button", { name: "出撃確定" }),
+      viewports: ["pc", "tablet", "phone"],
+      ready: (page) => sortieButton(page),
       api: {
         "/api/entries/status": {
           is_entered: false,
@@ -103,22 +117,14 @@ defineShots({
           next_room: { id: "room-1", status: "OPEN", scheduled_at: SPACE.scheduled_at },
         } satisfies EntryStatusResponse,
       },
-      prepare: (page) => showDashboard(page, page.getByText("ソロモン宙域").first(), "start"),
-      fullPage: true,
+      prepare: start,
     },
     {
       id: "entry",
       title: "未エントリー",
       path: "/",
-      ready: (page) => page.getByRole("button", { name: "出撃確定" }),
-      prepare: (page) => showDashboard(page, page.getByText("ソロモン宙域").first(), "start"),
-    },
-    {
-      id: "entry-button",
-      title: "未エントリー（出撃確定ボタン）",
-      path: "/",
-      ready: (page) => page.getByRole("button", { name: "出撃確定" }),
-      prepare: (page) => showDashboard(page, page.getByRole("button", { name: "出撃確定" }), "center"),
+      ready: (page) => sortieButton(page),
+      prepare: start,
     },
     {
       id: "unsuitable",
@@ -131,9 +137,8 @@ defineShots({
           next_room: null,
         },
       },
-      ready: (page) => page.getByRole("button", { name: "エントリーをキャンセル" }),
-      prepare: (page) => showDashboard(page, page.getByText("ソロモン宙域").first(), "start"),
-      fullPage: true,
+      ready: (page) => cancelButton(page),
+      prepare: start,
     },
     {
       id: "suit-ranks",
@@ -146,9 +151,9 @@ defineShots({
           next_room: null,
         },
       },
-      ready: (page) => page.getByRole("button", { name: "エントリーをキャンセル" }),
+      ready: (page) => cancelButton(page),
       prepare: async (page) => {
-        await page.getByRole("button", { name: "はじめる" }).click();
+        await start(page);
         await page.getByRole("button", { name: "Zaku II" }).click();
         await waitUntilVisible(page, page.getByRole("dialog"));
       },
@@ -157,12 +162,91 @@ defineShots({
       id: "help",
       title: "ヘルプを開いた",
       path: "/",
-      ready: (page) => page.getByRole("button", { name: "出撃確定" }),
+      ready: (page) => sortieButton(page),
       prepare: async (page) => {
-        await page.getByRole("button", { name: "はじめる" }).click();
+        await start(page);
         await page.getByRole("button", { name: "出撃のしかた" }).click();
         await waitUntilVisible(page, page.getByRole("dialog"));
       },
+    },
+    {
+      id: "small-phone",
+      title: "ツールバーが出たスマートフォン",
+      path: "/",
+      ready: sortieButton,
+      prepare: start,
+      viewports: ["phoneShort"],
+    },
+    {
+      id: "mission",
+      title: "作戦を選んだ",
+      path: "/",
+      ready: sortieButton,
+      prepare: async (page) => {
+        await start(page);
+        await page.getByRole("button", { name: /撤退支援/ }).click();
+      },
+      viewports: ["pc", "phone", "phoneShort"],
+    },
+    {
+      id: "unknown-theater",
+      title: "背景の登録がない戦域",
+      path: "/",
+      api: { "/api/theaters/forecast": [{ ...FOREST, is_current: true }] },
+      ready: sortieButton,
+      prepare: start,
+    },
+    {
+      id: "no-theater",
+      title: "戦域の情報がない",
+      path: "/",
+      api: { "/api/theaters/forecast": [] },
+      ready: sortieButton,
+      prepare: start,
+    },
+    {
+      id: "processing",
+      title: "集計中",
+      path: "/",
+      api: {
+        "/api/entries/status": {
+          is_entered: true,
+          entry: { id: "e1", mobile_suit_id: "ms-1", mission_id: null },
+          next_room: { id: "room-1", status: "WAITING", scheduled_at: "2026-12-28T02:59:00Z" },
+        },
+      },
+      ready: (page) => page.getByText("集計中").first(),
+      prepare: start,
+    },
+    {
+      id: "no-suit",
+      title: "機体がない",
+      path: "/",
+      api: { "/api/mobile_suits": [] },
+      ready: (page) => page.getByText("出撃できる機体がありません"),
+      prepare: start,
+    },
+    {
+      id: "signed-out",
+      title: "未ログイン",
+      path: "/",
+      signedOut: true,
+      ready: (page) => page.getByText("ログインが必要です"),
+    },
+    {
+      id: "result",
+      title: "未読の結果",
+      path: "/",
+      api: { "/api/battles/unread": [UNREAD], "/api/battles": [UNREAD] },
+      ready: (page) => page.getByText("獲得報酬").first(),
+      // 開く演出と、数字が増える演出が終わるまで進める
+      prepare: async (page) => {
+        for (let i = 0; i < 40; i++) {
+          await page.clock.runFor(100);
+          await page.evaluate(() => new Promise((resolve) => queueMicrotask(() => resolve(null))));
+        }
+      },
+      viewports: ["phone"],
     },
     {
       id: "tutorial",

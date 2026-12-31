@@ -49,5 +49,18 @@ export const MINA_CRAWFORD: Operator = {
     TERRAIN_AND_RANGED_PENALTY:
       "この戦場では動きにくく、射撃も当たりにくい状態でした。地形適性の高い機体や、格闘寄りのビルドを試してみませんか。",
     TERRAIN_STRENGTH: "この戦場と機体の相性は抜群です。同じ戦場なら、続けて任せてよさそうです。",
+    SORTIE_THEATER_HINT: "{hint}と見ています。",
+    SORTIE_BATTLE_ROYALE: "最後まで生き残り、敵を撃破してください。",
+    SORTIE_RETREAT_SUPPORT:
+      "友軍の撤退を支援する作戦です。{ally_count}機のうち{required}機以上を、撤退ポイントまで逃がしてください。",
+    SORTIE_ANNIHILATION: "敵部隊をすべて撃破する作戦です。",
+    SORTIE_READY: "{suit} の出撃準備、完了しました。",
+    SORTIE_READY_MISSION: "{suit} の出撃準備、完了しました。作戦は『{mission}』です。",
+    SORTIE_LOW_TERRAIN: "ただ、{environment}への適正は {terrain_grade} です。機体を替えるなら、今のうちに。",
+    SORTIE_PROCESSING: "ただいま、バトルの結果をまとめています。もう少しお待ちください。",
+    SORTIE_CHECKING: "出撃の状況を確認しています。少々お待ちください。",
+    SORTIE_NO_SUIT: "出撃できる機体がありません。まずはショップで、機体を手に入れましょう。",
+    SORTIE_SUITS_UNAVAILABLE: "機体の情報を受け取れませんでした。通信の状態を確かめて、もう一度お試しください。",
+    SORTIE_SIGNED_OUT: "出撃するには、ログインが必要です。",
   },
 };

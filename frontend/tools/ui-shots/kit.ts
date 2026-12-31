@@ -232,6 +232,8 @@ function measureLayout() {
     const { overflowX: mode } = getComputedStyle(el);
     const isPageFrame = rect.width >= root.clientWidth;
     if (mode !== "visible" && !isPageFrame) return;
+    // 図の外側は切り取られて見えないので、はみ出しに数えない
+    if (el instanceof SVGSVGElement) return;
     for (const child of el.children) visit(child);
   };
   visit(document.body);

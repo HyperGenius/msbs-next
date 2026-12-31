@@ -18,24 +18,23 @@ import {
 } from "@/services/api";
 import BattleViewer from "@/components/BattleViewer";
 import { findPlayerDestroyedAt, getPlaybackLimit } from "@/components/BattleViewer/utils/playerDestruction";
-import CountdownTimer from "@/components/Dashboard/CountdownTimer";
 import EntryDashboard from "@/components/Dashboard/EntryDashboard";
 import BattleResultModal from "@/components/Dashboard/BattleResultModal";
 import BattleDetailModal from "@/components/history/BattleDetailModal";
 import EntrySelectionModal from "@/components/Dashboard/EntrySelectionModal";
 import OnboardingOverlay from "@/components/Tutorial/OnboardingOverlay";
-import { HelpButton, SciFiHeading } from "@/components/ui";
+import { SciFiHeading } from "@/components/ui";
 import DevSimulationPanel from "@/components/Dashboard/DevSimulationPanel";
 import BattleResultAnnouncer from "@/components/Dashboard/BattleResultAnnouncer";
 import RewardPanel from "@/components/Dashboard/RewardPanel";
 import TurnController from "@/components/Dashboard/TurnController";
-import SortieHelp from "@/components/Dashboard/SortieHelp";
 import SystemBootScreen from "@/components/Dashboard/SystemBootScreen";
 import { useOnboarding } from "@/hooks/useOnboarding";
 import { useBattleSimulation } from "@/hooks/useBattleSimulation";
 import { useUnreadBattleQueue } from "@/hooks/useUnreadBattleQueue";
 import { useEntryAction } from "@/hooks/useEntryAction";
 import { getMissionName } from "@/utils/missionName";
+import { getSortieState } from "@/utils/sortieBriefing";
 
 type ModalResult = {
   winLoss: "WIN" | "LOSE" | "DRAW";
@@ -193,10 +192,20 @@ export default function Home() {
     return <SystemBootScreen />;
   }
 
-  return (
-    <div className="min-h-full bg-[#050505] text-[#00ff41] p-4 sm:p-6 md:p-8 font-mono">
-      <div className="max-w-4xl mx-auto">
+  const sortieState = getSortieState({
+    isSignedIn: !!isSignedIn,
+    isEntryLoading: entryStatusLoading,
+    isSuitsLoading: mobileSuitsLoading,
+    mobileSuits,
+    entry: entryStatus?.is_entered ? entryStatus.entry : null,
+    availableMissions: availableMissions ?? [],
+    selectedMissionId: entryMissionId,
+  });
 
+  return (
+    <>
+      {/* 開発用のシミュレーションの結果。実行するまでは何も出ない */}
+      <div className="max-w-4xl mx-auto p-4 sm:p-6 md:p-8 font-mono empty:hidden">
         {/* Battle Result Announcer (WIN / LOSE / DRAW) */}
         <BattleResultAnnouncer winLoss={winLoss} />
 
@@ -227,97 +236,66 @@ export default function Home() {
             />
           </div>
         )}
+      </div>
 
-        <div className="mb-6 flex items-center justify-between gap-3">
-          <SciFiHeading level={1}>Next Battle</SciFiHeading>
-          <HelpButton title="出撃のしかた">
-            <SortieHelp />
-          </HelpButton>
-        </div>
+      <EntryDashboard
+        state={sortieState}
+        nextBattleTime={getNextBattleTime()}
+        theater={forecasts?.find((forecast) => forecast.is_current)}
+        availableMissions={availableMissions ?? []}
+        onSelectMission={setEntryMissionId}
+        onEntry={handleEntry}
+        onCancel={handleCancelEntry}
+        onRetry={mutateMobileSuits}
+        isLoading={entryLoading}
+      />
 
-        <div className="mb-3">
-          <CountdownTimer targetTime={getNextBattleTime()} />
-        </div>
-
-        {/* Entry Dashboard */}
-        <div className="mb-4 sm:mb-8">
-          {!isSignedIn ? (
-            <div className="text-[#ffb000] p-4 border border-[#ffb000]/30 font-mono text-sm bg-[#0a0a0a]">
-              エントリーするにはログインが必要です
-            </div>
-          ) : entryStatusLoading ? (
-            <p className="text-[#00ff41]/50 font-mono text-sm">エントリー状況を確認中...</p>
-          ) : (
-            <EntryDashboard
-              isEntered={entryStatus?.is_entered || false}
-              mobileSuit={
-                entryStatus?.is_entered && mobileSuits
-                  ? mobileSuits.find((ms) => ms.id === entryStatus.entry?.mobile_suit_id)
-                  : undefined
-              }
-              forecasts={forecasts}
-              availableMissions={availableMissions}
-              // 無効になった作戦を選んだままにしないよう、一覧に無ければバトルロイヤルに戻す
-              selectedMissionId={
-                availableMissions?.some((m) => m.id === entryMissionId)
-                  ? entryMissionId
-                  : null
-              }
-              enteredMissionId={entryStatus?.entry?.mission_id ?? null}
-              onSelectMission={setEntryMissionId}
-              onEntry={handleEntry}
-              onCancel={handleCancelEntry}
-              isLoading={entryLoading}
-              disabled={!mobileSuits || mobileSuits.length === 0}
-            />
-          )}
-        </div>
-
-        {/* Battle Result Modal */}
-        {showResultModal && modalResult && (
-          <BattleResultModal
-            winLoss={modalResult.winLoss}
-            rewards={modalResult.rewards}
-            msSnapshot={modalResult.msSnapshot}
-            kills={modalResult.kills}
-            loot={modalResult.loot}
-            theaterLabel={modalResult.theaterLabel}
-            objective={modalResult.objective}
-            missionName={modalResult.missionName}
-            onClose={handleResultClose}
-            // ソロミッションはホーム画面に BattleViewer を表示しているため、リプレイ導線は出さない
-            onOpenReplay={currentUnreadBattle ? handleOpenReplay : undefined}
-          />
-        )}
-
-        {/* 結果モーダルから開いたリプレイ */}
-        {replayBattle && (
-          <BattleDetailModal
-            battle={replayBattle}
-            missionName={getMissionName(missions, replayBattle.mission_id, replayBattle.created_at)}
-            onClose={handleReplayClose}
-          />
-        )}
-
-        {/* Entry Selection Modal */}
-        {showEntryModal && mobileSuits && (
-          <EntrySelectionModal
-            mobileSuits={mobileSuits}
-            onSelect={executeEntry}
-            onCancel={() => setShowEntryModal(false)}
-            isLoading={entryLoading}
-            destinationLabel={
-              availableMissions?.find((m) => m.id === entryMissionId)?.name
-            }
-          />
-        )}
-
-        {/* Onboarding Overlay */}
-        <OnboardingOverlay
-          show={showOnboarding}
-          onComplete={handleOnboardingComplete}
+      {/* Battle Result Modal */}
+      {showResultModal && modalResult && (
+        <BattleResultModal
+          winLoss={modalResult.winLoss}
+          rewards={modalResult.rewards}
+          msSnapshot={modalResult.msSnapshot}
+          kills={modalResult.kills}
+          loot={modalResult.loot}
+          theaterLabel={modalResult.theaterLabel}
+          objective={modalResult.objective}
+          missionName={modalResult.missionName}
+          onClose={handleResultClose}
+          // ソロミッションはホーム画面に BattleViewer を表示しているため、リプレイ導線は出さない
+          onOpenReplay={currentUnreadBattle ? handleOpenReplay : undefined}
         />
+      )}
 
+      {/* 結果モーダルから開いたリプレイ */}
+      {replayBattle && (
+        <BattleDetailModal
+          battle={replayBattle}
+          missionName={getMissionName(missions, replayBattle.mission_id, replayBattle.created_at)}
+          onClose={handleReplayClose}
+        />
+      )}
+
+      {/* Entry Selection Modal */}
+      {showEntryModal && mobileSuits && (
+        <EntrySelectionModal
+          mobileSuits={mobileSuits}
+          onSelect={executeEntry}
+          onCancel={() => setShowEntryModal(false)}
+          isLoading={entryLoading}
+          destinationLabel={
+            availableMissions?.find((m) => m.id === entryMissionId)?.name
+          }
+        />
+      )}
+
+      {/* Onboarding Overlay */}
+      <OnboardingOverlay
+        show={showOnboarding}
+        onComplete={handleOnboardingComplete}
+      />
+
+      <div className="max-w-4xl mx-auto p-4 sm:p-6 md:p-8 font-mono empty:hidden">
         {/* Mission Selection Panel & Text Log (開発環境のみ表示) */}
         <DevSimulationPanel
           missions={missions}
@@ -333,6 +311,6 @@ export default function Home() {
           winner={winner}
         />
       </div>
-    </div>
+    </>
   );
 }

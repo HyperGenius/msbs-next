@@ -340,3 +340,29 @@ a:not(.no-min-size),
     animation: none;
   }
 }
+
+/* 場面の背景（components/scene/）。動きを減らす設定では止める */
+@media (prefers-reduced-motion: no-preference) {
+  .scene-twinkle,
+  .scene-twinkle-late {
+    animation: scene-twinkle 6s ease-in-out infinite alternate;
+  }
+
+  .scene-twinkle-late {
+    animation-delay: -6s;
+  }
+
+  .scene-drift {
+    animation: scene-drift 40s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes scene-twinkle {
+  from { opacity: 1; }
+  to   { opacity: 0.55; }
+}
+
+@keyframes scene-drift {
+  from { transform: translate(-3px, 2px) rotate(-2deg); }
+  to   { transform: translate(3px, -2px) rotate(2deg); }
+}
