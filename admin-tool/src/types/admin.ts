@@ -546,8 +546,10 @@ export interface MobileSuitSyncChange {
   count: number;
 }
 
-/** 機体マスターから作成済みのプレイヤー機への同期の結果 */
+/** 機体マスターから作成済みの機体への同期の結果。NPC 機を含めない場合、npc_changes は空、npc_updated_count は 0 */
 export interface MobileSuitSyncResult {
   changes: MobileSuitSyncChange[];
   updated_count: number;
+  npc_changes: MobileSuitSyncChange[];
+  npc_updated_count: number;
 }

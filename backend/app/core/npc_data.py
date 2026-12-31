@@ -50,6 +50,9 @@ NPC_RIFLE_RANGE_BOUNDS = (525, 675)
 NPC_RIFLE_OPTIMAL_RANGE = 450.0
 NPC_SENSOR_RANGE = 750.0
 
+# NPC 機の機体名の末尾。除くと機体マスターの機体名になる。
+NPC_NAME_SUFFIX = " (NPC)"
+
 # 最適距離が射程を超えると、射程内のどこで攻撃しても命中率が下がる。
 # 武器マスターのビームサーベル（射程 150m・最適距離 100m）と同じ比率にする。
 NPC_HEAT_HAWK_OPTIMAL_RANGE_RATIO = 0.67

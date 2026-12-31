@@ -79,6 +79,13 @@ def _en_recoveries(session: Session, suits: dict[str, MobileSuit]) -> dict[str, 
 EXPECTED = {
     "changes": [{"field": "en_recovery", "old": 30, "new": 2, "count": 2}],
     "updated_count": 2,
+    "npc_changes": [],
+    "npc_updated_count": 0,
+}
+EXPECTED_WITH_NPC = {
+    **EXPECTED,
+    "npc_changes": [{"field": "en_recovery", "old": 30, "new": 2, "count": 1}],
+    "npc_updated_count": 1,
 }
 
 
@@ -120,7 +127,33 @@ def test_sync_twice_reports_no_changes(
         client.get(PREVIEW_URL, headers=HEADERS),
         client.post(SYNC_URL, headers=HEADERS),
     ):
-        assert res.json() == {"changes": [], "updated_count": 0}
+        assert res.json() == {
+            "changes": [],
+            "updated_count": 0,
+            "npc_changes": [],
+            "npc_updated_count": 0,
+        }
+
+
+def test_include_npc_separates_and_updates_npc_suits(
+    client: TestClient, session: Session, suits: dict[str, MobileSuit]
+) -> None:
+    """include_npc を付けると、NPC 機の差分を分けて返し、反映で NPC 機も変える."""
+    params = {"include_npc": "true"}
+
+    preview = client.get(PREVIEW_URL, headers=HEADERS, params=params)
+    assert preview.json() == EXPECTED_WITH_NPC
+    assert set(_en_recoveries(session, suits).values()) == {30}
+
+    res = client.post(SYNC_URL, headers=HEADERS, params=params)
+    assert res.json() == EXPECTED_WITH_NPC
+    assert _en_recoveries(session, suits) == {
+        "player": 2,
+        "player_2": 2,
+        "npc": 2,
+        "ace_copy": 30,
+        "other_master": 30,
+    }
 
 
 @pytest.mark.parametrize(

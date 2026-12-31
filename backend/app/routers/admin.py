@@ -63,7 +63,9 @@ from app.services.combat_simulation_service import CombatSimulationService
 from app.services.drop_service import DropScope
 from app.services.drop_table_service import DropTableService
 from app.services.mobile_suit_en_sync_service import (
+    TARGET_NPC,
     TARGET_PLAYER,
+    MobileSuitEnSyncReport,
     sync_mobile_suit_en,
 )
 from app.services.mobile_suit_service import MobileSuitService
@@ -241,31 +243,42 @@ def update_master_mobile_suit(
     return _raw_to_entry(result)
 
 
-def _sync_owned_mobile_suits(session: Session, ms_id: str) -> MobileSuitSyncResult:
+def _sync_changes(
+    report: MobileSuitEnSyncReport, target: str
+) -> list[MobileSuitSyncChange]:
+    return [
+        MobileSuitSyncChange(field=name, old=old, new=new, count=count)
+        for (row_target, _, name, old, new), count in sorted(report.changes.items())
+        if row_target == target
+    ]
+
+
+def _sync_owned_mobile_suits(
+    session: Session, ms_id: str, include_npc: bool
+) -> MobileSuitSyncResult:
     try:
-        report = sync_mobile_suit_en(session, [ms_id])
+        report = sync_mobile_suit_en(session, [ms_id], include_npc=include_npc)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Master mobile suit '{ms_id}' not found.",
         ) from e
     return MobileSuitSyncResult(
-        changes=[
-            MobileSuitSyncChange(field=name, old=old, new=new, count=count)
-            for (target, _, name, old, new), count in sorted(report.changes.items())
-            if target == TARGET_PLAYER
-        ],
+        changes=_sync_changes(report, TARGET_PLAYER),
         updated_count=report.updated_rows[TARGET_PLAYER],
+        npc_changes=_sync_changes(report, TARGET_NPC),
+        npc_updated_count=report.updated_rows[TARGET_NPC],
     )
 
 
 @router.get("/{ms_id}/sync-preview", response_model=MobileSuitSyncResult)
 def preview_mobile_suit_sync(
     ms_id: str,
+    include_npc: bool = False,
     session: Session = Depends(get_session),
 ) -> MobileSuitSyncResult:
-    """機体マスターの値を作成済みのプレイヤー機へ反映したときの差分を返す. 書き込まない."""
-    result = _sync_owned_mobile_suits(session, ms_id)
+    """機体マスターの値を作成済みの機体へ反映したときの差分を返す. 書き込まない."""
+    result = _sync_owned_mobile_suits(session, ms_id, include_npc)
     session.rollback()
     return result
 
@@ -273,13 +286,14 @@ def preview_mobile_suit_sync(
 @router.post("/{ms_id}/sync", response_model=MobileSuitSyncResult)
 def apply_mobile_suit_sync(
     ms_id: str,
+    include_npc: bool = False,
     session: Session = Depends(get_session),
 ) -> MobileSuitSyncResult:
-    """機体マスターの EN・最高速度・索敵範囲を、作成済みのプレイヤー機へ反映する.
+    """機体マスターの EN・最高速度・索敵範囲を、作成済みの機体へ反映する.
 
-    NPC 機とエース機は変えない。
+    NPC 機は include_npc を指定したときだけ変える。エース機は変えない。
     """
-    result = _sync_owned_mobile_suits(session, ms_id)
+    result = _sync_owned_mobile_suits(session, ms_id, include_npc)
     session.commit()
     return result
 
