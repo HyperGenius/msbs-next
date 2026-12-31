@@ -34,7 +34,8 @@ MSBS（Mobile Suit Battle Simulator）は Next.js (App Router) + FastAPI で構�
 ### Issueの作業ルール
 - Issueに着手する前に必ずブランチを作成すること
 - ブランチ命名規則: `feature/issue-{番号}-{概要}` または `fix/issue-{番号}-{概要}`
-- 画面を変える Issue は、着手前に変更前を `/ui-shots` で撮り、Before/After の案を Artifact で見せて、画面構成を決めてから実装すること（`docs/features/ui-shots.md`）
+- ゲーム画面（`frontend/`）を変える Issue は、着手前に変更前を `/ui-shots` で撮り、Before/After の案を Artifact で見せて、画面構成を決めてから実装すること（`docs/features/ui-shots.md`）
+- 管理画面（`admin-tool/`）は `/ui-shots` の対象外。進め方は `admin-tool/CLAUDE.md` の「画面を変えるとき」を参照
 
 ### Pull Requestのルール
 - 作業が完了したらプルリクエストを作成すること
