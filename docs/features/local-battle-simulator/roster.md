@@ -107,10 +107,9 @@ python -m scripts.simulation.local_sim fetch --pilot user_xxx --npc 9 --theater 
 | `build_npc_entry_snapshot()` | NPC・エースのエントリー用スナップショット |
 | `reset_npc_for_battle()` | 永続化NPCの機体を出撃前の状態（ランダムな初期位置・HP全快）に戻す |
 
-### 検証
+### テスト
 
-* `tests/unit/test_local_sim_fetch.py`: 機体の選択、DB に書かないこと、戦域条件、ロスターの保存、Read Only の接続文字列
-* ローカルの PostgreSQL に上記の SQL で SELECT 権限だけのロールを作り、`check-readonly` で2つの書き込みが拒否されることと、`fetch` の前後で全テーブルの内容（`pg_dump`）と `pg_stat_user_tables` の書き込み件数が変わらないことを確認した
+`backend/tests/unit/test_local_sim_fetch.py`。Read Only の接続は `check-readonly` で確かめる（[準備](../local-battle-simulator.md#3-書き込みが拒否されることを確かめる)）。
 
 ---
 
@@ -208,7 +207,6 @@ Admin Tool に形式の定義を重ねて書かないため、形式のチェッ
 2. `/local-sim` で両方のロスターを同じシードで実行する（ラベルを分けると世代を見分けやすい）
 3. `/dev/sim` で2つの世代を比較する（[世代の比較](dev-sim.md#devsim-世代の比較とaiの判断の表示)）
 
-### 検証（roster-save）
+### テスト（roster-save）
 
-* `backend/tests/unit/test_local_sim_roster_save.py`: 名前の付け替え、`--force` なしでは上書きしないこと、形式・ロスター名が不正なときは保存しないこと
-* `admin-tool/tests/unit/rosterEdit.test.ts`: フォーム値とスナップショットの変換（引き継ぎ・最大 HP・狙う部位配分）、変更点の比較、機体の複製
+`backend/tests/unit/test_local_sim_roster_save.py`（保存）と `admin-tool/tests/unit/rosterEdit.test.ts`（フォームの値の変換と、変更点の比較）。

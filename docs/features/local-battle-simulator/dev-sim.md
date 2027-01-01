@@ -74,11 +74,9 @@ npm run dev
 * `fuzzy_scores` は `logs` から除き、デバッグ表示では1機分だけ `decisions` で返す
 * 値が null の項目を省く案（B）と gzip の案（C）は採らなかった。ディスクの使用量は、世代管理（直近5世代）と不要な世代のピン留めを外す運用で抑える
 
-### 検証（/dev/sim）
+### テスト
 
-* `frontend/tests/unit/localSimStore.test.ts`: 世代の並び順・一時ディレクトリの除外・パスの検証・シンボリックリンク・`fuzzy_scores` の除去・NDJSON・開発環境の判定
-* `run --rounds 3` で作った世代（1戦 7〜10MB）を `npm run dev` で開き、世代一覧・バトル一覧・再生・チャプター・戦果サマリーが表示されることを確認した
-* `npm run build && npm run start` で `/dev/sim` と `/api/dev/sim/...` が 404 になることを確認した。`middleware.ts` を外した状態でも、ページと Route Handler 自身が 404 を返すことを確認した
+`frontend/tests/unit/localSimStore.test.ts`。公開の制御を変えたときは、`npm run build && npm run start` で `/dev/sim` と `/api/dev/sim/...` が 404 になることも確かめる。
 
 ---
 
@@ -108,8 +106,6 @@ npm run dev
 * 再生位置の判断は二分探索で引く（`lastAtOrBefore()`）
 * `BattleReplayPanel` に、再生位置を受け取って描画する `renderTimelinePanel` を追加した。履歴詳細（`BattleDetailModal`）は渡さないため、表示は変わらない
 
-### 検証（比較・AI の判断）
+### テスト（比較・AI の判断）
 
-* `frontend/tests/unit/localSimAnalysis.test.ts`: 比較表の値と差、機体の対応付け、実行条件の違い、再生位置の判断の引き方、選んだ行動の取り出し
-* `frontend/tests/unit/localSimStore.test.ts`: `report.json` の読み込み、判断ログの抽出
-* `run --rounds 3` で作った2世代を `npm run dev` で開き、比較画面、`report.json` が無い世代への案内、再生位置と機体の切り替えで AI の判断が変わることを確認した
+`frontend/tests/unit/localSimAnalysis.test.ts` と `localSimStore.test.ts`

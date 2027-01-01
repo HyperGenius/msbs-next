@@ -106,7 +106,6 @@ python -m scripts.simulation.local_sim compare 20261005-2130 after --format json
 * 集計の実装を Python の1か所に保つ。TypeScript に同じ集計を書くと、CLI と画面の値がずれうる
 * 1世代は数十〜数百MB になる。比較のたびに全戦闘を読み直さずに済む
 
-### 検証（report / compare）
+### テスト
 
-* `tests/unit/test_local_sim_analysis.py`: 撃墜した機体の判定、集計値、bench と同じ警告、`run` が保存する `report.json` と読み直した集計の一致、古い `report.json` の作り直し、テキスト表示
-* SQLite のテストDBで作ったロスターで `run --rounds 3` を2回（シード違い）実行し、`report`・`compare` の出力を確認した
+`backend/tests/unit/test_local_sim_analysis.py`

@@ -37,7 +37,7 @@ DB の読み書きとフェーズ制御だけを持つ。本番バッチの挙�
 * `run_battle()` は渡したユニットの HP 等を戦闘後の状態に書き換える。`BattleResult` では
   `player_info` にエントリー時点の機体、`enemies_info` に戦闘後のユニットを入れる
 * CI のエンジンスモークテスト（`scripts/simulation/engine_ci_smoke.py`）は合成ユニットで `BattleSimulator` を
-  直接回しており、このモジュールを通らない。`dt` を変えて回すため、本 Issue では置き換えていない
+  直接回しており、このモジュールを通らない。`dt` を変えて回すため
 
 ---
 
@@ -297,15 +297,10 @@ python -m scripts.simulation.local_sim report retreat
 * 世代の一覧に作戦名、バトルの一覧に `DRAW`（黄）を出す
 * `fetch-log` で本番の作戦ルームの戦闘を取り込んだときも、作戦の結果と作戦名を引き継ぐ（`DRAW` も取り込める）
 
-### 検証（作戦の戦闘）
+### テスト（作戦の戦闘）
 
-* `tests/unit/test_local_sim_fetch.py`: 作戦の保存（リポジトリの定義・本番の作戦マスター）、作戦の環境、NPC・エース・チームの指定の拒否、`schema_version` 1 のロスターの読み込み、参照先の機体マスター・エースの保存、参照先が無い作戦の拒否
-* `tests/unit/test_local_sim_run.py`: 作戦の戦闘（友軍・敵機・撤退ポイント・ロール・勝敗の対応）、同じシードでの再現、ロスターの作戦マスターの手での編集、ロスターに保存した機体マスター・エースから DB なしで作ること、作戦の無いロスター
-* `tests/unit/test_local_sim_analysis.py`: 作戦の成功率・離脱数の集計とテキスト表示、比較の差
-* `tests/unit/test_mission_battle.py`: `unit_id_namespace` による ID の固定
-* `frontend/tests/unit/localSimAnalysis.test.ts`: 比較表の作戦の行、`localSimBattleToResult()` の作戦の結果
-* 本番の機体1機（Hambrabi）と `retreat_support` の作戦で `run --rounds 10` を実行し（9 勝 1 敗）、`/dev/sim` で撤退ポイント・友軍のリング・作戦の結果が表示されることを確認した。
-  追撃部隊の狙撃機は、射撃時に標的から最も近い格闘機より 100〜200m 遠い位置にいた（#688 の陣形）
+* `backend/tests/unit/test_local_sim_fetch.py`・`test_local_sim_run.py`・`test_local_sim_analysis.py`・`test_mission_battle.py`
+* `frontend/tests/unit/localSimAnalysis.test.ts`
 
 ---
 
@@ -325,7 +320,6 @@ python -m scripts.simulation.local_sim unpin 20261005-2130
 * `list` は世代を古い順に、世代ID・出どころ（`local` / `本番`）・日時・ラベル・戦闘数・勝敗・ピン留め（行頭の `*`）で表示する
 * `manifest.json` が無いディレクトリと一時ディレクトリは、一覧にも削除の対象にもならない
 
-### 検証（run）
+### テスト（run）
 
-* `tests/unit/test_local_sim_run.py`: 保存する内容、同じシードでのログの一致、戦闘ごとの独立性、DB を参照しないこと、失敗時に世代を残さないこと、6回目の実行での削除とピン留め、`pin` / `unpin`
-* SQLite のテストDBで作ったロスターを、`NEON_READONLY_DATABASE_URL` を外した状態で `run --seed 611 --rounds 2` を2回（`PYTHONHASHSEED` を変えて）実行し、`battle_001.json`・`battle_002.json` が一致することを確認した
+`backend/tests/unit/test_local_sim_run.py`。再現性を手で確かめるときは、同じロスターとシードで `PYTHONHASHSEED` を変えて 2 回 `run` し、`battle_NNN.json` が一致するかを見る。

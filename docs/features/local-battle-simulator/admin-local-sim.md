@@ -79,13 +79,8 @@ Admin Tool（`admin-tool/`、`npm run dev` で手元だけ起動）から `fetch
 * 世代の詳細: 勝率・打ち切り・平均戦闘時間・判定機の撃墜数・機体ごとの撃墜数/被撃墜率（`report.json`）、戦闘の一覧（勝敗・撃墜・経過時間・シード）と「再生」（`/dev/sim?gen=&battle=`）
 * 作戦の世代（`fetch --mission`）: 一覧に作戦名、詳細に作戦の成功率（成功/失敗/引き分け）・離脱した友軍の1戦平均・撃破された友軍の合計を出す（`report.json` の `objective`）。引き分けは勝敗に「分」で出す
 
-### 検証（Admin Tool）
+### テスト
 
-* `backend/tests/unit/test_local_sim_run.py::test_sigterm_during_run_leaves_no_generation`: SIGTERM で書きかけの世代が残らないこと
-* `backend/tests/unit/test_local_sim_run.py::test_parallel_run_matches_sequential_run`: `workers=2` の結果が逐次実行と一致すること（実際にワーカープロセスを起動する）
-* `backend/tests/unit/test_local_sim_run.py::test_parallel_run_failure_leaves_no_generation`: ワーカーの戦闘が失敗しても世代が残らないこと
-* `backend/tests/unit/test_local_sim_run.py::test_shutdown_pool_stops_running_workers`: 中止時に実行中のワーカーも止まること
-* `admin-tool/tests/unit/localSim.test.ts`: 名前の検証、`run` / `fetch` の引数の組み立て、フォームの参加機体から `--ms` / `--pilot` への変換、CLI 出力の解析（進捗・世代ID・ロスター名）、`/dev/sim` の URL
-* `backend/tests/unit/test_admin_players.py`: プレイヤーだけを返すこと、名前の絞り込み（大文字小文字・ワイルドカード）、件数の上限、所有機の名前順と出撃機体の印、NPC は 404、取得で DB を書き換えないこと
-* `next dev` で Route Handler を確認済み（一覧・不正な入力の 422・存在しないロスターで失敗した際の標準エラー表示・実行中でないときの中止が 409）。ロスターの作成には本番DBへの接続が必要なため、実際の戦闘の実行と画面の操作は未確認
-* `fetch`（Issue #705）: `next dev` で、不正な機体ID の 422、実行中の `run` 開始が 409、同名のロスターで 409、`NEON_READONLY_DATABASE_URL` 未設定で失敗した際の標準エラー表示をフォームと API で確認した。本番DBへの接続と、選択肢（管理 API）を引いた状態での画面の操作は未確認
+* `backend/tests/unit/test_local_sim_run.py`: 中止したときに世代もワーカーも残らないこと、並列実行の結果が逐次実行と一致すること
+* `backend/tests/unit/test_admin_players.py`: プレイヤーと所有機の取得
+* `admin-tool/tests/unit/localSim.test.ts`: 引数の組み立てと、CLI の出力の解析

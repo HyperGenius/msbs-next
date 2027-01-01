@@ -161,7 +161,7 @@ Issue #636 で書き込み経路を切り替えた。バッチ（`scripts/run_ba
 50機・177秒の個人戦（`local_sim log-bench` の既定の条件）で、旧形式の 12.3万行・展開後 91MB・gzip 6.5MB が、
 4.9万行・展開後 11.6MB・gzip 0.96MB になる。パース 71ms・ヒープ 16MB（M1 Mac の Node）。Epic #631 の目標値
 （gzip 1.2MB・展開後 20MB・パース 100ms・ヒープ 25MB）をすべて満たす。計測の詳細は
-[local-battle-simulator/logs.md](local-battle-simulator/logs.md) の「計測結果（Issue #634 時点）」。
+[計測結果](local-battle-simulator/logs.md#計測結果)。
 
 ### 旧形式と表示が一致することの確かめ方
 

@@ -3,7 +3,6 @@
 ## 概要
 
 本番の参加機体を使って、バトルをローカルで実行する開発用のツール。
-Epic #608 で作る。このドキュメントは Sub-Issue 1〜5（Issue #609〜#613）、7（Issue #699）、10（Issue #703）の範囲を書く。
 
 * 戦闘処理は本番バッチと同じモジュール（`app/services/battle_execution.py`）を使う
 * `fetch` で本番DBから参加機体・NPC・エースと戦域条件を読み、手元の JSON（ロスター）に保存する
@@ -20,18 +19,6 @@ Epic #608 で作る。このドキュメントは Sub-Issue 1〜5（Issue #609�
 * Admin Tool の `/local-sim` から `run` を実行し、世代の一覧・集計を確認できる（Issue #701）
 * Admin Tool の `/local-sim` から `fetch` でロスターを作れる。プレイヤーは所有機から出撃機体を選ぶ（Issue #705）
 * Admin Tool の `/local-sim/rosters/[name]` でロスターの機体・戦域・作戦の値を編集し、本番DBを変えずに別名のロスターとして保存できる（Issue #703）
-
-### 今後の予定（Epic #608）
-
-| Sub-Issue | 内容 |
-|---|---|
-| 1 | 本番バッチの戦闘実行処理を `app/services/` へ切り出す（Issue #609、実装済み。本ドキュメントの「[戦闘実行の共通モジュール](local-battle-simulator/run.md#戦闘実行の共通モジュール)」） |
-| 2 | Read Only 接続と参加機体の取得 `fetch`（Issue #610、実装済み。本ドキュメントの「[fetch: 参加機体の取得](local-battle-simulator/roster.md#fetch-参加機体の取得)」） |
-| 3 | ロスターからの実行と世代管理 `run`（Issue #611、実装済み。本ドキュメントの「[run: ロスターからの実行](local-battle-simulator/run.md#run-ロスターからの実行)」「[世代管理](local-battle-simulator/run.md#世代管理-list--pin--unpin)」） |
-| 4 | 開発用バトルビューア `/dev/sim`（Issue #612、実装済み。本ドキュメントの「[/dev/sim: 開発用バトルビューア](local-battle-simulator/dev-sim.md#devsim-開発用バトルビューア-1)」） |
-| 5 | 世代間の比較とバランス分析表示（Issue #613、実装済み。本ドキュメントの「[report / compare: 世代の集計と比較](local-battle-simulator/report.md#report--compare-世代の集計と比較)」「[世代の比較とAIの判断の表示](local-battle-simulator/dev-sim.md#devsim-世代の比較とaiの判断の表示)」） |
-| 6 | エースパイロットの参加必須指定（Issue #614） |
-| 7 | 作戦の戦闘の実行と再生（Issue #699、実装済み。本ドキュメントの「[作戦の戦闘](local-battle-simulator/run.md#作戦の戦闘)」） |
 
 ---
 
