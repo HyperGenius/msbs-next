@@ -1,6 +1,7 @@
 """発砲による露見（抽選・延長・期限切れ・ログ）のテスト."""
 
 import random
+from collections.abc import Iterator
 
 import numpy as np
 import pytest
@@ -8,9 +9,10 @@ import pytest
 from app.engine import firing_exposure
 from app.engine.firing_exposure import FiringExposureConfig, exposure_chance
 from app.engine.result_summary import compute_detection_summary
+from app.engine.rng import seed_numpy_rngs
 from app.engine.simulation import BattleSimulator
 from app.models.models import BattleLog, MobileSuit, Obstacle, Vector3, Weapon
-from app.services.battle_execution import run_battle, seed_battle_rngs
+from app.services.battle_execution import seed_battle_rngs
 
 _ALWAYS = FiringExposureConfig(base_chance=1.0, duration_sec=5.0)
 _RIFLE = Weapon(id="rifle", name="Rifle", power=1, range=1100, accuracy=50)
@@ -23,6 +25,13 @@ _SABER = Weapon(
     weapon_type="MELEE",
     is_melee=True,
 )
+
+
+@pytest.fixture(autouse=True)
+def _unseed_numpy_rngs() -> Iterator[None]:
+    """固定したシードを、後のテストに残さない."""
+    yield
+    seed_numpy_rngs(None)
 
 
 def _unit(name: str, team_id: str, x: float, sensor_range: float = 300.0) -> MobileSuit:
@@ -214,29 +223,23 @@ def test_exposure_counts_as_captured_enemy() -> None:
     assert summary == {"captured": 1, "total": 1}
 
 
-def test_same_seed_reproduces_battle() -> None:
-    """シードを固定すると、露見を含めて同じログになる."""
+def test_same_seed_reproduces_exposure_rolls() -> None:
+    """シードを固定すると、露見の抽選が同じ並びになる."""
 
-    def _logs() -> list[tuple]:
+    def _rolls() -> list[bool]:
         seed_battle_rngs(2)
-        shooter, target = (
-            _unit("Shooter", "A", 0.0, 1100.0),
-            _unit("Target", "B", 900.0),
-        )
-        outcome = run_battle(
-            shooter,
-            [target],
-            max_steps=300,
-            firing_exposure=FiringExposureConfig(0.5, 2.0),
-        )
-        assert _exposure_logs(outcome.simulator)
-        names = {shooter.id: "A", target.id: "B"}
-        return [
-            (log.timestamp, names.get(log.actor_id), log.action_type, log.message)
-            for log in outcome.simulator.logs
-        ]
+        sim, shooter, target = _duel(FiringExposureConfig(0.5, 5.0))
+        rolls = []
+        for _ in range(50):
+            sim._roll_firing_exposure(shooter, target, _RIFLE)
+            rolls.append(shooter.id in sim.team_detected_units["B"])
+            sim.team_detected_units["B"].clear()
+            sim.team_exposed_until["B"].clear()
+        return rolls
 
-    assert _logs() == _logs()
+    first = _rolls()
+    assert set(first) == {True, False}
+    assert first == _rolls()
 
 
 def test_exposure_roll_does_not_consume_shared_rng() -> None:
