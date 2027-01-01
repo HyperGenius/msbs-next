@@ -18,7 +18,7 @@
 
 > [!NOTE]
 > 新しい機体を足したら、バトルビューアの 3D の形も確認する。形を登録するまでは、既定の人型で表示される。
-> 手順は [battle-viewer-feature.md](battle-viewer-feature.md) の「機体の 3D モデル」を参照。
+> 手順は [機体の 3D モデル](battle-viewer/mobile-suit-models.md#機体を足すとき)を参照。
 
 ---
 

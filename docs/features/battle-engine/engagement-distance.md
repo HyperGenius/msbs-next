@@ -187,7 +187,7 @@ Issue #599（Epic #594「交戦距離の制御と膠着の解消」の Sub-Issue
 
 `AI_DECISION` ログのメッセージにも膠着度・優勢度を追加した。
 
-**BattleViewer**（`battle-viewer-feature.md` 参照）: ログ一覧で太字の紫で表示する。3D シーンでは DISENGAGE の後 1.5 秒、機体の上に「↩ 仕切り直し」を出す。自機の仕切り直しはチャプタートラックにも出す。
+**BattleViewer**（[仕切り直しの表示](../battle-viewer/feedback.md#仕切り直しdisengageの表示)）: ログ一覧で太字の紫で表示する。3D シーンでは DISENGAGE の後 1.5 秒、機体の上に「↩ 仕切り直し」を出す。自機の仕切り直しはチャプタートラックにも出す。
 
 ### 定数（`backend/app/engine/constants.py`）
 
@@ -298,7 +298,7 @@ Issue #600（Epic #594 Sub-Issue 6）。正面同士で両機がほぼ同時に�
 | `chatter` | 性格ごとのセリフ（`BATTLE_CHATTER[...]["clash"]`、例: 「押し切ってやる！」）。他のセリフと同じく 30% の確率で付く |
 | `details` | `target_weapon_name` / `target_weapon_id`（相手の格闘武器）、`actor_push_m` / `target_push_m`（各機が押し離される距離） |
 
-**BattleViewer**（`battle-viewer-feature.md` 参照）: 射線は出さず、両機の武器名と、両機の中間に火花と「鍔迫り合い！」を出す。自機が絡む鍔迫り合いはチャプタートラックと HUD ログにも出す。
+**BattleViewer**（[鍔迫り合いの表示](../battle-viewer/feedback.md#鍔迫り合いmelee_clashの表示)）: 射線は出さず、両機の武器名と、両機の中間に火花と「鍔迫り合い！」を出す。自機が絡む鍔迫り合いはチャプタートラックと HUD ログにも出す。
 
 ### 定数（`backend/app/engine/constants.py`）
 

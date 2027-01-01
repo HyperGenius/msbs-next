@@ -381,7 +381,7 @@ luk: number;
 
 ## BattleViewer の 3D モデル（`BattleViewer/models/`）
 
-仕様と手順は `docs/features/battle-viewer-feature.md` の「機体の 3D モデル」を参照。
+仕様と手順は `docs/features/battle-viewer/mobile-suit-models.md` を参照。
 
 | ファイル | 役割 |
 |---|---|
@@ -453,4 +453,4 @@ luk: number;
 | `getRankColor`（`utils/rankUtils.ts`）でランクEが灰色になる | 元々 `S`〜`D` のみ定義され `E` は `default` にフォールバックしていた。`E` 用のケースを追加済みだが、ランク関連の新規UIを書く際は S〜E 全ケースが期待通り色分けされるか確認する |
 | 未ログイン状態で `/garage` 等の保護ルートにアクセスすると 404 になる | Clerkのルート保護（`protect-rewrite`）による意図した挙動。このリポジトリにはClerkテストトークンを使ったE2E（Playwright等）の仕組みが無い。どうしても実データに近い見た目をスクリーンショットで確認したい場合は、①モックpropsを渡すだけの一時ページ（例: `src/app/digest-preview/page.tsx`）を作る、②`middleware.ts` の `isPublicRoute` に一時的にそのパスを追加する、③ローカルdevサーバー + Playwright（`node -e` でも可、`chromium-cli` があればそちら）でスクリーンショットを撮る、④確認後に一時ページと `middleware.ts` の変更を必ず削除・`git checkout --` で元に戻す、という手順で対応できる（Issue #415 で実施）。恒常的な確認手段が必要になった場合のみ、Clerkテスト用の仕組みを別途検討する |
 | sticky要素の直下・周囲がスクロール時に透けて重なって見える | 疑うべき箇所は2つ。①sticky要素自身の `mb-*`（margin）は背景色でカバーされないため、その隙間から下のコンテンツが透けて見える → `mb-*` ではなく `pb-*`（padding）にする。②**それでも直らない場合は親コンテナ側のpaddingを疑う**: 親に `p-*` を付けると、sticky要素（`top-0`）はそのpadding分だけ「コンテナ上端より下にずれた位置」で止まるため、コンテナ上端〜sticky要素の間に隙間ができ、そこをスクロール中のコンテンツが突き抜けて見える。この場合はpaddingを親から外し、sticky要素自身に持たせてコンテナの最上端に完全密着させ、他の子要素側に個別にpaddingを付け替える（`BattleList.tsx` の「Records」見出しで実際に①→②の順で2段階の修正が必要だった。Issue #415, PR #416 → #417）。念のため `z-10` 等の明示的な `z-index` も付けておくと安全。修正後は `elementFromPoint()` で重なり疑わしい座標のヒットテストを取るか、実データに近い件数・複数スクロール位置でPlaywrightスクリーンショットを撮って確認するのが確実 |
-| BattleViewerの照準線（`TargetLine`）・射線（`TracerMesh`。Issue #531 以前は `AttackLine`）が実際のユニット位置と無関係な方向を指す | `useBattleSnapshot.ts` の `getBattleSnapshot()` が `pos = 直近position_snapshot + velocity_snapshot × dt` でログ間の位置を外挿している（`BattleScene.tsx` の各ラインはこの `pos` をそのまま使う）。`velocity_snapshot` はほぼ毎ティック付与されるが、撃破時の `DESTROYED` ログ（`backend/app/engine/combat.py`）には含まれないため、撃破後や長時間移動が無い区間では古い速度ベクトルのまま `dt` が伸び続け、実位置から大きくズレて外挿されてしまう。`getBattleSnapshot()` 内の `MAX_VELOCITY_EXTRAPOLATION_SECONDS`（Issue #421）で `dt` に上限を設け、超過時は外挿せず直近の実位置に留める形で修正済み。ライン描画系のロジックを追加・変更する際はこの `dt` 上限の前提を崩さないこと。詳細は `docs/features/battle-viewer-improvement.md` を参照 |
+| BattleViewerの照準線（`TargetLine`）・射線（`TracerMesh`。Issue #531 以前は `AttackLine`）が実際のユニット位置と無関係な方向を指す | `useBattleSnapshot.ts` の `getBattleSnapshot()` が `pos = 直近position_snapshot + velocity_snapshot × dt` でログ間の位置を外挿している（`BattleScene.tsx` の各ラインはこの `pos` をそのまま使う）。`velocity_snapshot` はほぼ毎ティック付与されるが、撃破時の `DESTROYED` ログ（`backend/app/engine/combat.py`）には含まれないため、撃破後や長時間移動が無い区間では古い速度ベクトルのまま `dt` が伸び続け、実位置から大きくズレて外挿されてしまう。`getBattleSnapshot()` 内の `MAX_VELOCITY_EXTRAPOLATION_SECONDS`（Issue #421）で `dt` に上限を設け、超過時は外挿せず直近の実位置に留める形で修正済み。ライン描画系のロジックを追加・変更する際はこの `dt` 上限の前提を崩さないこと。詳細は `docs/features/battle-viewer/snapshot.md` を参照 |

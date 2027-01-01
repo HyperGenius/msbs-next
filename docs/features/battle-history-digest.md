@@ -167,7 +167,7 @@ Issue #415 の最初の実装では `main.py` にしか集計を入れず、本�
 ## 出撃ビルドの診断に使う集計（Issue #797）
 
 次の一手を示すための値を、戦闘終了時に `BattleResult.build_diagnosis_stats`（nullable の JSON 列）へ保存する。
-保存するのは数値と種別だけで、文言は持たない。所見は[この値から毎回選ぶ](#出撃ビルドの所見issue-798)。画面は[デブリーフィングのタブ](battle-viewer-feature.md#デブリーフィングとオペレーターissue-799)。
+保存するのは数値と種別だけで、文言は持たない。所見は[この値から毎回選ぶ](#出撃ビルドの所見issue-798)。画面は[デブリーフィングのタブ](battle-viewer/result-summary.md#デブリーフィングとオペレーター)。
 
 集計は `backend/app/engine/build_diagnosis.py` の `compute_build_diagnosis_stats()` が行う。
 `compute_result_summary_fields()` から呼ぶため、ソロミッション・バッチ・ローカルシミュレータで同じ項目が入る。
