@@ -59,7 +59,7 @@ export const GEAR = {
     saber: {
         parts: [
             { shape: "cylinder", size: [0.045, 0.14, 0.045], pos: [0, 0, 0], rot: [0, 0, 90], tone: JOINT_TONE },
-            { shape: "box", size: [0.08, 0.54, 0.03], pos: [0.34, 0, 0], rot: [0, 0, -90], taper: 0.5 },
+            { shape: "box", size: [0.08, 0.54, 0.03], pos: [0.34, 0, 0], rot: [0, 0, -90], taper: 0.5, isBeam: true },
         ],
         muzzle: [0.6, 0, 0],
         handTiltDeg: 40,

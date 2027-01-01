@@ -2,7 +2,7 @@
 
 **ステータス**: 実装済み（Issue #829・#846、Epic #826）
 
-選んだ1機を格納庫の主役にし、整備長が機体と武器の状況を伝える画面。場面の部品は [scene.md](scene.md)、武器の一覧の中身は [garage-weapon-inventory.md](garage-weapon-inventory.md) を参照。
+選んだ1機を格納庫の主役にし、整備長が機体と武器の状況を伝える画面。場面の部品は [scene.md](scene.md)、絵の差し替えは [art-assets.md](../ui-design/art-assets.md)、武器の一覧の中身は [garage-weapon-inventory.md](garage-weapon-inventory.md) を参照。
 
 ## 1. 画面構成
 

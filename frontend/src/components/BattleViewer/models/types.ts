@@ -18,6 +18,8 @@ export interface ShapePart {
     taper?: number;
     /** 機体色に掛ける明るさ（0〜1）。省略時は 1。 */
     tone?: number;
+    /** ビームの刃か。ガレージなどの静止画では描かない。 */
+    isBeam?: boolean;
 }
 
 /** 機体を組み立てるパーツ 1 個。 */

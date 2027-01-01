@@ -3,7 +3,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { resolveMasterId } from "@/components/BattleViewer/models";
 import type { SilhouetteUnit, SilhouetteWeapon } from "./renderSilhouette";
+import { getSuitArt } from "./suitArt";
 
 type Renderer = typeof import("./renderSilhouette");
 
@@ -42,9 +44,9 @@ function tryRender(render: () => string): string | null {
 /** 絵が無い間も、同じ大きさの場所を取っておく。 */
 function SilhouetteFrame({ src, label, className }: { src: string | null; label: string; className: string }) {
   return (
-    <div className={`min-w-0 ${className}`}>
+    <div data-silhouette className={`min-w-0 ${className}`}>
       {src && (
-        // data URL なので、next/image の最適化は効かない
+        // ほとんどが data URL なので、next/image の最適化は効かない
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={`${label}のシルエット`} className="h-full w-full object-contain" />
       )}
@@ -52,10 +54,12 @@ function SilhouetteFrame({ src, label, className }: { src: string | null; label:
   );
 }
 
-/** 装備中の武器と標準の盾を付けた機体のシルエット。大きさは className で決める。 */
+/** 機体の絵。登録した画像が無ければ、装備中の武器と標準の盾を付けて描く。大きさは className で決める。 */
 export function MobileSuitSilhouette({ className, ...unit }: SilhouetteUnit & { className: string }) {
   const renderer = useSilhouetteRenderer();
-  const src = renderer && tryRender(() => renderer.renderMobileSuitSilhouette(unit));
+  const masterId = resolveMasterId({ name: unit.name, master_mobile_suit_id: unit.masterMobileSuitId });
+  const image = getSuitArt(masterId).image;
+  const src = image?.src ?? (renderer && tryRender(() => renderer.renderMobileSuitSilhouette(unit)));
   return <SilhouetteFrame src={src} label={unit.name} className={className} />;
 }
 

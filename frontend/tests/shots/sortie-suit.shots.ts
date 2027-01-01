@@ -1,5 +1,5 @@
 import type { AvailableMissionsResponse, MobileSuit, TheaterForecast, Weapon } from "@/types/battle";
-import type { Page } from "playwright/test";
+import { expect, type Page } from "playwright/test";
 import { defineShots, waitUntilVisible } from "../../tools/ui-shots/kit";
 
 /** 出撃する機体を選ぶモーダル。機体が増えたときの選びやすさを見る。 */
@@ -71,7 +71,11 @@ const TEN_SUITS: MobileSuit[] = [
 
 const sortieButton = (page: Page) => page.getByRole("button", { name: "出撃", exact: true });
 /** 絵は遅れて読み込むので、描けるまで待つ */
-const waitForSuit = (page: Page) => waitUntilVisible(page, page.getByAltText(/のシルエット$/).last());
+const waitForSuit = async (page: Page) => {
+  await waitUntilVisible(page, page.getByAltText(/のシルエット$/).last());
+  // 登録した画像は先に出るので、描いている途中の機体も待つ
+  await expect(page.locator("[data-silhouette]:empty")).toHaveCount(0);
+};
 
 /** 前回の機体の記録が無いので、一覧から始まる */
 const openList = async (page: Page) => {

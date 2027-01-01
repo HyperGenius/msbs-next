@@ -379,6 +379,12 @@ luk: number;
 
 ---
 
+## 人物・機体・背景の絵
+
+絵柄の基準は `docs/ui-design/art-direction.md`、差し替えの手順は `docs/ui-design/art-assets.md` を参照。画像のパスを画面の部品に書かず、登録（`backdrops.ts`・`suitArt.ts`・人物の `portrait`）を変える。
+
+---
+
 ## BattleViewer の 3D モデル（`BattleViewer/models/`）
 
 仕様と手順は `docs/features/battle-viewer/mobile-suit-models.md` を参照。
@@ -399,6 +405,7 @@ luk: number;
 - **`heading` は胴体の向き。** 移動方向ではない。移動方向が要るときは `velocity_snapshot` を使う
 - **機体の高さはカメラの距離で変わる。** 機体に合わせて置く演出は、`getModelHeightAt()` か `ModelHeightOffset` で毎フレーム位置を決める
 - **見た目は Storybook で確かめる。** 28px と 44px で、武器を外しても見分けられること（`MobileSuitModel/ComparisonUnarmed`）
+- **機体を足したら `components/silhouette/suitArt.ts` に配色を足す。** ガレージなどの絵に使う
 - **ビューアの外で形を見せるときは `components/silhouette/` を使う。** 場所ごとに `Canvas` を置くと、WebGL コンテキストの上限を超える
 - **速さは本番ビルドの Storybook で、変更前と後を測る。** 開発サーバーの値は使わない（`docs/setup/storybook-setup.md` の「3D の描画の速さを測る」）
 

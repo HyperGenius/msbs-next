@@ -67,19 +67,23 @@ function warnMissingModel(masterId: string) {
     console.warn(`機体モデルが未登録のため、既定の形で表示します: ${masterId}`);
 }
 
-/** 機体のモデルを返す。機体マスターの ID、機体名の順に探し、無ければ既定の形にする。 */
-export function resolveMobileSuitModel(unit: {
+interface UnitIdentity {
     name: string;
     master_mobile_suit_id?: string | null;
-}): MobileSuitModel {
-    const masterId = unit.master_mobile_suit_id;
-    if (masterId && Object.hasOwn(MODELS_BY_MASTER_ID, masterId)) return MODELS_BY_MASTER_ID[masterId];
-    if (masterId) {
-        warnMissingModel(masterId);
-        return DEFAULT_MODEL;
-    }
-    const baseName = unit.name.replace(NPC_SUFFIX, "");
-    return Object.hasOwn(MASTER_ID_BY_NAME, baseName)
-        ? MODELS_BY_MASTER_ID[MASTER_ID_BY_NAME[baseName]]
-        : DEFAULT_MODEL;
+}
+
+/** 機体マスターの ID を返す。ID の無い機体は機体名から探し、分からなければ undefined を返す。 */
+export function resolveMasterId({ name, master_mobile_suit_id }: UnitIdentity): string | undefined {
+    if (master_mobile_suit_id) return master_mobile_suit_id;
+    const baseName = name.replace(NPC_SUFFIX, "");
+    return Object.hasOwn(MASTER_ID_BY_NAME, baseName) ? MASTER_ID_BY_NAME[baseName] : undefined;
+}
+
+/** 機体のモデルを返す。機体マスターの ID、機体名の順に探し、無ければ既定の形にする。 */
+export function resolveMobileSuitModel(unit: UnitIdentity): MobileSuitModel {
+    const masterId = resolveMasterId(unit);
+    if (!masterId) return DEFAULT_MODEL;
+    if (Object.hasOwn(MODELS_BY_MASTER_ID, masterId)) return MODELS_BY_MASTER_ID[masterId];
+    warnMissingModel(masterId);
+    return DEFAULT_MODEL;
 }
