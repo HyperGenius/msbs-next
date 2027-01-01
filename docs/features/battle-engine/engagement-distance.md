@@ -43,35 +43,15 @@ MOVE 中も敵を向くようにしたことで、側面・背面からの命中
 
 近距離の敵は、正面なら撃ち、側面・背面なら `sniper_arc_002` / `sniper_arc_003` で旋回する。HP LOW のときは従来どおり RETREAT が勝つ。
 DEFENSIVE / RETREAT の `arc_001`（FRONTAL かつ HIGH かつ CLOSE → ATTACK）と同じ形にそろえた。
-SNIPER が近距離で距離を取る動きは、#598（交戦距離の制御）で扱う。
+SNIPER が近距離で距離を取る動きは [交戦距離（間合い）の制御](movement.md#交戦距離間合いの制御) が受け持つ。
 
 ### 計測結果
 
-`engagement_bench.py`（各 10 試行、シード 595〜604、`tactics.range` は BALANCED×BALANCED）。値は「変更前 → 変更後」。
+`engagement_bench.py` の 16 条件（4 シナリオ × 4 戦略、各 10 戦）で比べた。交戦距離の制御（#598）を入れる前の値なので、今の勝率や時間の目安にはならない。
 
-| シナリオ | 戦略 | 戦闘時間 p50 | 時間切れ | A 勝率 |
-|---|---|---|---|---|
-| 格闘機同士（ガンダム vs グフ） | SNIPER | 500s → 44s | 100% → 0% | 0% → 90% |
-| | DEFENSIVE | 500s → 50s | 90% → 0% | 0% → 90% |
-| | AGGRESSIVE | 36s → 36s | 0% → 0% | 100% → 100% |
-| | ASSAULT | 42s → 41s | 0% → 0% | 100% → 100% |
-| ガンダム vs ザクII | SNIPER | 500s → 19s | 100% → 40% | 0% → 60% |
-| | DEFENSIVE | 98s → 49s | 0% → 40% | 60% → 60% |
-| | AGGRESSIVE | 261s → 14s | 50% → 0% | 50% → 100% |
-| | ASSAULT | 73s → 13s | 20% → 0% | 80% → 100% |
-| ゲルググ vs ガンダム | SNIPER | 500s → 70s | 100% → 0% | 0% → 20% |
-| | DEFENSIVE | 382s → 84s | 40% → 0% | 0% → 0% |
-| | AGGRESSIVE | 62s → 36s | 0% → 0% | 0% → 0% |
-| | ASSAULT | 95s → 91s | 0% → 0% | 20% → 30% |
-| グフ vs ガンダム | SNIPER | 500s → 52s | 100% → 0% | 0% → 0% |
-| | DEFENSIVE | 500s → 62s | 90% → 0% | 10% → 0% |
-| | AGGRESSIVE | 43s → 48s | 0% → 0% | 30% → 0% |
-| | ASSAULT | 43s → 46s | 0% → 0% | 0% → 0% |
-
-* 時間切れは 16 条件中 7 条件で減り、1 条件（ガンダム vs ザクII の DEFENSIVE）で増えた
-* 後から行動するユニットも撃てるようになり、決着が早くなった（ガンダム vs ザクII の AGGRESSIVE 261s → 14s など）
-* MOVE 中の機体も敵を向くため、攻撃セクタの FRONT 比率が上がった（例: ゲルググ vs ガンダムの DEFENSIVE で 60% → 97%）
-* 残る時間切れ（ガンダム vs ザクII の SNIPER・DEFENSIVE 各 40%）は奇数シードだけで起きる。距離 1〜2m で両機が毎ステップすれ違い、互いが交互に背面へ回る。HP LOW のザクII は RETREAT（撤退ポイントがないため MOVE）を選び続ける。#598 の最小間隔で解消する見込み
+* SNIPER の時間切れは、3 シナリオで 100% → 0%、ガンダム vs ザクII で 100% → 40% になった
+* 後から行動するユニットも撃てるようになり、決着が早くなった（ガンダム vs ザクII の AGGRESSIVE の中央値 261 秒 → 14 秒）
+* 残った時間切れは、距離 1〜2m で両機がすれ違い続けるもので、#598 の最小間隔と #599 の「撃たない膠着」で対処した
 
 ### テスト
 
@@ -130,7 +110,7 @@ Issue #599（Epic #594「交戦距離の制御と膠着の解消」の Sub-Issue
 相手だけが当てている場合は、優勢度の低下として扱う。
 
 どちらも行動判断のファジィ入力 `stalemate` / `dominance` として渡す（`AiDecisionMixin._compute_engagement_inputs()`）。
-ルールとメンバーシップ関数は `fuzzy-engine.md` 6.5 節を参照。
+ルールとメンバーシップ関数は [fuzzy-engine.md](../fuzzy-engine.md) の「膠着度・優勢度と DISENGAGE」を参照。
 
 ### 行動判断（`AiDecisionMixin._decide_action()`）
 
@@ -162,7 +142,7 @@ Issue #599（Epic #594「交戦距離の制御と膠着の解消」の Sub-Issue
 - 目標距離（`_disengage_target_distance()`）: 射撃武器の目標交戦距離（#598 の間合い）を `DISENGAGE_DISTANCE_MIN`〜`DISENGAGE_DISTANCE_MAX` に収める。射撃武器が無ければ下限
 - 自分の交戦記録は捨てる。相手の記録は優勢度の累計だけ 0 に戻す（`restart_bout()`）。昔の命中による優勢が残ると、相手がいつまでも膠着とみなさないため。最後の命中からの数えは残す
 - ブーストが使えれば使う（`MovementMixin._start_boost()`）。最大継続時間・EN 枯渇で止まり、仕切り直しを終えるときにも止める。後退中（[慣性モデル（物理制約）](movement.md#慣性モデル物理制約)）は始めず、ブースト中に後退へ入ったときも止める。仕切り直しは敵を向いたまま下がるので、ブーストは下がり始めるまでの短い間しか効かない
-- `DISENGAGE` ログを記録する（[膠着検知と仕切り直し（DISENGAGE）](#膠着検知と仕切り直しdisengage)）
+- `DISENGAGE` ログを記録する（[ログ・セリフ・BattleViewer](#ログセリフbattleviewer)）
 
 **移動**（`MovementMixin._disengage_force()`）: ターゲットから離れる向きを `DISENGAGE_LATERAL_ANGLE_DEG`（35°）横へ傾けた力（`DISENGAGE_REPULSION_COEFF`）。真後ろに下がると、追ってくる相手との距離が開かないため。左右はユニット ID で固定する（ストレイフと同じ `_unit_side_sign()`）。マップ境界の手前では境界へ向かう成分を消す（#598 の間合いと同じ `_suppress_boundary_approach()`）。
 
@@ -190,8 +170,6 @@ Issue #599（Epic #594「交戦距離の制御と膠着の解消」の Sub-Issue
 - 武器の射程内に敵がいるのに、`IDLE_STALEMATE_SEC` 攻撃のやり取り（自分の攻撃・被攻撃）が無ければ ATTACK にする
 - 一度そう判定したら、`IDLE_STALEMATE_ATTACK_SEC` は ATTACK を続ける。1 発撃つたびに判定が解けて撃たなくなるのを防ぐため
 - それ以外は従来どおり MOVE
-
-撤退ポイントが無い戦場での RETREAT 自体の見直しは、逃走度（#623）・逃走モード（#624）で扱う。
 
 #601 で、同じ判定を MOVE にも使うようにした。FLEE（[戦術設定（tactics.range）とパイロット能力の反映](tactics.md#戦術設定tacticsrangeとパイロット能力の反映)）で射程ぎりぎりを保つと、DEFENSIVE のファジィ規則は 400m 以上を FAR とみなして MOVE を選ぶ。
 両機とも撃たずに周回し、ゲルググ vs ガンダム（DEFENSIVE・FLEE×FLEE）が全戦時間切れになったため。

@@ -6,62 +6,23 @@
 
 導入: Phase 6-2
 
-### 概要
+発射後の再使用待ちは、秒で持つ。`Weapon.cooldown_sec`（既定 1.0 秒）が長さ、`weapon_states` の `cooldown_remaining_sec` が残り時間。
 
-旧ターン制の `cool_down_turn`（整数）を廃止し、時間ステップ制（`dt = 0.1s`）に対応した **秒単位クールダウン** に移行。
+| 武器種別 | `cooldown_sec` の目安 |
+|---|---|
+| 格闘 | 1.5 |
+| 近距離 | 0.5 |
+| 標準の射撃（マシンガンなど） | 0.3 |
+| 重火力の射撃（ビーム砲など） | 2.0〜5.0 |
+| 狙撃 | 5.0〜10.0 |
 
-| 変更前 | 変更後 |
-|--------|--------|
-| `current_cool_down: int` (ターン数) | `cooldown_remaining_sec: float` (秒) |
-| `cool_down_turn` を基準に `-= 1` | `cooldown_sec` を基準に `-= dt` |
+| 処理 | 内容 |
+|---|---|
+| `_consume_attack_resources()` | 攻撃したら、残り時間に `cooldown_sec` を入れる |
+| `_refresh_phase()` | ステップごとに `dt` を引く（下限 0） |
+| `_check_attack_resources()` | 残り時間があれば攻撃しない。`WAIT` ログに「残り1.5s」の形で出す |
 
-### `Weapon.cooldown_sec` フィールド
-
-```python
-cooldown_sec: float = Field(
-    default=1.0,
-    description="発射後の再使用待機時間（秒）。0.0 は連射可能を意味する"
-)
-```
-
-**武器種別ごとの目安値:**
-
-| 武器種別 | `cooldown_sec` 目安 |
-|----------|----------------------|
-| MELEE（格闘） | `1.5` |
-| CLOSE_RANGE（近距離） | `0.5` |
-| RANGED 標準（マシンガン等） | `0.3` |
-| RANGED 重火力（ビーム砲等） | `2.0〜5.0` |
-| RANGED 狙撃（スナイパーライフル） | `5.0〜10.0` |
-
-`cool_down_turn` は後方互換フィールドとして残るが、シミュレーションでは参照しない。
-
-### `weapon_states` の変更
-
-```python
-# 変更後
-weapon_state = {
-    "current_ammo": weapon.max_ammo,
-    "cooldown_remaining_sec": 0.0,  # 残りクールダウン時間（秒）
-}
-```
-
-### 各フェーズの変更点
-
-| フェーズ | 変更内容 |
-|----------|----------|
-| `_refresh_phase()` | `cooldown_remaining_sec -= dt`（`max(0.0, ...)` でクリップ） |
-| `_check_attack_resources()` | `cooldown_remaining_sec > 0.0` で攻撃ブロック |
-| `_consume_attack_resources()` | `cooldown_sec` を `cooldown_remaining_sec` にセット |
-| `_log_attack_wait()` | `残りXX.Xs` 形式で秒単位表示 |
-
-### WAIT ログ形式
-
-```
-...（残り1.5s）...
-```
-
-旧形式（`残り2ターン`）は廃止。
+`Weapon.cool_down_turn` はターン制のころの項目で、戦闘では使わない。
 
 ---
 

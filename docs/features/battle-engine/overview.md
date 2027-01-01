@@ -4,357 +4,82 @@
 
 ## 概要
 
-### 目的
+フィールド上の機体が、それぞれ索敵・判断・移動・攻撃をする、時間ステップ制のシミュレーション。実装は `backend/app/engine/`、本体は `BattleSimulator`（`simulation.py`）。
 
-現在の単純なターン制バトルエンジン（`BattleSimulator`）を、フィールド上の各MS/Pilotが自律的に判断・行動するニアリアルタイムシミュレーションへと高度化する。
+| 項目 | 内容 |
+|---|---|
+| 進行方式 | 固定の時間ステップ（`dt = 0.1` 秒）。ユニットは 1 ステップの中で順に行動する |
+| 終了 | 作戦目標が決める（[作戦目標](mission-and-squad.md#作戦目標)）。上限は `_MAX_STEPS`（5000 ステップ）。定期バトルは 3000 ステップ（`battle_execution.DEFAULT_MAX_STEPS`） |
+| AI の判断 | 3 階層。戦略はチームの状況で遷移し、行動・ターゲット・武器はファジィ推論で選ぶ |
+| 移動 | ポテンシャルフィールドで向きを決め、慣性モデルで動かす（[移動と間合い](movement.md)） |
+| 索敵 | 距離・ミノフスキー濃度・環境に応じた確率で発見する（[索敵と射程](detection.md)） |
+| チーム | `team_id` で分ける。2 チームでも、3 チーム以上の乱戦でも同じ仕組みで動く |
 
-### 現在の実装
+## 1 ステップの流れ
 
-| 項目 | 現状 |
-|------|------|
-| 進行方式 | ターン制（機動性順にソートしたユニットが順番に行動） |
-| AI意思決定 | ルールベース（`tactics.priority` による固定戦術） |
-| ターゲット選択 | `CLOSEST / WEAKEST / STRONGEST / THREAT / RANDOM / SUPPORT / PROTECT` の7択（`SUPPORT` / `PROTECT` は [支援ターゲット選択 SUPPORT / PROTECT](mission-and-squad.md#支援ターゲット選択-support--protect)） |
-| 移動 | 単純な直線移動（ポテンシャルフィールド未実装） |
-| 索敵 | `sensor_range` 内の敵を即時発見（確率要素なし） |
-| 武器選択 | `active_weapon_index` の固定選択 |
-| 戦略階層 | なし（すべてフラットなルール） |
+`BattleSimulator.step(dt)` は、次の順に処理する。
 
-### ゴール
+| 順 | 処理 | 内容 |
+|---|---|---|
+| 1 | `_area_shrink_phase()` | [エリア収縮](field-and-spawn.md#エリア収縮)。索敵と移動が新しい境界を使うよう、最初に行う |
+| 2 | `_detection_phase()` | 索敵 |
+| 3 | `_strategy_phase()` | チームの戦略の評価（10 ステップごと） |
+| 4 | `_ai_decision_phase()` | 生存ユニットごとの行動の選択 |
+| 5 | `_update_body_heading()` → `_action_phase()` | ユニットごとに、胴体を向けてから行動する（移動・攻撃） |
+| 6 | `_retreat_check_phase()` | 撤退の判定。撤退ポイントがあるときだけ行う |
+| 7 | `_refresh_phase()`・`_suppression_decay_phase()` | EN の回復、クールダウンと制圧値の減少 |
 
-| 項目 | 目標 |
-|------|------|
-| 進行方式 | ニアリアルタイム（時間ステップ制） |
-| AI意思決定 | 3階層ファジィ推論（戦略 → 行動選択 → 詳細行動） |
-| ターゲット選択 | ファジィ推論による動的な脅威度・優先度計算 |
-| 移動 | ポテンシャルフィールドによる自律的な移動経路生成 |
-| 索敵 | 確率的索敵（距離・ノイズ・ミノフスキー粒子の影響） |
-| 武器選択 | ファジィ推論による状況適応型武器選択 |
-| 戦略階層 | 3階層のAI意思決定（後述） |
-| チーム編成 | 複数チーム（PvPvE）を標準。特定ミッションでは2チーム構成も使用 |
-
----
-
-## 進行方式：時間ステップ制
-
-ターン制を廃止し、**固定時間ステップ**（デフォルト `dt = 0.1s`）を導入する。  
-1ステップごとに全ユニットが並列に判断・行動を更新する。
-
-```
-ループ（最大ステップ数 or 勝敗確定まで）:
-  1. 索敵フェーズ（各ユニットが周囲を走査）
-  2. AI意思決定フェーズ（3階層ファジィ推論で次の行動を決定）
-  3. 行動実行フェーズ（移動・攻撃・スキル使用 等）
-  4. リソース更新フェーズ（EN回復・弾薬・クールダウン・HP更新）
-  5. 終了判定
-```
-
----
+5 はユニットを順に処理するので、先に行動した機体の移動と攻撃が、同じステップで後から行動する機体に影響する。
 
 ## AI 意思決定の 3 階層
 
-```
-┌─────────────────────────────────────────────┐
-│  高階層: 戦略・戦術 (Strategy & Tactics)      │
-│  目標：大局的な方針を決定                     │
-│  例：拠点制圧 / 防衛 / 撤退                   │
-│  更新頻度：低（Nステップごと）                 │
-├─────────────────────────────────────────────┤
-│  中階層: 行動選択 (Behavior Selection)        │
-│  目標：今何をすべきかを決定                   │
-│  例：攻撃 / 移動 / スキル使用 / 撤退          │
-│  入力：HP割合・敵数・味方数・距離など          │
-│  更新頻度：中（毎ステップ）                    │
-├─────────────────────────────────────────────┤
-│  低階層: 詳細行動 (Detailed Action)           │
-│  目標：選択された行動の具体的実行方法を決定    │
-│  例：どの敵を狙う / どの武器を使う / 経路生成  │
-│  更新頻度：高（毎ステップ）                    │
-└─────────────────────────────────────────────┘
-```
+| 階層 | 決めること | 更新 | 仕組み |
+|---|---|---|---|
+| 戦略 | `StrategyMode`（攻勢・防衛・狙撃・突撃・撤退） | 10 ステップごと、チーム単位 | 条件の表（[戦略モードの自動遷移](strategy-mode.md#戦略モードの自動遷移)） |
+| 行動選択 | 攻撃・移動・突入・仕切り直し・撤退など | 毎ステップ | ファジィ推論（`behavior_selection`） |
+| 詳細行動 | 狙う敵と使う武器 | 毎ステップ | ファジィ推論（`target_selection`・`weapon_selection`） |
 
-### 高階層：戦略・戦術
-
-- ゲーム開始時やフェーズ切り替えタイミングで更新
-- 戦略タイプ（後述の `StrategyMode`）を選択し、中・低階層のファジィルールセットを切り替える
-- 現フェーズでは **チームレベル**での戦略制御（個別ユニットは中・低階層で自律）
-
-**StrategyMode 一覧（初期実装）**
-
-| StrategyMode | 説明 |
-|---|---|
-| `AGGRESSIVE` | 積極的に敵を殲滅。高火力武器優先、前進を重視 |
-| `DEFENSIVE` | 防衛ラインを維持。味方攻撃中の敵を優先、継戦武器優先 |
-| `SNIPER` | 長距離狙撃特化。遠距離・低速の敵を優先 |
-| `ASSAULT` | 近距離突撃特化。格闘・近距離高火力武器優先 |
-| `RETREAT` | 撤退モード。被ダメージ回避を最優先 |
-
-### 中階層：行動選択（ファジィ推論）
-
-現在HPと周囲の状況から「今すべき行動」を確率的に決定する。
-
-**入力変数（Linguistic Variables）**
-
-| 変数 | 範囲 | ファジィ集合 |
-|------|------|------------|
-| `hp_ratio` | 0.0〜1.0 | LOW / MEDIUM / HIGH |
-| `enemy_count_near` | 0〜N | FEW / SEVERAL / MANY |
-| `ally_count_near` | 0〜N | FEW / SEVERAL / MANY |
-| `distance_to_nearest_enemy` | 0〜MAX | CLOSE / MID / FAR |
-
-**出力変数**
-
-| 変数 | 取りうる行動 |
-|------|------------|
-| `action` | ATTACK / MOVE / USE_SKILL / RETREAT |
-
-**ルール例（AGGRESSIVE モード）**
-```
-IF hp_ratio IS HIGH AND enemy_count_near IS FEW THEN action IS ATTACK
-IF hp_ratio IS LOW AND enemy_count_near IS MANY THEN action IS RETREAT
-IF distance_to_nearest_enemy IS FAR THEN action IS MOVE
-```
-
-### 低階層：詳細行動（ファジィ推論）
-
-行動が「ATTACK」と決まった場合、具体的なターゲットと武器を決定する。
-
-#### ターゲット選択
-
-**入力変数**
-
-| 変数 | 説明 |
-|------|------|
-| `target_hp_ratio` | ターゲットのHP割合 |
-| `target_distance` | ターゲットとの距離 |
-| `target_attack_power` | ターゲットの攻撃力（武器平均威力） |
-| `is_attacking_ally` | ターゲットが味方を攻撃中か（boolean） |
-
-**出力変数**
-
-| 変数 | 説明 |
-|------|------|
-| `target_priority` | 0.0〜1.0 のターゲット優先度スコア |
-
-#### 武器選択
-
-**入力変数**
-
-| 変数 | 説明 |
-|------|------|
-| `distance_to_target` | ターゲットとの距離 |
-| `current_en_ratio` | 現在EN / 最大EN |
-| `ammo_ratio` | 現在弾数 / 最大弾数 |
-| `target_resistance` | ターゲットのビーム / 実弾耐性 |
-
-**出力変数**
-
-| 変数 | 説明 |
-|------|------|
-| `weapon_score` | 武器ごとのスコア（最高スコアの武器を選択） |
-
----
+戦略モードを変えると、下の 2 階層が使うルールセットも切り替わる。
+入力変数とルールは [fuzzy-engine.md](../fuzzy-engine.md)、プレイヤーの戦術設定の効き方は [戦術設定と逃走](tactics.md) を参照。
 
 ## ファジィルールのデータ駆動化
 
-ファジィルールは **JSONファイル** として外部化し、StrategyMode に応じてロードするルールセットを切り替える。これにより、コードを変更せずにゲームバランスをチューニングできる。
+ルールとメンバーシップ関数は `backend/data/fuzzy_rules/` の JSON に置く。コードを変えずに AI を調整できる。
 
-```
-backend/data/fuzzy_rules/
-  aggressive.json
-  defensive.json
-  sniper.json
-  assault.json
-  retreat.json
-```
+ファイル名は `<モード><階層>.json`。モードは `aggressive`・`defensive`・`sniper`・`assault`・`retreat`、階層は無し（行動選択）・`_target_selection`・`_weapon_selection`。
+JSON の形は [fuzzy-engine.md](../fuzzy-engine.md) の「JSON スキーマ」、編集しながら試す方法は [ファジィルールのホットリロード](strategy-mode.md#ファジィルールのホットリロード) を参照。
 
-### JSONスキーマ（例: ターゲット選択ルール）
-
-```json
-{
-  "strategy": "AGGRESSIVE",
-  "rules": [
-    {
-      "id": "rule_001",
-      "conditions": [
-        { "variable": "target_hp_ratio", "set": "LOW" },
-        { "variable": "distance_to_target", "set": "CLOSE" }
-      ],
-      "operator": "AND",
-      "output": { "variable": "target_priority", "set": "HIGH" }
-    }
-  ],
-  "membership_functions": {
-    "target_hp_ratio": {
-      "LOW":    { "type": "trapezoid", "params": [0.0, 0.0, 0.25, 0.40] },
-      "MEDIUM": { "type": "triangle",  "params": [0.25, 0.50, 0.75] },
-      "HIGH":   { "type": "trapezoid", "params": [0.60, 0.75, 1.0, 1.0] }
-    }
-  }
-}
-```
-
----
+* 重心法（200 点の数値積分）で値に戻す。計算が重い問題は、手法を変えずに numpy と前計算で解決した（[処理時間の対策](performance-inference.md)）
+* 外部のファジィライブラリは使わず、自前で実装している（`fuzzy_engine.py`）
 
 ## データモデル
 
-### `MobileSuit` への追加フィールド
+定義の正本は `backend/app/models/models.py`。
 
-| フィールド | 型 | 説明 |
-|-----------|-----|------|
-| `strategy_mode` | `str` | 現在の戦略モード（`AGGRESSIVE` 等） |
-| `current_action` | `str` | 現在の行動（`ATTACK / MOVE / USE_SKILL / RETREAT`） |
-| `target_id` | `UUID \| None` | 現在のターゲットID |
-| `max_speed` | `float` | 最大速度 (m/s)。デフォルト: 80.0 ✅ Phase 3-1 実装済み |
-| `acceleration` | `float` | 加速度 (m/s²)。デフォルト: 30.0 ✅ Phase 3-1 実装済み |
-| `deceleration` | `float` | 減速度 (m/s²)。デフォルト: 50.0 ✅ Phase 3-1 実装済み |
-| `max_turn_rate` | `float` | 最大旋回速度 (deg/s)。通常MS: 360、MA: 30 ✅ Phase 3-1 実装済み |
+* **機体（`MobileSuit`）:** 速度・加速度・旋回速度など、機体の性能と `strategy_mode` を持つ
+* **戦闘中の状態:** 行動・速度・向き・残弾などは DB に保存せず、`BattleSimulator.unit_resources[unit_id]` に持つ
 
-> **Note:** `current_action` / `target_id` は戦闘中の一時状態のため、`unit_resources` の `dict` に含めてDBには保存しない方針を基本とする（要検討）。
+| キー | 内容 |
+|---|---|
+| `status` | `ACTIVE` / `RETREATED` / `DESTROYED` |
+| `current_action` | 選んだ行動 |
+| `velocity_vec` | 速度ベクトル (m/s) |
+| `movement_heading_deg` | 移動の向き (XZ 平面、度) |
+| `body_heading_deg` | 胴体の向き (XZ 平面、度) |
+| `weapon_states` | 武器ごとの残弾とクールダウン |
 
-### `unit_resources` への速度状態追加
+* **ログ（`BattleLog`）:** 経過時間（`timestamp`、秒）・行動した機体・位置・速度などを 1 行に持つ。`fuzzy_scores` などのデバッグ用の値は、配信するログから除く。形式は [battle-log-feature.md](../battle-log-feature.md) を参照
 
-`BattleSimulator.unit_resources[unit_id]` に以下を追加した（DB 非保存・戦闘中一時状態）。
+## 実行環境
 
-| キー | 型 | 初期値 | 説明 |
-|------|-----|--------|------|
-| `velocity_vec` | `np.ndarray` | `[0, 0, 0]` | 現在の速度ベクトル (3D, m/s) |
-| `heading_deg` | `float` | `0.0` | 現在の向き (XZ平面, 度) |
-
-### `BattleLog` への追加フィールド
-
-> **ログスキーマの方針:** 旧ターン制ログとの後方互換性は持たない。本仕様に基づく新スキーマを採用し、既存の `BattleViewer` も新スキーマに合わせて更新する。
-
-| フィールド | 型 | 説明 |
-|-----------|-----|------|
-| `timestamp` | `float` | バトル内の経過時間 (s)（旧: `turn` は廃止） |
-| `fuzzy_scores` | `dict \| None` | ファジィ推論の中間スコア（デバッグ用） |
-| `strategy_mode` | `str \| None` | 行動決定時の戦略モード |
-| `velocity_snapshot` | `Vector3 \| None` | 行動時点の速度ベクトル |
-
----
-
-## 開発・実行環境
-
-### 実行基盤の方針
-
-| フェーズ | 実行環境 | 条件 |
-|---------|---------|------|
-| MVP〜中期 | GitHub Actions | 月次計算コストが無料枠の範囲 |
-| 計算負荷増大後 | Cloud Run（バッチ） | ユニット数・ステップ数の増加時 |
-
-### ローカル開発・バランス調整環境
-
-- **データソース:** 本番環境DB（ReadOnly接続）
-- **結果出力:** JSONファイル（`/data/sim_results/` 等）、DBへの反映なし
-- **目視確認:** フロントエンドの `BattleViewer` コンポーネントで再生
-- **実行スクリプト:** `backend/scripts/run_simulation.py`（新規作成予定）
-
-```bash
-# ローカル実行例
-python scripts/run_simulation.py \
-  --mission-id <UUID> \
-  --strategy aggressive \
-  --output data/sim_results/result_$(date +%Y%m%d_%H%M%S).json
-```
-
----
-
-## 実装ロードマップ
-
-### ：MVP（最小動作確認）
-
-**目標:** 時間ステップ制への移行 + 中階層ファジィ推論の最小実装
-
-- [x] `BattleSimulator` の進行方式をターン制→時間ステップ制へリファクタリング
-  - `process_turn()` を廃止し `step(dt: float = 0.1)` に移行
-  - `self.turn` → `self.elapsed_time: float` に置換
-  - `calculate_initiative()` / イニシアチブソート廃止
-  - 最大 5000 ステップで引き分け終了
-  - ステップ処理順: 索敵 → 行動 → リソース更新
-- [x] 新 `BattleLog` スキーマへの移行
-  - `turn: int` → `timestamp: float`（バトル内経過時間 s）
-  - `velocity_snapshot: Vector3 | None` 追加
-  - `fuzzy_scores: dict | None` 追加
-  - `strategy_mode: str | None` 追加
-- [x] `BattleViewer` を新ログスキーマに対応（Phase 1-4 で対応）
-- [x] `FuzzyEngine` クラスの新規作成（Phase 1-2）
-- [x] 中階層ファジィ推論の実装（Phase 1-2）
-- [x] `aggressive.json` ルールセットの初期定義（Phase 1-2）
-- [x] ローカル実行スクリプト（`run_simulation.py`）の作成（Phase 1-3）
-
-### ：低階層ファジィ推論
-
-- [x] ターゲット選択ファジィルール実装
-- [x] 武器選択ファジィルール実装
-- [x] `defensive.json` / `sniper.json` ルールセット追加
-
-### ：移動の高度化
-
-- [x] 慣性モデルの実装（Phase 3-1）
-  - `MobileSuit` に `max_speed` / `acceleration` / `deceleration` / `max_turn_rate` フィールドを追加
-  - `unit_resources` に `velocity_vec` / `heading_deg` を追加
-  - `_apply_inertia(unit, desired_direction, dt)` ヘルパーを実装（旋回制限・加速制限・位置更新）
-  - `_process_movement()` / `_search_movement()` を `_apply_inertia()` 呼び出しに改修
-  - `BattleLog.velocity_snapshot` に速度ベクトルを記録
-  - DB マイグレーション追加（`n8o9p0q1r2s3`）
-- [x] ポテンシャルフィールドによる移動実装（Phase 3-2：目標方向ベクトル算出）
-- [x] `RETREAT` モード時の撤退ポイント引力計算（Phase 3-3）
-- [x] バトルフィールドへの `RetreatPoint` 定義の追加（Phase 3-3）
-- [x] 複数チーム（3チーム以上）対応の確認テスト（Phase 3-3）
-
-### ：戦略・戦術階層
-
-- [x] チームレベルの戦略モード切り替えロジック（Phase 4-2 実装済み）
-- [x] 戦況に応じた動的 `StrategyMode` 変更（劣勢時に `RETREAT` へ移行等）（Phase 4-3 実装済み）
-- [x] `assault.json` / `retreat.json` ルールセット追加（Phase 4-1）
-
-### ：スケールアウト・最適化
-
-- [ ] Cloud Run バッチ実行対応
-- [ ] ファジィルールのホットリロード（JSON変更のみでリロード）
-- [ ] バランス調整GUI or CLIツールの整備
-
----
-
-## 未決定事項・検討中の課題
-
-> 以下は仕様策定時点で未決定または議論が必要な事項です。実装フェーズで順次決定する。
-
-### 時間ステップのデフォルト値
-
-- `dt = 0.1s` を基準に検討しているが、GitHub Actions での最大実行時間（デフォルト6時間）を踏まえ、**バトル1件あたりの最大ステップ数** を決める必要がある
-- 例：最大 `5000` ステップ × `dt=0.1s` = 500秒相当
-
-### デファジフィケーション手法
-
-- 重心法（Centroid）を基本方針とするが、計算コストとのトレードオフを検証する
-- 最大メンバーシップ法（MOM）の方が軽量な場合は切り替えを検討
-
-### ファジィライブラリの採用可否
-
-- 既存の Python ファジィライブラリ（`scikit-fuzzy` 等）の採用 vs. 自前実装
-- `requirements.txt` への依存追加コストと保守性を比較して決定
-
-### `current_action` / `target_id` の永続化
-
-- 戦闘中の一時状態のみ `unit_resources` に持たせるか、`MobileSuit` モデルに追加してDBに保存するかを決定する
-- リプレイ・デバッグ用途では `BattleLog` の `fuzzy_scores` に保存する方針が有力
-
-### パイロット個別のファジィパラメータ
-
-- エースパイロット（`is_ace = True`）はファジィルールのパラメータ（集合の形状・閾値）を個別チューニングする設計を検討
-- 例：エースは `hp_ratio.LOW` の閾値を引き下げ、低HPでも攻撃行動を選びやすくする
-
-### GitHub Actions での実行コスト上限
-
-- 1バトルシミュレーションの目標実行時間（GitHub Actions の課金単位を考慮）
-- 複数バトルの並列実行可否
-
----
+| 用途 | 手段 |
+|---|---|
+| ソロミッション | API（`POST /api/battle/simulate`）の中で実行する |
+| 定期バトル | `scripts/run_batch.py` を手元のマシンで定期実行する（[local-batch.md](../../infrastructure/local-batch.md)） |
+| バランス調整 | `local_sim`（[local-battle-simulator.md](../local-battle-simulator.md)）と計測ツール（[balance-cli-tools.md](../balance-cli-tools.md)） |
 
 ## 関連ドキュメント
 
-- [battle-simulation.md](../../roadmap/battle-simulation.md) — これまでの実装履歴
+- [fuzzy-engine.md](../fuzzy-engine.md) — ファジィ推論の入力とルール
 - [batch-architecture.md](../../architecture/batch-architecture.md) — バッチ実行基盤
 - [tactics.md](../../implementations/tactics.md) — 戦術設定の UI 実装ガイド

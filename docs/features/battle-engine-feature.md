@@ -28,18 +28,18 @@
 | 旧章番号 | 移した先 |
 |---|---|
 | 1 | [概要](battle-engine/overview.md#概要) |
-| 2.1 | [進行方式：時間ステップ制](battle-engine/overview.md#進行方式時間ステップ制) |
+| 2.1 | [1 ステップの流れ](battle-engine/overview.md#1-ステップの流れ) |
 | 2.2 | [AI 意思決定の 3 階層](battle-engine/overview.md#ai-意思決定の-3-階層) |
 | 2.3 | [移動：ポテンシャルフィールドと慣性モデル](battle-engine/movement.md#移動ポテンシャルフィールドと慣性モデル) |
 | 2.4 | [ファジィルールのデータ駆動化](battle-engine/overview.md#ファジィルールのデータ駆動化) |
 | 2.5 | [バトルフィールド定義](battle-engine/field-and-spawn.md#バトルフィールド定義) |
 | 3 | [データモデル](battle-engine/overview.md#データモデル) |
-| 4 | [開発・実行環境](battle-engine/overview.md#開発実行環境) |
-| 5 | [実装ロードマップ](battle-engine/overview.md#実装ロードマップ) |
-| 6 | [未決定事項・検討中の課題](battle-engine/overview.md#未決定事項検討中の課題) |
+| 4 | [実行環境](battle-engine/overview.md#実行環境) |
+| 5 | 削除。計画がすべて終わったため |
+| 6 | 削除。実装で決まったため。6.5（エースの個別調整）だけは # に移した |
 | 7 | [関連ドキュメント](battle-engine/overview.md#関連ドキュメント) |
-| 8 | [戦略モード（DEFENSIVE / SNIPER）](battle-engine/strategy-mode.md#戦略モードdefensive--sniper) |
-| 9 | [戦略モード（ASSAULT / RETREAT）](battle-engine/strategy-mode.md#戦略モードassault--retreat) |
+| 8 | [戦略モードの種類](battle-engine/strategy-mode.md#戦略モードの種類) |
+| 9 | [戦略モードの種類](battle-engine/strategy-mode.md#戦略モードの種類) |
 | 10 | [チームの戦略の管理（TeamStrategyController）](battle-engine/strategy-mode.md#チームの戦略の管理teamstrategycontroller) |
 | 11 | [戦略モードの自動遷移](battle-engine/strategy-mode.md#戦略モードの自動遷移) |
 | 12 | [ファジィルールのホットリロード](battle-engine/strategy-mode.md#ファジィルールのホットリロード) |
@@ -50,7 +50,7 @@
 | 17 | [発見直後の攻撃の抑制（リアクション遅延）](battle-engine/detection.md#発見直後の攻撃の抑制リアクション遅延) |
 | 18 | [攻撃中の慣性継続と射撃反動アニメーション](battle-engine/movement.md#攻撃中の慣性継続と射撃反動アニメーション) |
 | 19 | [攻撃中の軌道旋回移動（ストレイフ）](battle-engine/movement.md#攻撃中の軌道旋回移動ストレイフ) |
-| 20 | [乱数に左右されるテストの対策](battle-engine/testing.md#乱数に左右されるテストの対策) |
+| 20 | [乱数に左右されるテストの書き方](battle-engine/testing.md#乱数に左右されるテストの書き方) |
 | 21 | [初期配置での索敵回避とスポーン時の初速](battle-engine/field-and-spawn.md#初期配置での索敵回避とスポーン時の初速) |
 | 22 | [索敵・ターゲット選定のグリッド分割](battle-engine/performance-grid.md#索敵ターゲット選定のグリッド分割) |
 | 23 | [スポーン位置サンプリングのグリッド分割](battle-engine/performance-grid.md#スポーン位置サンプリングのグリッド分割) |

@@ -4,7 +4,7 @@
 
 ## 移動：ポテンシャルフィールドと慣性モデル
 
-現在の単純な直線移動に代わり、**ポテンシャルフィールド法**による目標方向の決定と**慣性モデル**による物理的な移動制約を組み合わせる。
+**ポテンシャルフィールド法**による目標方向の決定と**慣性モデル**による物理的な移動制約を組み合わせる。
 
 ### 慣性モデル（物理制約）
 
@@ -117,8 +117,15 @@ MSの機動戦をリアルに再現するため、各ユニットは以下の物
 | 攻撃範囲外の高脅威敵 | 斥力（away_vec 方向に加算） | `1.5` | 脅威スコア（攻撃力/自機最大HP）> `HIGH_THREAT_THRESHOLD(0.5)` かつ射程外 |
 | 敵ユニット（最小間隔） | 強い斥力（[交戦距離（間合い）の制御](#交戦距離間合いの制御) 参照） | 最大 `10.0`（`ENEMY_SEPARATION_COEFF`） | 距離 < `ENEMY_MIN_SEPARATION(10m)` |
 | 味方ユニット | 弱い斥力（away_vec 方向に加算） | `0.8` | 距離 ≤ `ALLY_REPULSION_RADIUS(150m)` |
+| 小隊の前衛 | 後衛を前衛の後方へ引く力 | `3.0`（`FORMATION_ATTRACTION_COEFF`） | [小隊の陣形](mission-and-squad.md#小隊の陣形) を組んでいる |
 | マップ境界 | 斥力（境界から離れる方向に加算） | `3.0` | 境界からの距離 < `BOUNDARY_MARGIN(200m)` |
-| 撤退ポイント | 強引力 | `+5.0` | `current_action == "RETREAT"` かつ撤退ポイント設定済み（Phase 3-3） |
+| 撤退ポイント | 強引力 | `+5.0` | `current_action == "RETREAT"` かつ撤退ポイント設定済み |
+| 離脱するターゲット | 斥力 | `2.0` | `current_action == "HIT_AND_AWAY"` |
+| 仕切り直しの相手 | 斜め後ろへ下がる力 | `4.0`（`DISENGAGE_REPULSION_COEFF`） | `current_action == "DISENGAGE"`（[仕切り直しの実行](engagement-distance.md#仕切り直しの実行)） |
+| フランキング | 引力（接線） | `1.5`（`FLANKING_ATTRACTION_WEIGHT`） | フランキングスキル + 確率発動 |
+| ストレイフ | 引力（接線） | `1.0`（`STRAFE_ATTRACTION_COEFF`） | [攻撃中の軌道旋回移動（ストレイフ）](#攻撃中の軌道旋回移動ストレイフ) |
+
+障害物は力として足さず、合力の向きを決めた後に曲げて避ける（[障害物の回り込み](obstacle-and-step.md#障害物の回り込み)）。
 
 **実装クラス:** `BattleSimulator._calculate_potential_field(unit, target, retreat_points)`
 
@@ -135,8 +142,7 @@ MSの機動戦をリアルに再現するため、各ユニットは以下の物
 - `ALLY_REPULSION_RADIUS = 150.0` m
 - `BOUNDARY_MARGIN = 200.0` m
 - `HIGH_THREAT_THRESHOLD = 0.5`
-- `MAP_BOUNDS = (0.0, 5000.0)` m
-- `RETREAT_ATTRACTION_COEFF = 5.0`（Phase 3-3）
+- `RETREAT_ATTRACTION_COEFF = 5.0`
 
 **移動ログの間引き:** `MOVE_LOG_MIN_DIST = 100.0` m — 残距離がこの値未満のステップでは MOVE ログを抑制し、ログ量を削減する。
 
@@ -165,7 +171,7 @@ MSの機動戦をリアルに再現するため、各ユニットは以下の物
 | `RETREATED` | 撤退ポイントから離脱完了 |
 | `DESTROYED` | 撃破済み（HP=0） |
 
-撤退ポイントの詳細は「2.5 バトルフィールド定義」を参照。
+撤退ポイントの詳細は [バトルフィールド定義](field-and-spawn.md#バトルフィールド定義) を参照。
 
 ### 交戦距離（間合い）の制御
 
@@ -228,8 +234,8 @@ ATTACK 中にターゲットを見失った（索敵済みの敵がいるが、�
 | ガンダム[サーベル] vs ザクII[MG] | 同上 | — | 117 / 123 / 124 / 118m | 格闘機の勝率 100% |
 
 * 射撃機同士の交戦距離は最適距離の 0.79〜1.20 倍に収まる（目標は 0.6〜1.3 倍）
-* 時間切れは、ガンダム vs ザクII の DEFENSIVE・SNIPER（各 40%）が 0% になった。ゲルググ vs ガンダムの DEFENSIVE で 10%（1 戦）が新たに時間切れになった。両機の HP が下がって RETREAT（撤退ポイントが無いので MOVE）を選び続け、MOVE 中は攻撃しないまま間合いを保ったため。膠着の検知と仕切り直しは Sub-Issue 5（#599）で扱う
-* 交戦距離が伸びたため、攻撃セクタはほぼすべて FRONT になる。回り込みは後続の Sub-Issue で扱う
+* 時間切れは、ガンダム vs ザクII の DEFENSIVE・SNIPER（各 40%）が 0% になった。ゲルググ vs ガンダムの DEFENSIVE で 10%（1 戦）が新たに時間切れになった。両機の HP が下がって RETREAT（撤退ポイントが無いので MOVE）を選び続け、MOVE 中は攻撃しないまま間合いを保ったため。この膠着は #599 で対処した（[撃たない膠着](engagement-distance.md#撃たない膠着撤退先の無い-retreat-と-move)）
+* 交戦距離が伸びたため、攻撃セクタはほぼすべて FRONT になる
 * `engine_ci_smoke` と合成ユニットの多数機戦（障害物なし、2・8・20 機、各 10 戦）で、戦闘時間・時間切れ率に大きな変化は無い。敵同士が 10m 未満にいた割合は 0.1〜12% → 0% になった
 
 **障害物の多い戦場（合成ユニット 8 機、障害物 DENSE、各 60 戦）**
@@ -245,68 +251,11 @@ ATTACK 中にターゲットを見失った（索敵済みの敵がいるが、�
 
 ## 攻撃中の慣性継続と射撃反動アニメーション
 
-### 概要
+導入: Issue #365
 
-従来はユニットが攻撃射程内に入ると `_process_movement()` が呼ばれず、MSが完全に静止したまま攻撃し続けるという不自然な挙動があった。
-Issue #365 では以下の2点を実装する。
+攻撃中の機体も止めない。`ActionHandlerMixin._action_phase()` は、射程内で `_process_attack()` を呼んだ直後に `_process_movement()` も呼び、慣性とポテンシャルフィールドによる移動を続ける。ブーストダッシュを打ち切って撃つときも同じ。
 
-1. **Backend:** 攻撃行動中（`ATTACK`/`BOOST_DASH` キャンセル後）も `_process_movement()` を呼び、慣性・ポテンシャルフィールドによる位置更新を継続する。
-2. **Frontend:** 攻撃アクション中のユニットに射撃反動アニメーション（減衰振動）を適用する。
-
-### Backend: `action_handler.py` 変更点
-
-`ActionHandlerMixin._action_phase()` の `ATTACK` 射程内ブランチと `BOOST_DASH` キャンセル後ブランチで、`_process_attack()` の直後に `_process_movement()` を追加した。
-
-```python
-# ATTACK 射程内ブランチ（変更後）
-if weapon and distance <= weapon.range:
-    self._process_attack(actor, target, distance, pos_actor, weapon)
-    # 攻撃中も慣性を継続させるため移動処理を実行 (Issue #365/#366)
-    self._process_movement(actor, pos_actor, pos_target, diff_vector, distance, dt, target=target)
-
-# BOOST_DASH キャンセル後ブランチ（変更後）
-if weapon and isinstance(weapon, Weapon) and distance <= weapon.range:
-    self._process_attack(actor, target, distance, pos_actor, weapon)
-    # ブーストキャンセル後も慣性を継続させる (Issue #365/#366)
-    self._process_movement(actor, pos_actor, pos_target, diff_vector, distance, dt, target=target)
-```
-
-`_process_attack()` はアクターの位置を変更しないため、呼び出し前後の `pos_actor`/`diff_vector` は有効のまま `_process_movement()` に渡せる。
-
-### Frontend: 射撃反動アニメーション
-
-**`useBattleEvents.ts`:**
-
-返却型を `BattleEventsResult` インターフェースに変更し、`attackingUnitIds: Set<string>` を追加した。
-
-```typescript
-export interface BattleEventsResult {
-    events: Map<string, BattleEventEffect | null>;
-    attackingUnitIds: Set<string>; // ATTACK / MELEE_COMBO ログを出したユニット ID セット
-}
-```
-
-> Issue #531 で `events` は `attacks: AttackEvent[]` と `criticalTargetIds: Set<string>` に置き換えた
-> （`docs/features/battle-viewer-feature.md` の「攻撃エフェクト（ヒット演出）」参照）。`attackingUnitIds` は変更なし。
-
-**`MobileSuitMesh.tsx`:**
-
-`isAttacking?: boolean` prop を追加し、`useFrame` で減衰振動アニメーションを実装。
-
-```typescript
-// 射撃反動アニメーション: 攻撃検出時にタイマーをリセットし、sin 波 × 線形減衰で振動
-const RECOIL_DURATION = 0.25; // 秒
-useFrame((_, delta) => {
-    if (isAttacking) recoilTimeRef.current = RECOIL_DURATION;
-    if (recoilTimeRef.current > 0) {
-        recoilTimeRef.current = Math.max(0, recoilTimeRef.current - delta);
-        const t = 1 - recoilTimeRef.current / RECOIL_DURATION;
-        innerGroupRef.current.position.x = Math.sin(t * Math.PI * 5) * 0.12 * (1 - t);
-    }
-});
-```
-
-外側 `<group position={vec}>` は位置制御用のまま維持し、内側 `<group ref={innerGroupRef}>` に mesh コンテンツを移して反動オフセットを適用する。
+バトルビューアでは、攻撃した機体を 0.25 秒だけ左右に揺らして反動を見せる。`useBattleEvents` が返す `attackingUnitIds` の機体に、`MobileSuitMesh` が減衰振動を掛ける。
 
 ---
 
@@ -314,70 +263,9 @@ useFrame((_, delta) => {
 
 導入: Issue #366
 
-### 概要
+射程内で撃ちながら、ターゲットの周りを回る。`MovementMixin._strafe_attraction()` が、ターゲットを中心とする接線の向きの力を返す。
 
-攻撃射程内でユニットが静止せず、ターゲットを中心に軌道を描くよう旋回（ストレイフ）する引力をポテンシャルフィールドに追加する。
-
-- **発動条件:** `current_action == "ATTACK"` かつ距離 ≤ `weapon.range × STRAFE_MIN_RANGE_RATIO`
-- **格闘武器は除外:** 体当たり系武器（`is_melee=True`）ではゼロベクトルを返す
-- **旋回方向:** ユニット UUID の16進数ハッシュで決定論的に固定（`uid_int % 2 == 0` なら +1、奇数なら -1）
-
-### 新規定数（`constants.py`）
-
-```python
-# 軌道旋回（ストレイフ）定数 (Issue #366)
-STRAFE_ATTRACTION_COEFF: float = 1.0   # ストレイフ引力係数
-STRAFE_MIN_RANGE_RATIO: float = 0.8    # 射程のこの割合以内のとき発動（0.8 = 射程の80%以内）
-```
-
-### `_strafe_attraction()` メソッド（`movement.py`）
-
-```python
-def _strafe_attraction(self, unit: MobileSuit, target: MobileSuit) -> np.ndarray:
-    """攻撃中の軌道旋回（ストレイフ）引力ベクトルを計算する (Issue #366)."""
-    # 格闘武器はストレイフ不要
-    weapon = unit.get_active_weapon()
-    if weapon is None or getattr(weapon, "is_melee", False):
-        return np.zeros(3)
-
-    radial_vec = pos_unit - pos_target  # ターゲットからユニットへの方向（XZ 平面）
-    # 射程の STRAFE_MIN_RANGE_RATIO 以内のときのみ発動
-    if dist > float(weapon.range) * STRAFE_MIN_RANGE_RATIO:
-        return np.zeros(3)
-
-    # 上向きベクトルとのクロス積で接線ベクトル（XZ 平面の垂直方向）を計算
-    up = np.array([0.0, 1.0, 0.0])
-    tangent = np.cross(up, radial_vec / dist)
-
-    # UUID ハッシュで旋回方向を固定
-    uid_int = int(str(unit.id).replace("-", ""), 16)
-    direction = 1 if uid_int % 2 == 0 else -1
-
-    return STRAFE_ATTRACTION_COEFF * direction * tangent
-```
-
-### ポテンシャルフィールドへの組み込み
-
-`_calculate_potential_field()` でフランキング引力（#8）の直後に追加：
-
-```python
-# 9. ストレイフ引力（攻撃中・射程内・非格闘武器）(Issue #366)
-if current_action == "ATTACK" and target is not None:
-    total_force += self._strafe_attraction(unit, target)
-```
-
-### ポテンシャルフィールド定数一覧（更新版）
-
-| ソース | 種別 | 係数 | 条件 |
-|--------|------|------|------|
-| 攻撃対象の敵 | 間合いのばね | `2.0` | `ATTACK` かつターゲット選択済み（[交戦距離（間合い）の制御](#交戦距離間合いの制御) 参照） |
-| 突入するターゲット | 強引力 | `3.0` | `BOOST_DASH` / `ENGAGE_MELEE` かつターゲット選択済み |
-| MOVE 行動時の最近敵 | 引力（索敵済み・射程内なら間合いのばね） | `1.5` | `MOVE` |
-| 攻撃範囲外の高脅威敵 | 斥力 | `1.5` | 脅威スコア > `0.5` かつ射程外 |
-| 敵ユニット（最小間隔） | 強い斥力 | 最大 `10.0` | 距離 < `ENEMY_MIN_SEPARATION(10m)` |
-| 味方ユニット | 斥力 | `0.8` | 距離 ≤ `ALLY_REPULSION_RADIUS(150m)` |
-| マップ境界 | 斥力 | `3.0` | 境界からの距離 < `BOUNDARY_MARGIN(200m)` |
-| 撤退ポイント | 引力 | `+5.0` | `RETREAT` かつ撤退ポイント設定済み |
-| 障害物 | 斥力 | `4.0` | 障害物から `radius + OBSTACLE_MARGIN` 以内 |
-| フランキング | 引力（接線） | `+1.5` | フランキングスキル + 確率発動 |
-| **ストレイフ** | **引力（接線）** | **`+1.0`** | **`ATTACK` かつ距離 ≤ `weapon.range × 0.8` かつ非格闘武器** |
+* **条件:** `ATTACK` 中で、距離が `基準武器の射程 × STRAFE_MIN_RANGE_RATIO`（0.8）以内
+* **対象外:** 格闘武器。相手へ踏み込むため
+* **回る向き:** ユニット ID で固定する（`_unit_side_sign()`）。ステップごとに左右が入れ替わらないようにするため
+* **強さ:** `STRAFE_ATTRACTION_COEFF`（1.0）。間合いの中では、この力が主になる

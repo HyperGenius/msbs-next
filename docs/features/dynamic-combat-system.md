@@ -91,7 +91,7 @@ DB マイグレーション: `alembic/versions/o9p0q1r2s3t4_add_boost_params_to_
 ```
 
 実装: `BattleSimulator._apply_inertia()` の `effective_max_speed` 計算部分。
-向きの係数と「後退中」の判定は `battle-engine-feature.md` の「2.3.1 慣性モデル」を参照。
+向きの係数と「後退中」の判定は [慣性モデル（物理制約）](battle-engine/movement.md#慣性モデル物理制約)を参照。
 
 ### 3.5 ブースト終了条件
 

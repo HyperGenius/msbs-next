@@ -41,144 +41,52 @@
 
 導入: Phase 6-3
 
-### 概要
+`BattleSimulator(..., battlefield=BattleField(...))` で渡すと、障害物とスポーン領域を自動で作る。
 
-`BattleField` モデルを拡張し、**スポーン領域の定義** と **障害物の自動生成** を実装する。
-
-- **スポーン領域 (`SpawnZone`)**: チームごとの初期配置エリアを定義し、チーム間の距離を保証する
-- **障害物の自動生成**: `obstacle_density` に応じた障害物をフィールドに自動配置する
-
-### 新モデル: `SpawnZone`
-
-```python
-class SpawnZone(SQLModel):
-    """スポーン領域定義 (Phase 6-3)."""
-    team_id: str      # 使用チームID
-    center: Vector3   # 領域中心座標
-    radius: float     # 領域半径 (m)。ユニットはこの円内にランダム配置される
-```
-
-### `BattleField` の拡張
-
-```python
-class BattleField(SQLModel):
-    obstacles: list[Obstacle] = []
-    spawn_zones: list[SpawnZone] = []        # Phase 6-3: チームごとのスポーン領域
-    obstacle_density: str = "MEDIUM"         # Phase 6-3: "NONE" / "SPARSE" / "MEDIUM" / "DENSE"
-```
-
-### `BattleSimulator` の変更
-
-#### 新パラメータ
-
-```python
-def __init__(
-    self,
-    ...
-    battlefield: BattleField | None = None,  # Phase 6-3
-):
-```
-
-**`battlefield=None`（デフォルト）:** 後方互換モード。ユニット位置・障害物は変更されない。  
-**`battlefield=BattleField(...)`:** 新機能が有効化される。
-
-#### 自動生成フロー
-
-```
-BattleField を battlefield=BattleField(...) で渡した場合:
-  1. obstacles が空 かつ obstacle_density != "NONE" → _generate_obstacles() で自動生成
-  2. spawn_zones が空 → _generate_default_spawn_zones() でデフォルト領域を生成
-     （対称配置の候補点が障害物と重なる場合、_find_clear_spawn_center() が
-      近傍でジッター探索して回避する）
-  3. ジッターでも回避しきれなかった障害物・明示的な spawn_zones と重複する障害物は
-     _remove_obstacles_overlapping_spawn_zones() で最終的に除去する
-  4. _apply_spawn_zones() で全ユニットをスポーン領域内にランダム配置
-```
-
-**Issue #437 での変更点（障害物→スポーンの順への変更）:** 旧実装ではスポーン領域を
-先に確定し、障害物生成側がスポーン領域と重なるグリッドセルをスキップしていた。この
-場合、常にスポーン中心の周囲だけが円形に障害物ゼロの「安全地帯」になり、障害物が
-実際の交戦（移動経路・LOS）にほとんど影響しない問題があった。障害物を先に配置する
-順に変更し、スポーン中心側が障害物配置に応じて（対称配置を保ったまま）ジッター移動
-するようにしたことで、障害物の抜け方が毎回異なる非対称な形状になり、障害物がカバー
-や進路の障壁として機能しやすくなった。
-
-### デフォルトスポーン領域
-
-`map_bounds` の場合（Phase 6-5 以降は動的計算値。以下は `map_bounds = (0.0, 5000.0)` の例）:
-
-| チーム数 | 配置方式 | スポーン中心（XZ）| スポーン半径 |
-|---|---|---|---|
-| 2チーム | 対角 | `(500, 500)` / `(4500, 4500)` | `400m` |
-| 3チーム | 三角形頂点 | `(500, 500)` / `(4500, 500)` / `(2500, 4500)` | `400m` |
-| 4チーム | 四隅 | `(500, 500)` 等 | `300m` |
-| 5チーム以上 | 円周均等配置 | 中心から放射状 | `300m` |
-
-2チームの場合、スポーン中心間距離は約 `5657m`。
-
-> **注意（Issue: 初期配置での索敵回避 / 初速付与）**: 上記は `map_bounds = (0.0, 5000.0)` 時点の目安値であり、
-> 実際の間隔保証は「参加ユニットの最大 `sensor_range` + 安全マージン」を基準に動的計算される。
-> 詳細は [初期配置での索敵回避とスポーン時の初速](#初期配置での索敵回避とスポーン時の初速) を参照。
-
-### 障害物自動生成パラメータ
-
-| `obstacle_density` | グリッド N | 配置確率 p | 障害物半径 |
-|---|---|---|---|
-| `"SPARSE"` | 6 | 0.4 | 100〜200m |
-| `"MEDIUM"` | 8 | 0.6 | 80〜150m |
-| `"DENSE"` | 10 | 0.8 | 60〜120m |
-| `"NONE"` | — | — | 障害物なし |
-
-生成方式: グリッド分割＋ランダムオフセット。障害物はスポーン領域より先に生成されるため、
-生成時点ではスポーン領域を考慮しない（フィールド全体に一様分布する）。スポーン領域との
-重複回避は、スポーン領域決定時のジッター探索・最終フィルタ側で行う（#437）。
-
-### 新定数 (`constants.py`)
-
-```python
-DEFAULT_OBSTACLE_DENSITY: str = "MEDIUM"
-OBSTACLE_GRID_PARAMS: dict[str, dict] = {
-    "SPARSE": {"n": 6, "prob": 0.4, "radius_range": (100.0, 200.0)},
-    "MEDIUM": {"n": 8, "prob": 0.6, "radius_range": (80.0, 150.0)},
-    "DENSE":  {"n": 10, "prob": 0.8, "radius_range": (60.0, 120.0)},
-}
-SPAWN_ZONE_RADIUS_2TEAM: float = 400.0
-SPAWN_ZONE_RADIUS_3TEAM: float = 400.0
-SPAWN_ZONE_RADIUS_4TEAM: float = 300.0
-SPAWN_ZONE_SAMPLE_MAX_TRIES: int = 50
-
-# スポーン中心の障害物回避 (#437)
-SPAWN_CENTER_JITTER_RADIUS: float = 300.0    # 障害物回避のためのジッター探索半径 (m)
-SPAWN_CENTER_SEARCH_MAX_TRIES: int = 30      # 障害物回避位置の探索最大試行回数
-```
-
-### 使用例
-
-```python
-# デフォルト設定（MEDIUM 密度、スポーン領域は自動生成）
-sim = BattleSimulator(player, enemies, battlefield=BattleField())
-
-# 障害物なし（後方互換テスト用）
-sim = BattleSimulator(player, enemies, battlefield=BattleField(obstacle_density="NONE"))
-
-# 手動スポーン領域 + DENSE 障害物
-bf = BattleField(
-    spawn_zones=[
-        SpawnZone(team_id="PT", center=Vector3(x=500, y=0, z=500), radius=0.0),  # radius=0.0 の場合、中心座標に固定配置される
-        SpawnZone(team_id="ET", center=Vector3(x=4500, y=0, z=4500), radius=400.0),
-    ],
-    obstacle_density="DENSE",
-)
-sim = BattleSimulator(player, enemies, battlefield=bf)
-```
-
-### 後方互換性
-
-| 呼び出し方 | スポーン適用 | 障害物生成 |
+| `BattleField` の項目 | 既定 | 内容 |
 |---|---|---|
-| `BattleSimulator(player, enemies)` | ❌ | ❌（後方互換） |
-| `BattleSimulator(player, enemies, obstacles=[...])` | ❌ | ❌（明示的 obstacles 優先） |
-| `BattleSimulator(player, enemies, battlefield=BattleField(...))` | ✅ | ✅（density≠NONE の場合） |
+| `obstacles` | 空 | 障害物。空なら `obstacle_density` に応じて作る |
+| `obstacle_density` | `MEDIUM` | `NONE` / `SPARSE` / `MEDIUM` / `DENSE`。明示しないときは環境タイプの既定値（[障害物密度](environment.md#障害物密度)） |
+| `spawn_zones` | 空 | チームごとの `SpawnZone`（`team_id`・`center`・`radius`）。空なら自動で作る。`radius=0.0` は中心に固定する |
+
+| 呼び出し方 | スポーン | 障害物 |
+|---|---|---|
+| `BattleSimulator(player, enemies)` | 機体の位置のまま | 作らない |
+| `BattleSimulator(player, enemies, obstacles=[...])` | 機体の位置のまま | 渡したものを使う |
+| `BattleSimulator(player, enemies, battlefield=BattleField(...))` | 領域内に置き直す | `NONE` 以外なら作る |
+
+### 配置の順序
+
+1. `_generate_obstacles()` が障害物を作る。スポーン領域は考えず、全域に置く
+2. `_generate_default_spawn_zones()` がスポーン領域を決める。障害物と重なる中心は、`_find_clear_spawn_center()` が最大 `SPAWN_CENTER_JITTER_RADIUS`（300m）ずらして避ける
+3. それでも重なる障害物は `_remove_obstacles_overlapping_spawn_zones()` で消す
+4. `_apply_spawn_zones()` が、ユニットを領域内のランダムな位置に置く
+
+障害物を先に置くのは、スポーン領域の周りだけが障害物の無い安全地帯になるのを防ぐため（Issue #437）。先に領域を決めると、障害物が移動経路や射線にほとんど影響しなかった。
+
+### 対称配置のスポーン領域
+
+`map_bounds` の大きさに合わせて、チーム数ごとに対称に置く。`W` は辺長。
+
+| チーム数 | 配置 | スポーン中心（XZ） | 半径 |
+|---|---|---|---|
+| 2 | 対角 | `(500, 500)` / `(W-500, W-500)` | 400m |
+| 3 | 三角形の頂点 | `(500, 500)` / `(W-500, 500)` / `(W/2, W-500)` | 400m |
+| 4 | 四隅 | `(500, 500)` など | 300m |
+| 5 以上 | 円周に均等 | 中心から放射状 | 300m |
+
+領域どうしの間隔は [初期配置での索敵回避とスポーン時の初速](#初期配置での索敵回避とスポーン時の初速) で保証する。
+バトルロイヤルは、この配置ではなく [バトルロイヤルの配置形式](#バトルロイヤルの配置形式) を使う。
+
+### 障害物の密度
+
+フィールドを N × N のマスに分け、マスごとに確率 p で障害物を 1 つ、ずらして置く（`OBSTACLE_GRID_PARAMS`）。
+
+| `obstacle_density` | N | p | 半径 |
+|---|---|---|---|
+| `SPARSE` | 6 | 0.4 | 100〜200m |
+| `MEDIUM` | 8 | 0.6 | 80〜150m |
+| `DENSE` | 10 | 0.8 | 60〜120m |
 
 ---
 
@@ -186,112 +94,30 @@ sim = BattleSimulator(player, enemies, battlefield=bf)
 
 導入: Phase 6-5
 
-### 概要
-
-固定だった `MAP_BOUNDS = (0.0, 5000.0)` を廃止し、**総ユニット数に応じてフィールドサイズを動的計算**する仕組みを導入する。
-
-- **目的**: 1ユニットあたりの面積（密度）を一定に保ち、少人数戦はコンパクト、多人数戦は十分な広さを確保する
-- **設計方針**: グローバル定数 `MAP_BOUNDS` は変更せず、`BattleSimulator` インスタンス変数 `self.map_bounds` として保持する
-
-### スケーリング計算式
+1 機あたりの面積を一定に保つため、総ユニット数から辺長を決め、`BattleSimulator.map_bounds` に持つ。
 
 ```
-N_total  = 全チームの総ユニット数
-面積     = N_total × AREA_PER_UNIT
-辺長     = sqrt(面積)
-map_bounds = (0.0, clamp(辺長, MIN_FIELD_SIZE, MAX_FIELD_SIZE))
+辺長 = clamp(sqrt(総ユニット数 × AREA_PER_UNIT), MIN_FIELD_SIZE, MAX_FIELD_SIZE)
+map_bounds = (0.0, 辺長)
 ```
 
-**ユニット数と推定フィールドサイズ（参考値）:**
+| 定数 | 値 |
+|---|---|
+| `AREA_PER_UNIT` | 250,000 m²（500m × 500m） |
+| `MIN_FIELD_SIZE` | 2000m（16 機以下はこの値） |
+| `MAX_FIELD_SIZE` | 8000m（256 機以上はこの値） |
 
-| 総ユニット数 | 面積 (m²) | 計算辺長 (m) | 実効辺長 (m) |
-|---|---|---|---|
-| 2 | 500,000 | 707 | 2,000（MIN クランプ） |
-| 4 | 1,000,000 | 1,000 | 2,000（MIN クランプ） |
-| 16 | 4,000,000 | 2,000 | 2,000（MIN クランプ） |
-| 17 | 4,250,000 | 2,062 | 2,062 |
-| 20 | 5,000,000 | 2,236 | 2,236 |
-| 100 | 25,000,000 | 5,000 | 5,000 |
-| 256 | 64,000,000 | 8,000 | 8,000（MAX クランプ） |
-| 300+ | — | >8,660 | 8,000（MAX クランプ） |
-
-### 新定数 (`constants.py`)
-
-```python
-# フィールドスケーリング定数 (Phase 6-5)
-AREA_PER_UNIT: float = 250_000.0  # 1ユニットあたりの面積 (m²) = 500m × 500m
-MIN_FIELD_SIZE: float = 2000.0    # 最小フィールド辺長 (m)
-MAX_FIELD_SIZE: float = 8000.0    # 最大フィールド辺長 (m)
-```
-
-### `BattleSimulator` の変更
-
-`__init__()` で `self.units` 確定後にフィールドサイズを計算し、インスタンス変数として保持する。
-
-```python
-# フィールドスケーリング: 総ユニット数に応じて map_bounds を動的計算 (Phase 6-5)
-n_total = len(self.units)
-side_len = math.sqrt(n_total * AREA_PER_UNIT)
-side_len = max(MIN_FIELD_SIZE, min(MAX_FIELD_SIZE, side_len))
-self.map_bounds: tuple[float, float] = (0.0, side_len)
-```
-
-> **注意**: グローバル定数 `constants.MAP_BOUNDS` への上書きは行わない。
-
-`BattleField.field_size` を指定すると、この計算と[索敵回避のための拡張](#索敵回避-フィールドサイズの動的拡張)をせず、その辺長を使う（Issue #711）。
-作戦の配置（`MissionLayout.field_size`）から渡す。スポーン領域と撤退ポイントの座標がその辺長を前提にしているため。null（既定）なら今までどおり計算する。
-
-### 影響範囲
-
-`self.map_bounds` に移行したメソッド:
-
-| メソッド | 変更前 | 変更後 |
-|---|---|---|
-| `BattleSimulator._generate_default_spawn_zones()` | `MAP_BOUNDS` | `self.map_bounds` |
-| `BattleSimulator._generate_obstacles()` | `MAP_BOUNDS` | `self.map_bounds` |
-| `MovementMixin._boundary_repulsion()` | `MAP_BOUNDS` | `self.map_bounds` |
-
-### スポーン領域との整合
-
-`_generate_default_spawn_zones()` が `self.map_bounds` を参照するため、
-フィールドサイズ変更後に自動生成されるスポーン領域も新しいマップサイズに自動追従する。
-
-2チーム・20ユニット時（`map_bounds = (0.0, 2236.0)`）のスポーン中心例:
-
-| チーム数 | 配置方式 | スポーン中心（XZ）| スポーン半径 |
-|---|---|---|---|
-| 2チーム | 対角 | `(500, 500)` / `(1736, 1736)` | `400m` |
-| 3チーム | 三角形頂点 | `(500, 500)` / `(1736, 500)` / `(1118, 1736)` | `400m` |
-| 4チーム | 四隅 | `(500, 500)` 等 | `300m` |
-| 5チーム以上 | 円周均等配置 | 中心から放射状 | `300m` |
-
-### 後方互換性
-
-- グローバル定数 `MAP_BOUNDS = (0.0, 5000.0)` は変更されない
-- `BattleSimulator` に `map_bounds` パラメータは追加しない（自動計算のみ）
-- `MAP_BOUNDS` を直接参照していた既存のテストは `constants.MAP_BOUNDS` を引き続き使用できる
-- `_boundary_repulsion()` は `self.map_bounds` を参照するため、ユニットは動的フィールド内に正しく留まる
+* 索敵範囲が広いときは、次の節のとおりさらに広げる
+* 戦場の広さが要る処理では、定数 `MAP_BOUNDS` ではなく `self.map_bounds` を使う
+* `BattleField.field_size` を指定すると、この計算と索敵回避のための拡張をせず、その辺長を使う（Issue #711）。
+  作戦の配置（`MissionLayout.field_size`）から渡す。スポーン領域と撤退ポイントの座標が、その辺長を前提にしているため
 
 ---
 
 ## 初期配置での索敵回避とスポーン時の初速
 
-### 概要
-
-Phase 6-3（[スポーン領域と障害物の配置](#スポーン領域と障害物の配置)）で導入したデフォルトスポーン領域の「チーム間距離の保証」は、
-`sensor_range` の**デフォルト値（500m）を固定で 2 倍した 1000m** を基準にしており、
-以下 2 点を考慮していなかった。
-
-1. 実際に参加するユニットの `sensor_range`（NPC エースは最大 900m、ミッション設定次第ではさらに大きい値も取りうる）
-2. スポーン領域自体の半径（中心間距離であって、ユニットが実際に出現しうる縁と縁の距離ではない）
-
-その結果、Phase 6-5（[フィールドの大きさ](#フィールドの大きさ)）のフィールドスケーリングでユニット数が少なく
-`MIN_FIELD_SIZE=2000m` にクランプされる戦闘（1 vs 1 のソロミッションなど、
-最も頻度の高いケース）では、スポーン領域の縁と縁の距離が実際の `sensor_range` を
-下回り、**戦闘開始直後から敵を発見できてしまう**ケースがあった。
-
-あわせて、「ある程度の初速を持ってフィールドに侵入していく」というゲーム体験を
-実現するため、スポーン時に各ユニットへ初速を付与するようにした。
+戦闘開始の直後から敵を発見できてしまうのを防ぐため、スポーン領域の間隔が索敵範囲より広くなるようにフィールドを広げる。
+あわせて、スポーン時に初速を付け、フィールドへ進入する動きにする。
 
 ### 索敵回避: フィールドサイズの動的拡張
 
@@ -316,7 +142,7 @@ SPAWN_ZONE_MAP_OFFSET: float = 500.0          # スポーン中心のマップ�
 SPAWN_DETECTION_SAFETY_MARGIN: float = 200.0  # 最大 sensor_range に上乗せする安全マージン (m)
 ```
 
-> **障害物ジッターの考慮（Copilotレビュー指摘対応）**: 障害物が生成される場合、
+> **障害物ジッターの考慮**: 障害物が生成される場合、
 > スポーン中心は `_find_clear_spawn_center()`（[スポーン領域と障害物の配置](#スポーン領域と障害物の配置), #437）により最大
 > `SPAWN_CENTER_JITTER_RADIUS`（300m）だけ障害物回避のためジッターしうる。
 > 最悪ケース（異チームの2ゾーンが互いに近づく向きへジッター）でもガードが崩れない
@@ -324,7 +150,7 @@ SPAWN_DETECTION_SAFETY_MARGIN: float = 200.0  # 最大 sensor_range に上乗せ
 > 追加で上乗せしている。`test_2team_spawn_zones_guarantee_detection_safety_with_obstacle_jitter`
 > （`obstacle_density="DENSE"` で複数回試行）で回帰を検証する。
 
-`side_len` は「ユニット数に応じた面積ベースの辺長（Phase 6-5, [スケーリング計算式](#スケーリング計算式)）」と
+`side_len` は「[ユニット数に応じた辺長](#フィールドの大きさ)」と
 「索敵回避に必要な辺長」の**大きい方**を採用し、`MAX_FIELD_SIZE` でクランプする。
 チーム数が多い・`sensor_range` が非常に大きいなどの理由で `MAX_FIELD_SIZE` を
 超えてしまう場合は、警告ログを出したうえでベストエフォートでフィールド上限まで
@@ -367,6 +193,8 @@ SPAWN_INITIAL_SPEED_RATIO: float = 0.3  # 初速 = 各ユニットの max_speed 
 - 明示的な `spawn_zones` を渡した場合はフィールド拡張が行われないこと
 - スポーン直後のユニットが `max_speed × SPAWN_INITIAL_SPEED_RATIO` の初速を持ち、
   フィールド中心方向を向いていること
+- `unit_resources["velocity_vec"]` が `unit.velocity` と一致すること
+- `battlefield` 未指定時は初速が付与されないこと（後方互換性）
 
 ---
 
@@ -374,15 +202,7 @@ SPAWN_INITIAL_SPEED_RATIO: float = 0.3  # 初速 = 各ユニットの max_speed 
 
 導入: Issue #474
 
-### 課題
-
-バトルロワイヤル方式（および1vs1ソロミッションを含む全対戦形式）では、`map_bounds`
-（Phase 6-5 フィールドスケーリング、[フィールドの大きさ](#フィールドの大きさ)）がバトル開始時に一度決まった後は変化せず、
-境界には `_boundary_repulsion()`（`movement.py`）によるソフトな斥力があるのみで
-リングアウト等の強制収束メカニクスが存在しなかった。そのため初回の接敵・交戦後、
-生存ユニットが広いマップ（最大 `MAX_FIELD_SIZE=8000m` 四方）に散らばると再接近を
-促す力学的インセンティブが乏しく、以降ほとんど接敵が発生しないままバトルが間延びし、
-最悪の場合 `_MAX_STEPS=5000` 到達で引き分け終了してしまうことがあった。
+生存ユニットが広いフィールドに散らばると再び接敵しにくくなり、時間切れになりやすい。そこで、時間がたつとフィールドの境界を縮める。
 
 ### 設計
 
@@ -419,8 +239,7 @@ SPAWN_INITIAL_SPEED_RATIO: float = 0.3  # 初速 = 各ユニットの max_speed 
 `self._initial_team_alive_counts`（開始時点のチーム人数）が `SHRINK_PAUSE_ALIVE_THRESHOLD`
 を超えていたチームに限る）。1vs1ソロミッションのように開始時点からチーム人数が
 1のケースをこの判定に含めてしまうと、最も頻度の高いバトル形式である1vs1で収縮が
-一切発動しなくなってしまう（実装中にテストで実際にこの不具合を発見し修正した。
-`backend/tests/unit/test_area_shrink.py` の `test_shrink_not_paused_for_1v1_from_start` /
+一切発動しなくなる（`backend/tests/unit/test_area_shrink.py` の `test_shrink_not_paused_for_1v1_from_start` /
 `test_shrink_pauses_when_team_depleted_from_larger_start` で両ケースを区別して検証している）。
 
 **ログ方式**: 収縮判定はチーム生存数という状態に依存するため、毎ステップのスナップショット
@@ -438,41 +257,15 @@ SPAWN_INITIAL_SPEED_RATIO: float = 0.3  # 初速 = 各ユニットの max_speed 
 
 配置形式を指定したバトルロイヤルでは、上の「一定間隔で 15% ずつ」ではなく、形式ごとの段階で縮む（[バトルロイヤルの配置形式](#バトルロイヤルの配置形式)）。
 
-### 今回スコープ外とした事項
+### 採らなかった案・していないこと
 
-- **生存ユニット重心への追従方式**: [設計](#設計)の理由により固定中心をMVPとして採用した。
-  再接触率の改善効果が不十分な場合、Phase2として別Issueで検討する。
-- **フロントエンド（BattleViewer）でのフィールド境界収縮の可視化**: バックエンドの
-  ログ設計（イベント単位の`AREA_SHRINK`ログ）は将来の対応を見据えているが、実際の
-  描画対応は別Issueとする。
-- **境界外に取り残されたユニットへの追加ペナルティ**: `_boundary_repulsion()` の
-  押し戻し力を強化する、あるいはダメージを与える等の追加対応は行っていない。既存の
-  斥力式（`3.0 * direction / max(dist, 1.0)`）が収縮後の境界でも機能することを
-  `backend/tests/unit/test_area_shrink.py` で確認済みだが、極端な収縮直後にユニットが
-  大きく境界外に取り残されるケースの挙動チューニングは今後の課題とする。
+- **生存ユニットの重心に追従する:** 上の理由で、中心は固定にした
+- **境界の外に残ったユニットへのペナルティ:** ダメージなどは与えない。境界の斥力が、縮んだ後の境界でも働く
 
 ### テスト
 
-`backend/tests/unit/test_area_shrink.py` で以下を検証:
-
-1. `SHRINK_START_STEP` に到達するまでは `map_bounds` が変化しないこと
-2. `SHRINK_START_STEP` 以降、`SHRINK_INTERVAL_STEPS` ごとに `SHRINK_RATIO` を乗算した
-   辺長へ段階的に収縮すること（2回分の収縮を検証）
-3. 収縮が固定中心（`self._map_center`）を基準に対称であること
-4. `MIN_SHRUNK_FIELD_SIZE` を下回らないこと（多数の収縮間隔を経過させて検証）
-5. 開始時3機だったチームが1機まで消耗した場合は収縮が停止すること、および
-   1vs1ソロミッションでは開始時点から人数が少なくても収縮が正常に発動すること
-6. `AREA_SHRINK` ログがイベント単位（毎ステップではなく）で記録されること、
-   停止イベントも一度だけ記録されること
-
-いずれのテストも、ステップ経過中にバトルが決着してしまうと収縮ロジックを検証できない
-ため、テスト用ユニットの HP を大きく確保している（`_make_large_sim()` 参照）。
-既存の `backend/tests/unit/test_field_scaling.py`・`test_phase_6_3_field_init.py`・
-`test_spawn_detection_avoidance.py`・`test_potential_field.py`・`test_simulation.py`
-がすべて変更なくパスすることを確認し、初期化時の `map_bounds` 計算（[フィールドの大きさ](#フィールドの大きさ)）や
-スポーン領域生成にリグレッションがないことを確認した。
-
-既存の `tests/unit` 全体が変更後もすべてパスすることを確認済み。
+`backend/tests/unit/test_area_shrink.py`: 開始の時点、段階ごとの大きさ、中心に対する対称性、下限、少人数での停止（1vs1 では停止しない）、ログが変化のときだけ出ること。
+戦闘が先に終わると収縮を確かめられないので、テスト用のユニットは HP を大きくしている（`_make_large_sim()`）。
 
 ---
 

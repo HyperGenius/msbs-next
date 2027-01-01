@@ -6,14 +6,7 @@
 
 導入: Phase 6-4
 
-### 概要
-
-`_detection_phase()` における新規発見判定を**確率ベース**に変更し、遠方の敵は発見しにくく近距離では確実に発見できるグラデーションを実現する。
-
-**目的:**
-- バトル開始直後の「全 MS 同士が即座に索敵完了」を防ぎ、接近戦に至るまでの過程を生む
-- ミノフスキー粒子環境での索敵困難性をより忠実に再現
-- 索敵スキルや高 `sensor_range` 機体に差別化の価値を持たせる
+索敵範囲の中の敵を、距離に応じた確率で発見する（`TargetingMixin._detection_phase()`）。遠い敵ほど見つけにくい。
 
 ### 発見確率の計算式
 
@@ -21,62 +14,35 @@ $$P(\text{detect}) = \max\!\left(0,\ 1 - \left(\frac{d}{d_{\text{eff}}}\right)^k
 
 | パラメータ | 説明 |
 |---|---|
-| $d$ | 索敵ユニットからターゲットまでの距離 (m) |
-| $d_{\text{eff}}$ | 有効索敵範囲（`sensor_range × sensor_multiplier`） |
-| $k$ | 距離減衰指数。ミノフスキー濃度 $m$ に応じて `2 + m`（[ミノフスキー濃度](environment.md#ミノフスキー濃度)） |
+| $d$ | ターゲットまでの距離 (m) |
+| $d_{\text{eff}}$ | 有効索敵範囲。`sensor_range` に [ミノフスキー濃度](environment.md#ミノフスキー濃度) と [環境タイプ](environment.md#索敵範囲) の倍率を掛ける |
+| $k$ | 距離減衰指数。ミノフスキー濃度 $m$ に応じて $2 + m$ |
 
-**`k = 2.0`（デフォルト）での挙動例（`sensor_range = 500m`）:**
+$k = 2$ のときの例（`sensor_range = 500m`）:
 
-| 距離 | 発見確率 |
-|---|---|
-| 0m | 100% |
-| 100m | 96% |
-| 250m | 75% |
-| 350m | 51% |
-| 450m | 19% |
-| 500m | 0% |
+| 距離 | 0m | 100m | 250m | 350m | 450m | 500m |
+|---|---|---|---|---|---|---|
+| 発見確率 | 100% | 96% | 75% | 51% | 19% | 0% |
 
 ### 発見の永続性
 
-発見確率は**新規発見時のみ**適用する。一度発見した敵は `team_detected_units` に追加され、以降は LOS チェックのみで維持・喪失を判定する（Phase A の既存ロジックを維持）。
+* 確率を使うのは、新しく発見するときだけ。発見した敵は `team_detected_units`（チーム単位）に入れる
+* 発見済みの敵は、チームの誰からも射線が通らなくなったら外す。距離は関係しない
+* 例外は、[発砲による露見](#発砲による露見)だけで見つけている敵。時間で切れ、その間も確率の判定を続ける
+
+### 発見ログ
 
 ```
-既に発見済み → LOS チェックのみ（確率判定なし）
-未発見       → 確率判定 → 成功で発見リストに追加
-```
-
-例外は、発砲の露見だけで見つけている敵。時間で切れ、その間も確率判定を続ける（[発砲による露見](#発砲による露見)）。
-
-### ミノフスキー粒子時の強化
-
-ミノフスキー粒子は索敵範囲を狭め、距離減衰指数 $k$ を大きくする。そのため近距離でも発見確率が下がる。
-当初は「あり/なし」の2値だったが、Issue #575 で濃度（0.0〜1.0）の連続値に変わった。計算式は [ミノフスキー濃度](environment.md#ミノフスキー濃度) を参照。
-濃度 1.0（`special_effects: ["MINOVSKY"]`）のとき、索敵範囲 ×0.5・$k = 3.0$ になる。
-
-### 新定数 (`constants.py`)
-
-```python
-# 確率的索敵定数 (Phase 6-4)
-DETECTION_FALLOFF_EXPONENT: float = 2.0       # 通常環境の距離減衰指数
-DETECTION_FALLOFF_EXPONENT_MINOVSKY: float = 3.0  # ミノフスキー濃度 1.0 時の減衰指数
-```
-
-### 発見ログの変更
-
-発見ログに索敵確率パーセントを追加。
-
-```
-# 通常環境
+# 通常
 "{actor_name}が{dist_label}に{target.name}を発見！（索敵確率 56%）"
 
 # ミノフスキー濃度が MINOVSKY_DENSE_LOG_THRESHOLD（0.5）以上のとき
 "{actor_name}が濃密なミノフスキー粒子の中、{dist_label}に{target.name}の反応を捉えた！（索敵確率 21%）"
 ```
 
-### 後方互換性
+### テストでの固定
 
-- `random.random()` を使用するため、テストは `unittest.mock.patch("app.engine.targeting.random.random", return_value=0.0)` でモックして決定論的な動作を保証すること
-- 既存の確率なし検出ロジックに依存するテストはすべて対応済み（Phase 6-4 実装時に更新）
+発見を必ず成功させるときは、`unittest.mock.patch("app.engine.targeting.random.random", return_value=0.0)` を使う。
 
 ---
 
@@ -84,121 +50,15 @@ DETECTION_FALLOFF_EXPONENT_MINOVSKY: float = 3.0  # ミノフスキー濃度 1.0
 
 導入: Phase 6-6
 
-### 概要
+発見したステップのうちに攻撃するのを防ぐ。発見したステップを `detection_step_map[team_id][unit_id]` に記録し、`_get_reaction_delay()`（今は全機 1 ステップ = 0.1 秒）がたつまで、ターゲットの候補に入れない（`_get_detected_targets()`）。
 
-Phase 6-4 で導入した確率的索敵との組み合わせで生じる**「発見と攻撃が同一ステップで起きる」問題**を解消する。
+| ステップ | 索敵 | 行動 |
+|---|---|---|
+| N | 敵を発見し、N を記録する | 候補に入らないので、攻撃しない |
+| N+1 | 発見済み。記録は変えない | N+1 − N ≥ 1 なので、攻撃できる |
 
-- **問題点**: `_detection_phase()` で発見したステップ内で即座に `_select_target_*()` が攻撃ターゲットを返す → 現実的でない即時攻撃が発生する
-- **解決策**: 発見ステップを `detection_step_map` に記録し、発見ステップ + **リアクション遅延（デフォルト 1 ステップ）** を経過するまで、そのターゲットへの攻撃を抑制する
-
-### 設計方針
-
-| 項目 | 内容 |
-|---|---|
-| リアクション遅延 | 固定 1 ステップ（= 0.1 秒）。将来はパイロットスキルで短縮予定 |
-| 発見ステップ記録 | `detection_step_map[team_id][str(target_id)] = _step_count` |
-| 攻撃可否チェック | `_step_count - detection_step >= reaction_delay` |
-| 後方互換フォールバック | `detection_step_map` 未登録のターゲットは即時攻撃可能とみなす |
-
-### 変更ファイル
-
-#### `simulation.py` — `BattleSimulator.__init__()`
-
-```python
-# 発見ステップ記録: {team_id: {target_unit_id_str: step_count_at_detection}}
-self.detection_step_map: dict[str, dict[str, int]] = {
-    unit.team_id: {}
-    for unit in self.units
-    if unit.team_id is not None
-}
-```
-
-#### `targeting.py` — `TargetingMixin`
-
-**型宣言の追加（mypy 向け）:**
-
-```python
-detection_step_map: dict[str, dict[str, int]]
-```
-
-**`_process_single_detection()` — 発見時にステップを記録:**
-
-```python
-self.team_detected_units[unit.team_id].add(target.id)
-self.detection_step_map[unit.team_id][str(target.id)] = self._step_count
-```
-
-**`_get_reaction_delay()` — リアクション遅延ステップ数を返す:**
-
-```python
-def _get_reaction_delay(self, actor: MobileSuit) -> int:
-    base_delay: int = 1
-    return base_delay
-```
-
-> 将来の拡張ポイント: パイロット REF/DEX ステータスや認識中の敵数による動的調整
-
-**`_select_target_fuzzy()` / `_select_target_legacy()` — リアクション遅延チェック:**
-
-```python
-detection_steps = self.detection_step_map.get(actor.team_id, {})
-reaction_delay = self._get_reaction_delay(actor)
-detected_targets = [
-    t
-    for t in potential_targets
-    if t.id in self.team_detected_units[actor.team_id]
-    # detection_step_map に未登録（テスト等で手動追加）の場合は即時ターゲット可能とみなす
-    and (self._step_count - detection_steps.get(str(t.id), self._step_count - reaction_delay)) >= reaction_delay
-]
-```
-
-### 実行フロー（1 ステップの例）
-
-```
-step() 開始 (_step_count = N)
-  │
-  ├─ 1. _detection_phase()
-  │     └─ 敵発見 → detection_step_map[team][enemy_id] = N
-  │
-  ├─ 3. _ai_decision_phase(unit)
-  │     └─ _select_target_fuzzy(unit): N - N = 0 < 1 → ターゲット None
-  │           └─ action = "MOVE" or "SEARCH"
-  │
-  ├─ 5. _action_phase(unit)
-  │     └─ action != "ATTACK" → 攻撃しない
-  │
-  └─ 8. _step_count = N + 1
-
-step() 開始 (_step_count = N+1)
-  │
-  ├─ 1. _detection_phase()
-  │     └─ 既発見 → LOS チェックのみ（detection_step_map 更新なし）
-  │
-  ├─ 3. _ai_decision_phase(unit)
-  │     └─ _select_target_fuzzy(unit): (N+1) - N = 1 >= 1 → ターゲット選択 OK
-  │           └─ action = "ATTACK"
-  │
-  └─ 5. _action_phase(unit) → 攻撃実行 ✓
-```
-
-### テストモック
-
-リアクション遅延をスキップしてターゲット選択をテストする場合:
-
-```python
-# 決定論的に発見させ、リアクション遅延を経過させる
-with patch("app.engine.targeting.random.random", return_value=0.0):
-    sim._detection_phase()
-sim._step_count += 1  # 発見ステップの次ステップに進める（リアクション遅延を経過）
-```
-
-> 後方互換フォールバック: `sim.team_detected_units[team].add(enemy.id)` で手動追加したターゲット（`detection_step_map` 未登録）は即時攻撃可能とみなされる。
-
-### 後方互換性
-
-- `detection_step_map` は `BattleSimulator.__init__()` で自動生成されるため、既存コードへの影響なし
-- `detection_step_map` 未登録のターゲットへの攻撃は従来どおり即時可能（フォールバック）
-- 既存テストで `sim.team_detected_units[team].add(target.id)` を手動で呼び出しているケースは `_step_count += 1` 不要
+`detection_step_map` に無い敵は、すぐに攻撃できる。テストで `team_detected_units` に直接足した敵が、これに当たる。
+索敵を通すテストでは、発見の後に `sim._step_count += 1` で遅延を経過させる。
 
 ---
 
@@ -333,7 +193,7 @@ sim._step_count += 1  # 発見ステップの次ステップに進める（リ�
 
 ### 計測
 
-条件は 48.5 と同じ。確率 0 の結果は、露見を入れる前の 48.5 と一致した。
+条件は[狙撃武器の計測](weapons.md#計測)と同じ。確率 0 の結果は、露見を入れる前の計測と一致した。
 
 **確率と時間（狙撃機、FLEE、ソロモン、各 40 戦）。** 「見つからずに撃った」は、相手に発見されていない状態で撃った数。
 

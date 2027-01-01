@@ -81,7 +81,7 @@
 | `SUPPORT`（支援） | 同じ小隊の前衛の後方に位置取る（[小隊の陣形](#小隊の陣形)） |
 | `SNIPER`（狙撃） | 同じ小隊の前衛の後方に位置取る（[小隊の陣形](#小隊の陣形)） |
 | `COMMANDER`（指揮） | 値のみ |
-| `WITHDRAW`（撤退） | 37.3 |
+| `WITHDRAW`（撤退） | [撤退ロール](#撤退ロール) |
 
 ロールは戦略モード（`AGGRESSIVE` / `DEFENSIVE` / `SNIPER` / `ASSAULT` / `RETREAT`）や NPC の性格（`AGGRESSIVE` / `CAUTIOUS` / `SNIPER`）とは別の値。特にロールの `SNIPER` と戦略モードの `SNIPER`、ロールの `WITHDRAW` と戦略モードの `RETREAT` を混同しないこと。許容値に無いロールは `UnitAssignment` の生成時に `ValueError` になる。
 

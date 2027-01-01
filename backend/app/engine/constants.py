@@ -363,7 +363,7 @@ MAX_FIELD_SIZE: float = 8000.0  # 最大フィールド辺長 (m)
 # 経過ステップ数に応じてマップ境界（self.map_bounds）を段階的に縮小し、初回接敵後の
 # 間延び（生存ユニットが広いマップに散らばり再接近しなくなる）を解消する。
 # 収縮は初期化時に固定した中心点（マップ辺長/2）を基準に対称に行う（追従方式は非採用。
-# 詳細は docs/features/battle-engine-feature.md 参照）。
+# 詳細は docs/features/battle-engine/field-and-spawn.md 参照）。
 SHRINK_START_STEP: int = 300  # 収縮を開始するステップ数（dt=0.1s換算で約30秒経過後）
 SHRINK_INTERVAL_STEPS: int = 300  # 収縮間隔（ステップ数）
 SHRINK_RATIO: float = 0.85  # 1回の収縮で辺長に乗算する係数（15%ずつ縮小）
