@@ -221,14 +221,21 @@ export function useBattleLogs(battleResultId: string | null) {
 }
 
 /**
+ * 最後まで読み終えたバトルログの URL。
+ * 通信が途中で切れると、SWR のキャッシュには途中までのログが残る。キャッシュの有無だけでは全件かどうか分からない。
+ */
+const fullyLoadedLogUrls = new Set<string>();
+
+/**
  * NDJSON のバトルログを段階的に取得するSWRフック。url が null ならフェッチしない。
+ * 最後まで読み終えたログは、開き直しても取り直さない。
  * 返す値は `useBattleLogs` と同じ。
  */
 export function useNdjsonBattleLogs(url: string | null) {
   const { data, error, isValidating } = useSWR<BattleLog[]>(
     url,
-    (fetchUrl: string) =>
-      fetchBattleLogsNdjson(fetchUrl, (partialLogs) => {
+    async (fetchUrl: string) => {
+      const logs = await fetchBattleLogsNdjson(fetchUrl, (partialLogs) => {
         // 既存データより件数が少ない更新は無視し、単調増加のみ許可する。
         // バトルログは不変データなので通常は起き得ないが、フォーカス復帰等の
         // 再検証（revalidateOnFocus等）と競合した場合に、後勝ちでlogsが「縮んで」
@@ -238,13 +245,17 @@ export function useNdjsonBattleLogs(url: string | null) {
           (current) => (current && current.length > partialLogs.length ? current : partialLogs),
           { revalidate: false }
         );
-      }),
+      });
+      fullyLoadedLogUrls.add(fetchUrl);
+      return logs;
+    },
     // バトルログは不変データのため、フォーカス復帰・再接続時の自動再検証は不要。
     // 有効にしていると、ストリーミング完了後にタブ切り替え等で巨大ログの再取得が
     // 走ってしまう
     {
       revalidateOnFocus: false,
       revalidateOnReconnect: false,
+      revalidateIfStale: url === null || !fullyLoadedLogUrls.has(url),
       onErrorRetry: retryUnlessUnsupportedVersion,
     }
   );
