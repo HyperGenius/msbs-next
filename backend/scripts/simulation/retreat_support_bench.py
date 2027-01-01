@@ -174,6 +174,7 @@ def run_retreat_support(
         retreat_points=setup.retreat_points,
         unit_assignments=setup.unit_assignments,
         suppression=suppression,
+        unit_pilots=setup.unit_pilots,
         firing_exposure=firing_exposure,
     )
     result = outcome.objective_result

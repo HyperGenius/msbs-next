@@ -314,7 +314,9 @@ class RosterBuilder:
             snapshot = build_npc_entry_snapshot(suit, pilot)
         else:
             WeaponService.resync_mobile_suit_weapons(self.session, suit)
-            snapshot = MobileSuitService.build_entry_snapshot(self.session, suit)
+            snapshot = MobileSuitService.build_entry_snapshot(
+                self.session, suit, suit.user_id
+            )
         if team is not None:
             snapshot["team_id"] = team
             snapshot["side"] = "PLAYER"

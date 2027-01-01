@@ -39,6 +39,16 @@ class PilotStats:
     luk: int = field(default=0)
 
 
+@dataclass(frozen=True)
+class UnitPilot:
+    """機体に乗るパイロットの、戦闘に影響する値."""
+
+    stats: PilotStats | None = None
+    """None のときは、機体の性格ごとの既定値を使う。"""
+    skills: dict[str, int] = field(default_factory=dict)
+    """スキル ID → レベル。"""
+
+
 def distance_penalty_reduction(attacker_dex: int) -> float:
     """能力値が、距離による命中低下を軽くする割合（0〜0.5）を返す."""
     return min(max(attacker_dex, 0) * 0.01, 0.5)

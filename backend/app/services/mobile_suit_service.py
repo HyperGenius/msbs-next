@@ -29,6 +29,7 @@ from app.models.models import (
     resolve_weapon_slot_count,
 )
 from app.services.blueprint_service import BlueprintService
+from app.services.pilot_snapshot import PILOT_KEY, pilot_to_snapshot
 from app.services.technology_service import TechnologyService
 from app.services.weapon_service import validate_aim_distribution
 
@@ -233,15 +234,21 @@ class MobileSuitService:
         return dict(master.specs.get("terrain_adaptability") or {})
 
     @staticmethod
-    def build_entry_snapshot(session: Session, ms: MobileSuit) -> dict:
+    def build_entry_snapshot(
+        session: Session, ms: MobileSuit, user_id: str | None
+    ) -> dict:
         """バトルエントリー用の機体スナップショットを作る.
 
         地形適正は機体マスターの値で上書きする。
+        能力値とスキルは、機体と同じくエントリーした時点の値で戦う。
         """
         snapshot = ms.model_dump()
         snapshot["terrain_adaptability"] = (
             MobileSuitService.resolve_master_terrain_adaptability(session, ms)
         )
+        pilot = session.exec(select(Pilot).where(Pilot.user_id == user_id)).first()
+        if pilot is not None:
+            snapshot[PILOT_KEY] = pilot_to_snapshot(pilot)
         return snapshot
 
     @staticmethod

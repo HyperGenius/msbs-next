@@ -163,7 +163,7 @@ JSON 列は Pydantic モデルで読む（`Mission.objective_config()` / `enemy_
    * 敵機は全員で1チーム（`mission-{作戦ID}-enemy`）になる
    * `role` / `squad_id` を書いた機体は `UnitAssignment` にする
 4. 配置の `PLAYER` / `ENEMY` を戦闘のチーム ID に置き換え、スポーン領域と撤退ポイントを作る。スポーン領域は戦域の障害物密度を残して差し替える
-5. `run_battle()` に作戦目標・撤退ポイント・ロールを渡して実行する
+5. `run_battle()` に作戦目標・撤退ポイント・ロールと、プレイヤーとエースの能力・スキル（[渡し方](sigmoid-damage-calculation.md#パイロットの能力とスキルの渡し方)）を渡して実行する
 6. `_save_battle_results()` で結果を保存する
 
 作戦の敵機・友軍は `BattleEntry` にしない。`BattleResult.enemies_info` に戦闘後の状態で入るので、戦歴から再生できる。

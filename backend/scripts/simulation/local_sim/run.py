@@ -40,6 +40,7 @@ from app.services.mission_battle import (
     build_mission_battle,
     objective_result_fields,
 )
+from app.services.pilot_snapshot import collect_unit_pilots
 from app.services.theater_service import BattleConditions
 from scripts.simulation.local_sim.analysis import GenerationAnalyzer, write_report
 from scripts.simulation.local_sim.generations import (
@@ -181,13 +182,20 @@ def run_one_battle(
     player_snapshot = snapshots[player_index]
     others = [s for i, s in enumerate(snapshots) if i != player_index]
 
+    unit_pilots = collect_unit_pilots(snapshots)
     seed_battle_rngs(seed)
     player_unit, enemy_units = prepare_battle_units(
         copy.deepcopy(player_snapshot), copy.deepcopy(others)
     )
     mission_fields: dict = {}
     if mission is None:
-        outcome = run_battle(player_unit, enemy_units, conditions, max_steps=max_steps)
+        outcome = run_battle(
+            player_unit,
+            enemy_units,
+            conditions,
+            max_steps=max_steps,
+            unit_pilots=unit_pilots,
+        )
         win_loss = "WIN" if outcome.player_win else "LOSE"
     else:
         # 作戦ルームと同じく、プレイヤーは全員同じチームで出る。
@@ -212,6 +220,7 @@ def run_one_battle(
             retreat_points=setup.retreat_points,
             unit_assignments=setup.unit_assignments,
             suppression=setup.suppression,
+            unit_pilots=unit_pilots | setup.unit_pilots,
         )
         assert outcome.objective_result is not None
         win_loss = WIN_LOSS_BY_OBJECTIVE_STATUS[outcome.objective_result.status]
