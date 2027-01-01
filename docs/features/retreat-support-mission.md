@@ -71,7 +71,7 @@
 |---|---|
 | 定期バッチ（`run_batch._process_room()`） | `load_mission_masters()`（`app/services/mission_master_loader.py`）で DB から読む。組み立てに失敗した作戦ルームは、警告を出して飛ばす |
 | ソロミッション（`POST /api/battle/simulate`） | 同じく DB から読む。組み立てに失敗すると 500 |
-| ローカルシミュレータ | `fetch` で読んでロスターの `master_mobile_suits` / `ace_pilots` に保存し、`run` はロスターから作る（[local-battle-simulator.md](local-battle-simulator.md#作戦の戦闘)） |
+| ローカルシミュレータ | `fetch` で読んでロスターの `master_mobile_suits` / `ace_pilots` に保存し、`run` はロスターから作る（[local-battle-simulator.md](local-battle-simulator/run.md#作戦の戦闘)） |
 | `retreat_support_bench.py` | `--master-dir` の JSON（既定はテスト用の固定データ）から `mission_masters_from_data()` で作る |
 
 撤退支援（`missions.id = 4`）は、友軍・敵機をすべて機体マスター参照に書き換えた（[作戦マスター](#作戦マスター)）。保存する定義は既定値を省いて書き出すので、直書きの値を持たない。

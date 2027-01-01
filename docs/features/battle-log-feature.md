@@ -161,13 +161,13 @@ Issue #636 で書き込み経路を切り替えた。バッチ（`scripts/run_ba
 50機・177秒の個人戦（`local_sim log-bench` の既定の条件）で、旧形式の 12.3万行・展開後 91MB・gzip 6.5MB が、
 4.9万行・展開後 11.6MB・gzip 0.96MB になる。パース 71ms・ヒープ 16MB（M1 Mac の Node）。Epic #631 の目標値
 （gzip 1.2MB・展開後 20MB・パース 100ms・ヒープ 25MB）をすべて満たす。計測の詳細は
-`docs/features/local-battle-simulator.md` の「計測結果（Issue #634 時点）」。
+[local-battle-simulator/logs.md](local-battle-simulator/logs.md) の「計測結果（Issue #634 時点）」。
 
 ### 旧形式と表示が一致することの確かめ方
 
 `frontend/tests/unit/replayLogParity.test.ts` で、同じ戦闘の旧形式と配信用ログから、ビューアの表示状態が一致することを確かめる。
 戦闘のログはローカルシミュレータの `replay-fixture` で作り、`backend/tests/fixtures/replay_log_parity.json.gz` に置く
-（`docs/features/local-battle-simulator.md` の「replay-fixture」）。
+（[replay-fixture](local-battle-simulator/logs.md#replay-fixture-旧形式と配信用ログの一致テストのログ)）。
 
 | 比べるもの | 比べ方 |
 |---|---|
@@ -234,7 +234,7 @@ gunzip -c <battle_log_id>.ndjson.gz | head
 ```
 
 `/dev/sim` で再生するときは、ローカルシミュレータの `fetch-log` でバトル結果IDから取得する
-（[local-battle-simulator.md](local-battle-simulator.md) の「fetch-log: 本番の解析用ログの取得」、Issue #637）。
+（[fetch-log](local-battle-simulator/logs.md#fetch-log-本番の解析用ログの取得)、Issue #637）。
 
 Cloud Run のサービスアカウントには `objectViewer` と `objectCreator` だけを付けている。削除はライフサイクルルールが行う。
 
@@ -262,7 +262,7 @@ AI の判断のデバッグに使う項目を残すため、配信用ログに�
 ビューアは両方の形式を同じ経路で読むため、`battle_NNN.json` の `logs` を配信用ログに書き換えれば、`/dev/sim` で配信用ログの再生を確かめられる（下の計測はこの方法で行った）。
 
 **端末の負荷:** 50機の戦闘を Chrome（Slow 4G・CPU 4倍スロットリング）の `/dev/sim` で再生し、旧形式と比べた。配信用ログでは約3秒で再生が始まり、約8秒で全件を読み終える。
-時間帯ごとに分けて読み込む方式は採らなかった。計測の詳細は `docs/features/local-battle-simulator.md` の「ブラウザでの計測（Issue #635）」。
+時間帯ごとに分けて読み込む方式は採らなかった。計測の詳細は [ブラウザでの計測](local-battle-simulator/logs.md#ブラウザでの計測)。
 
 ---
 

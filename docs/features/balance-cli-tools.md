@@ -5,7 +5,7 @@
 
 ## ローカルバトルシミュレータ（`local_sim`）との関係
 
-`backend/scripts/simulation/local_sim` の `report` / `compare`（[local-battle-simulator.md](local-battle-simulator.md#report--compare-世代の集計と比較)）と、
+`backend/scripts/simulation/local_sim` の `report` / `compare`（[local-battle-simulator.md](local-battle-simulator/report.md#report--compare-世代の集計と比較)）と、
 本ドキュメントの `run_simulation.py` の `bench` / `compare` / `report` は、別のツールとして残す（Issue #613 で決定）。
 
 | | `run_simulation.py`（ミッション戦） | `local_sim`（ルーム戦） |
