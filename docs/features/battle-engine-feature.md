@@ -5,6 +5,7 @@
 | ファイル | 内容 |
 |---|---|
 | [全体像](battle-engine/overview.md) | 進行方式、AI の 3 階層、ファジィルール、データモデル |
+| [判断の間隔](battle-engine/decision-timing.md) | REF で決まる行動とターゲットの判断の間隔、待たずに判断し直す条件 |
 | [戦略モード](battle-engine/strategy-mode.md) | 戦略モードごとのルールと、戦況による自動遷移 |
 | [移動と間合い](battle-engine/movement.md) | 慣性、ポテンシャルフィールド、交戦距離、ストレイフ |
 | [障害物の回り込みとステップ](battle-engine/obstacle-and-step.md) | 障害物の避け方と、ステップでの回避・踏み込み |

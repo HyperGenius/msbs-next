@@ -41,6 +41,7 @@ from app.engine.constants import (
     UNIT_ROLE_WITHDRAW,
     VALID_STRATEGY_MODES,
 )
+from app.engine.decision_timing import DecisionTimingMixin
 from app.engine.environment import EnvironmentProfile
 from app.engine.firing_exposure import FiringExposureConfig, FiringExposureMixin
 from app.engine.formation import FormationMixin, SquadKey
@@ -210,6 +211,7 @@ class BattleSimulator(
     FormationMixin,
     TargetingMixin,
     AiDecisionMixin,
+    DecisionTimingMixin,
     ActionHandlerMixin,
     MeleeClashMixin,
     StepMoveMixin,
@@ -416,6 +418,7 @@ class BattleSimulator(
                 "current_propellant": unit.max_propellant,
                 "weapon_states": {},
                 "current_action": "MOVE",  # 中階層ファジィ推論で決定した行動
+                "decision": None,  # 直近の判断と、次に判断する時刻 (DecisionState)
                 "velocity_vec": np.zeros(3),  # 現在の速度ベクトル (3D, m/s)
                 "movement_heading_deg": 0.0,  # 移動方向の向き (XZ平面, 度) (Phase 6-1: heading_deg からリネーム)
                 "body_heading_deg": 0.0,  # 胴体（砲塔）の向き (XZ平面, 度) (Phase 6-1)

@@ -354,6 +354,9 @@ python scripts/simulation/engagement_bench.py run --ranges BALANCED,RANGED
 # 両機のパイロット能力を指定する（書かない能力は 0。Issue #601）
 python scripts/simulation/engagement_bench.py run --ranges BALANCED,MELEE --pilot mel=20
 
+# A と B でパイロット能力を変える
+python scripts/simulation/engagement_bench.py run --pilot ref=20 --pilot-b ref=1
+
 # 2 つの結果 JSON を比べる（変更前 → 変更後）
 python scripts/simulation/engagement_bench.py diff \
   results/engagement_before.json results/engagement_after.json
@@ -371,6 +374,7 @@ python scripts/simulation/engagement_bench.py diff \
 | `--strategies` | `AGGRESSIVE,DEFENSIVE,SNIPER,ASSAULT` | 両機に設定する戦略モード |
 | `--ranges` | シナリオごとの組 | 両機に同じ `tactics.range` を設定する |
 | `--pilot` | `sht=1,mel=1,intel=1,ref=1,tou=1,luk=1` | 両機のパイロット能力（`PilotStats` のフィールド名）。書かない能力は 0。`--pilot ""` で全能力 0 |
+| `--pilot-b` | `--pilot` と同じ | B だけのパイロット能力。能力差の影響を見るときに使う |
 | `--suppression` | `off` | [射撃の制圧](battle-engine/mission-and-squad.md#射撃の制圧)。`off` / `on` / 係数の上書き（例: `penalty=0.3,dirs=all`）。書き方は `scripts/simulation/suppression_args.py`。既定はバトルロイヤルと同じ制圧なし |
 | `--output` | なし | 結果 JSON の保存先 |
 
@@ -385,7 +389,7 @@ python scripts/simulation/engagement_bench.py diff \
 | `melee_vs_ranged` | グフ［ヒートロッド＋ザクマシンガン］ vs ガンダム［ビームライフル］ | 1000m | BALANCED×BALANCED、MELEE×RANGED |
 | `melee_only_vs_ranged` | ガンダム［ビームサーベル］ vs ザクII［ザクマシンガン］ | 1000m | BALANCED×BALANCED、MELEE×RANGED |
 
-シナリオはスクリプト内の `SCENARIOS` で定義しています。両機のパイロットステータスは同じ値にそろえます（既定は全項目 1、`--pilot` で変更）。
+シナリオはスクリプト内の `SCENARIOS` で定義しています。両機のパイロットステータスは同じ値にそろえます（既定は全項目 1、`--pilot` で変更。`--pilot-b` で B だけ変えられる）。
 
 ### 指標
 
@@ -407,7 +411,7 @@ python scripts/simulation/engagement_bench.py diff \
 | 戦闘時間 p50 / 時間切れ / 勝率 | 戦闘時間の中央値、最大ステップまで両機が生存した割合、A・B の勝率（時間切れは引き分け） |
 
 * 攻撃時の距離とセクタは、`BattleSimulator._calculate_hit_chance()` をインスタンス単位で包んで記録します。MISS ログにはセクタが載らず、移動後の位置からは攻撃時の距離を復元できないためです。包む処理は乱数を消費しないため、戦闘結果は変わりません（`tests/unit/test_engagement_bench.py` で確認）
-* 再現性のため `random`・`numpy.random`・部位選択用の RNG（`combat._part_hit_rng`）をすべて試行ごとに固定します。ユニット ID も固定値にします
+* 再現性のため `random`・`numpy.random`・部位選択用の RNG（`combat._part_hit_rng`）・エンジンの numpy の生成器（`seed_numpy_rngs()`）をすべて試行ごとに固定します。ユニット ID も固定値にします
 * 行動順の偏りを消すため、奇数シードの試行では B を PLAYER 側にします
 * 結果 JSON には `meta`（作成日時・git リビジョン・シード等）と、シナリオ・条件ごとの集計値（`results.<シナリオ>.<戦略>/<rangeA>x<rangeB>`）、試行ごとの戦闘時間・勝者・格闘ミス最長が入ります
 * `diff` はシードまたは試行回数が異なると警告を出します。パイロット能力が異なるときは、両方の値を表示します
