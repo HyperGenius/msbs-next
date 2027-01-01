@@ -164,7 +164,7 @@ Content-Type: application/json
 `backend/app/engine/combat_preview.py` に `BattleSimulator` インスタンス状態に依存しない純粋関数として実装。
 シグモイドダメージ式（[`docs/features/sigmoid-damage-calculation.md`](./sigmoid-damage-calculation.md)）や
 `calculator.py` のパイロットステータス補正関数をそのまま再利用しており、実戦の挙動と乖離しない。
-確率で起きる回避ステップの命中補正（`battle-engine-feature.md` 42.8）は含めない。
+確率で起きる回避ステップの命中補正（[命中率への補正](battle-engine/obstacle-and-step.md#命中率への補正)）は含めない。
 
 ### 乱数を含む計算への対応
 

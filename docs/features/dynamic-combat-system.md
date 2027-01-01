@@ -454,7 +454,7 @@ class BattleField:
 
 障害物はポテンシャルフィールドの斥力源にしない（Issue #776 で廃止）。引力と釣り合い、縁で止まるため。
 合力から進みたい向きを決めた後、その先に障害物があれば接線の方向へ曲げる。
-詳細は [battle-engine-feature.md 41 章](battle-engine-feature.md#41-障害物の回り込みissue-776) を参照。
+詳細は [障害物の回り込み](battle-engine/obstacle-and-step.md#障害物の回り込み) を参照。
 
 ---
 
@@ -570,7 +570,7 @@ LOS チェック成功 → 従来の命中判定へ
 **LOS 喪失の判定はチーム単位（Issue #615）:**  
 発見済みはチームで共有する（`team_detected_units[team_id]`）。そのため、発見済みから外すのは**チームの生存ユニットの誰からも LOS が通らないとき**だけにする（`TargetingMixin._drop_detections_without_team_los()`）。外した敵の座標は、チームの生存ユニット全員の `last_known_enemy_position` に残す。  
 以前は味方 1 機の LOS が切れただけでチーム全体から外していたため、LOS が通る味方まで敵を見失い、障害物の多い戦場の多数機戦で攻撃が頻繁に途切れていた。1 対 1 では挙動は変わらない。  
-**例外（Issue #855）:** 発砲の露見だけで見つけた敵は、LOS が通っていても時間で切れる。`battle-engine-feature.md` の49章を参照。
+**例外（Issue #855）:** 発砲の露見だけで見つけた敵は、LOS が通っていても時間で切れる。[発砲による露見](battle-engine/detection.md#発砲による露見)を参照。
 
 | 状態 | 挙動 |
 |---|---|
@@ -602,7 +602,7 @@ LOS チェック成功 → 従来の命中判定へ
 
 格闘攻撃（命中判定まで進んだ攻撃）の後、バックステップで約 50m 離れる。退路が塞がっていれば、その場に残る（Issue #778）。  
 再使用待ちなどで攻撃しなかったステップでは、ATTACK と同じ間合い制御で移動する（Issue #598）。  
-詳細は `battle-engine-feature.md` の 42 章を参照。
+詳細は [ステップ](battle-engine/obstacle-and-step.md#ステップ)を参照。
 
 ### 8.2 LOS が遮断された場合の行動
 
@@ -667,7 +667,7 @@ LOS 遮断 AND action == "ATTACK":
 
 互角の攻防が続いたとき、または劣勢のときに、ターゲットから斜め後ろへ下がり、射撃武器に切り替える。
 射撃武器を持たない機体は、下がった後にターゲットの側面へ回り込んで再突入する。
-詳細は `battle-engine-feature.md` 32 章を参照。
+詳細は [膠着検知と仕切り直し（DISENGAGE）](battle-engine/engagement-distance.md#膠着検知と仕切り直しdisengage)を参照。
 
 仕切り直しの後の射撃優先の間、持ち替えポリシー BALANCED は格闘武器から射撃武器へ必ず持ち替える（5.5 節のスコア差の判定は使わない）。
 NEVER / RACK_ONLY / AGGRESSIVE の意味は変えていない。
@@ -741,7 +741,7 @@ DEFAULT_BOOST_COOLDOWN: float = 5.0      # s
 
 # 障害物
 OBSTACLE_MARGIN: float = 50.0           # 陣形の位置を縁から離す距離（m）
-# 回り込みの定数は battle-engine-feature.md 41.4 節を参照
+# 回り込みの定数は battle-engine/obstacle-and-step.md の「障害物の回り込み」を参照
 
 # コンボ
 COMBO_BASE_CHANCE: float = 0.30

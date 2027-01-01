@@ -12,7 +12,7 @@ Issue #601（Epic #594 Sub-Issue 7）。ガレージの戦術設定 `tactics.ran
 
 ### `tactics.range` ごとの挙動
 
-| 設定 | 目標交戦距離（2.3.4） | 間合いの基準武器 | 膠着への粘り | 格闘突入（ENGAGE_MELEE） | 仕切り直しの後の射撃優先 |
+| 設定 | 目標交戦距離（[交戦距離（間合い）の制御](movement.md#交戦距離間合いの制御)） | 間合いの基準武器 | 膠着への粘り | 格闘突入（ENGAGE_MELEE） | 仕切り直しの後の射撃優先 |
 |---|---|---|---|---|---|
 | MELEE | 変えない | 格闘武器 | ×1.5（粘る） | そのまま | ×0.4（すぐ再突入する） |
 | RANGED | 変えない | 射撃武器 | ×0.6（粘らない） | ATTACK にする | ×1.6（射撃を続ける） |
@@ -20,13 +20,13 @@ Issue #601（Epic #594 Sub-Issue 7）。ガレージの戦術設定 `tactics.ran
 | FLEE | 射撃武器は射程の上限 | 射撃武器 | ×0.6（粘らない） | ATTACK にする | ×2.0（距離を取り続ける） |
 
 * **戦略モードとの優先関係**: 目標交戦距離は、戦略モードの倍率（`ENGAGEMENT_RANGE_STRATEGY_MULTIPLIERS`）を掛けた後に `tactics.range` で補正する。FLEE の射撃武器は、倍率によらず `range / (1 + 許容幅の割合)`（許容幅の外側の端が射程に一致する距離）を目標にする。格闘武器の目標距離は変えない
-* **間合いの基準武器**（`MovementMixin._preferred_reference_weapon()`）: 武器選択（`_select_weapon_fuzzy()`）の結果が設定と合わないとき、合う種類の武器に選び直す。再使用待ちの武器も候補に含める（撃つたびに基準が入れ替わり、間合いが揺れるため）。候補が複数あれば射程の長いものを使う。仕切り直しの後の射撃優先中（32.5）は、設定によらず射撃武器を基準にする
+* **間合いの基準武器**（`MovementMixin._preferred_reference_weapon()`）: 武器選択（`_select_weapon_fuzzy()`）の結果が設定と合わないとき、合う種類の武器に選び直す。再使用待ちの武器も候補に含める（撃つたびに基準が入れ替わり、間合いが揺れるため）。候補が複数あれば射程の長いものを使う。仕切り直しの後の射撃優先中（[仕切り直しの実行](engagement-distance.md#仕切り直しの実行)）は、設定によらず射撃武器を基準にする
   * MELEE は遠くでも格闘の間合いへ詰め、途中は射撃武器で撃つ
   * RANGED は近づかれても射撃の間合いを保つため、ばねの力で離れる
-* **膠着への粘り**: 膠着度（32.3）が最大になる攻撃回数と経過時間（`STALEMATE_FULL_ATTACKS` / `STALEMATE_FULL_ELAPSED_SEC`）に倍率を掛ける（`stalemate()` の `patience`）。粘らない設定は、劣勢でなくても早めに仕切り直す
+* **膠着への粘り**: 膠着度（[膠着度・優勢度](engagement-distance.md#膠着度優勢度)）が最大になる攻撃回数と経過時間（`STALEMATE_FULL_ATTACKS` / `STALEMATE_FULL_ELAPSED_SEC`）に倍率を掛ける（`stalemate()` の `patience`）。粘らない設定は、劣勢でなくても早めに仕切り直す
 * **格闘突入**: RANGED / FLEE は、ファジィ推論が ENGAGE_MELEE を選んでも ATTACK にする（`AiDecisionMixin._keeps_range()`）
 * **武器選択**: 格闘武器のスコア（0〜1）に `TACTICS_MELEE_WEAPON_SCORE_BIAS`（MELEE +0.1、RANGED −0.1、FLEE −0.2）を足す。持ち替えポリシー BALANCED の判断にも、足した後のスコアを使う
-* **仕切り直しの後**: 射撃武器を優先する時間（`DISENGAGE_RANGED_PREFERENCE_SEC`）に倍率を掛ける。射撃武器の無い機体が側面から再突入する期間（32.5）も同じ長さになる
+* **仕切り直しの後**: 射撃武器を優先する時間（`DISENGAGE_RANGED_PREFERENCE_SEC`）に倍率を掛ける。射撃武器の無い機体が側面から再突入する期間（[仕切り直しの実行](engagement-distance.md#仕切り直しの実行)）も同じ長さになる
 
 **装備と矛盾する設定**: 使える武器に合わせる。
 
@@ -95,8 +95,8 @@ Issue #601（Epic #594 Sub-Issue 7）。ガレージの戦術設定 `tactics.ran
 
 * 射撃武器を持つ格闘機同士では、設定どおりに間合いが分かれた（MELEE 約 100m、BALANCED 約 200m、RANGED 約 300m、FLEE は射程の上限の約 380m）。MELEE は粘るため仕切り直しが減り、RANGED / FLEE は格闘の間合いに入らないため仕切り直しが 0 になった
 * 格闘専用機同士は、使える武器が格闘だけなので間合いは変わらない（装備と矛盾する設定）。粘りの差だけが仕切り直しの頻度に出た（MELEE で減り、RANGED / FLEE で増える）
-* FLEE を入れた最初の実装では、ゲルググ vs ガンダムの DEFENSIVE・FLEE×FLEE が 10 戦すべて 1 発も撃たずに時間切れになった。32.6 の撃たない膠着の判定を MOVE にも使うようにして、時間切れは 0% になった
-* グフ（MELEE）vs ガンダム[ライフル] は距離 p50 310m のまま変わらない。両機の速度が同じ（80）で、ガンダムが射撃の間合いを保とうと下がるため追いつけない（2.3.4「遅い格闘機は速い射撃機に引き撃ちされる」）。格闘機の接近手段は総合バランス調整（#587）で扱う
+* FLEE を入れた最初の実装では、ゲルググ vs ガンダムの DEFENSIVE・FLEE×FLEE が 10 戦すべて 1 発も撃たずに時間切れになった。[撃たない膠着](engagement-distance.md#撃たない膠着撤退先の無い-retreat-と-move)の判定を MOVE にも使うようにして、時間切れは 0% になった
+* グフ（MELEE）vs ガンダム[ライフル] は距離 p50 310m のまま変わらない。両機の速度が同じ（80）で、ガンダムが射撃の間合いを保とうと下がるため追いつけない（[交戦距離（間合い）の制御](movement.md#交戦距離間合いの制御)「遅い格闘機は速い射撃機に引き撃ちされる」）。格闘機の接近手段は総合バランス調整（#587）で扱う
 * BALANCED の値も変わったのは、パイロット能力 1 による補正（MEL・INT・REF がそれぞれ 2% 前後）と撃たない膠着の判定の変更で、乱数の消費順が変わったため
 * 射撃機同士（ガンダム vs ザクII）の BALANCED / MELEE / RANGED は全指標が変わらない。射撃武器しか持たず、間合いの基準武器が変わらないため
 
@@ -210,7 +210,7 @@ Issue #601（Epic #594 Sub-Issue 7）。ガレージの戦術設定 `tactics.ran
 
 ### 仕様
 
-`priority` に最も合う敵を `_priority_target_ids()` で決め、その敵のファジィのスコア（0〜1）に `PRIORITY_TARGET_SCORE_BONUS`（0.4）を足す。`SUPPORT` / `PROTECT`（39 章）と同じ仕組みで、値も共通。
+`priority` に最も合う敵を `_priority_target_ids()` で決め、その敵のファジィのスコア（0〜1）に `PRIORITY_TARGET_SCORE_BONUS`（0.4）を足す。`SUPPORT` / `PROTECT`（[支援ターゲット選択 SUPPORT / PROTECT](mission-and-squad.md#支援ターゲット選択-support--protect)）と同じ仕組みで、値も共通。
 
 | priority | 加点する敵 |
 |---|---|
@@ -219,7 +219,7 @@ Issue #601（Epic #594 Sub-Issue 7）。ガレージの戦術設定 `tactics.ran
 | `STRONGEST` | 戦略価値（最大 HP + 平均武器威力）が最も高い敵 |
 | `THREAT` | 脅威度（平均武器威力 ÷ 自機の HP × 1000 ÷ 距離）が最も高い敵 |
 | `RANDOM` | 無作為に選んだ 1 機。候補から外れるまで変えない |
-| `SUPPORT` / `PROTECT` | 39 章のとおり。射程では絞らない |
+| `SUPPORT` / `PROTECT` | [支援ターゲット選択 SUPPORT / PROTECT](mission-and-squad.md#支援ターゲット選択-support--protect)のとおり。射程では絞らない |
 
 * `SUPPORT` / `PROTECT` 以外は、最も長い武器の射程内に敵がいれば、その中から選ぶ。いなければ索敵済みの敵全体から選ぶ
 * 同じ値の敵が並んだら全員に加点する。その中の選択はファジィ推論で決まる

@@ -919,7 +919,7 @@ BattleDetailModal
 
 ### 仕切り直し（DISENGAGE）の表示（Issue #599）
 
-バックエンドが仕切り直しの開始時に記録する `DISENGAGE` ログ（`battle-engine-feature.md` 32.7 節）を、次の 3 か所で表示する。
+バックエンドが仕切り直しの開始時に記録する `DISENGAGE` ログ（[膠着検知と仕切り直し（DISENGAGE）](battle-engine/engagement-distance.md#膠着検知と仕切り直しdisengage)）を、次の 3 か所で表示する。
 
 | 場所 | 表示 |
 |---|---|
@@ -943,7 +943,7 @@ BattleDetailModal
 
 ### 鍔迫り合い（MELEE_CLASH）の表示（Issue #600）
 
-バックエンドが記録する `MELEE_CLASH` ログ（`battle-engine-feature.md` 33.4 節）を、次の場所で表示する。
+バックエンドが記録する `MELEE_CLASH` ログ（[鍔迫り合い（正面同士の同時格闘）](battle-engine/engagement-distance.md#鍔迫り合い正面同士の同時格闘)）を、次の場所で表示する。
 ログ 1 件に両機の武器（`weapon_name` と `details.target_weapon_name`）が入っている。
 
 | 場所 | 表示 |
@@ -960,7 +960,7 @@ BattleDetailModal
 
 ### 射撃の制圧（SUPPRESSED）の表示（Issue #716）
 
-作戦の戦闘でバックエンドが記録する `SUPPRESSED` / `SUPPRESSION_END` ログ（`battle-engine-feature.md` 40 章）を、次の場所で表示する。
+作戦の戦闘でバックエンドが記録する `SUPPRESSED` / `SUPPRESSION_END` ログ（[射撃の制圧](battle-engine/mission-and-squad.md#射撃の制圧)）を、次の場所で表示する。
 
 | 場所 | 表示 |
 |---|---|

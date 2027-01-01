@@ -14,7 +14,7 @@
 |------|------|
 | 進行方式 | ターン制（機動性順にソートしたユニットが順番に行動） |
 | AI意思決定 | ルールベース（`tactics.priority` による固定戦術） |
-| ターゲット選択 | `CLOSEST / WEAKEST / STRONGEST / THREAT / RANDOM / SUPPORT / PROTECT` の7択（`SUPPORT` / `PROTECT` は 39 章） |
+| ターゲット選択 | `CLOSEST / WEAKEST / STRONGEST / THREAT / RANDOM / SUPPORT / PROTECT` の7択（`SUPPORT` / `PROTECT` は [支援ターゲット選択 SUPPORT / PROTECT](mission-and-squad.md#支援ターゲット選択-support--protect)） |
 | 移動 | 単純な直線移動（ポテンシャルフィールド未実装） |
 | 索敵 | `sensor_range` 内の敵を即時発見（確率要素なし） |
 | 武器選択 | `active_weapon_index` の固定選択 |

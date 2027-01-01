@@ -111,7 +111,7 @@ Issue #599（Epic #594「交戦距離の制御と膠着の解消」の Sub-Issue
 - **開始・継続・リセット**（`track_engagement()`）: 行動判断のたびに、現在のターゲットとの距離で更新する。ターゲットが変わったら記録を捨てる。`ENGAGEMENT_RECORD_RANGE` の外に `ENGAGEMENT_RECORD_RESET_SEC` いたら記録を捨てる
 - **多対多**: 現在のターゲットとの記録だけを持つ。複数の相手を同時に記録すると、どの相手との膠着かを行動に結び付けにくいため
 - **攻撃の記録**（`record_attack()`）: `CombatMixin._process_attack()` が命中・ミスの処理の後に `_record_attack_exchange()` を呼ぶ。攻撃側と防御側のうち、記録の相手が一致する側だけを更新する。ダメージは攻撃前後の HP の差で数える（格闘コンボと LUK の完全回避を含めるため）。命中はダメージが入った攻撃とする
-- 攻撃のたびに、両機の `last_attack_exchange_at` も更新する（32.6 の「撃たない膠着」に使う）
+- 攻撃のたびに、両機の `last_attack_exchange_at` も更新する（[撃たない膠着（撤退先の無い RETREAT と MOVE）](#撃たない膠着撤退先の無い-retreat-と-move)に使う）
 
 ### 膠着度・優勢度
 
@@ -161,8 +161,8 @@ Issue #599（Epic #594「交戦距離の制御と膠着の解消」の Sub-Issue
 
 - 目標距離（`_disengage_target_distance()`）: 射撃武器の目標交戦距離（#598 の間合い）を `DISENGAGE_DISTANCE_MIN`〜`DISENGAGE_DISTANCE_MAX` に収める。射撃武器が無ければ下限
 - 自分の交戦記録は捨てる。相手の記録は優勢度の累計だけ 0 に戻す（`restart_bout()`）。昔の命中による優勢が残ると、相手がいつまでも膠着とみなさないため。最後の命中からの数えは残す
-- ブーストが使えれば使う（`MovementMixin._start_boost()`）。最大継続時間・EN 枯渇で止まり、仕切り直しを終えるときにも止める。後退中（2.3.1）は始めず、ブースト中に後退へ入ったときも止める。仕切り直しは敵を向いたまま下がるので、ブーストは下がり始めるまでの短い間しか効かない
-- `DISENGAGE` ログを記録する（32.7）
+- ブーストが使えれば使う（`MovementMixin._start_boost()`）。最大継続時間・EN 枯渇で止まり、仕切り直しを終えるときにも止める。後退中（[慣性モデル（物理制約）](movement.md#慣性モデル物理制約)）は始めず、ブースト中に後退へ入ったときも止める。仕切り直しは敵を向いたまま下がるので、ブーストは下がり始めるまでの短い間しか効かない
+- `DISENGAGE` ログを記録する（[膠着検知と仕切り直し（DISENGAGE）](#膠着検知と仕切り直しdisengage)）
 
 **移動**（`MovementMixin._disengage_force()`）: ターゲットから離れる向きを `DISENGAGE_LATERAL_ANGLE_DEG`（35°）横へ傾けた力（`DISENGAGE_REPULSION_COEFF`）。真後ろに下がると、追ってくる相手との距離が開かないため。左右はユニット ID で固定する（ストレイフと同じ `_unit_side_sign()`）。マップ境界の手前では境界へ向かう成分を消す（#598 の間合いと同じ `_suppress_boundary_approach()`）。
 
@@ -193,7 +193,7 @@ Issue #599（Epic #594「交戦距離の制御と膠着の解消」の Sub-Issue
 
 撤退ポイントが無い戦場での RETREAT 自体の見直しは、逃走度（#623）・逃走モード（#624）で扱う。
 
-#601 で、同じ判定を MOVE にも使うようにした。FLEE（34 章）で射程ぎりぎりを保つと、DEFENSIVE のファジィ規則は 400m 以上を FAR とみなして MOVE を選ぶ。
+#601 で、同じ判定を MOVE にも使うようにした。FLEE（[戦術設定（tactics.range）とパイロット能力の反映](tactics.md#戦術設定tacticsrangeとパイロット能力の反映)）で射程ぎりぎりを保つと、DEFENSIVE のファジィ規則は 400m 以上を FAR とみなして MOVE を選ぶ。
 両機とも撃たずに周回し、ゲルググ vs ガンダム（DEFENSIVE・FLEE×FLEE）が全戦時間切れになったため。
 
 ### ログ・セリフ・BattleViewer
@@ -249,7 +249,7 @@ Issue #599（Epic #594「交戦距離の制御と膠着の解消」の Sub-Issue
 
 * 射撃機同士（ガンダム vs ザクII）は全指標が変わらない。射撃武器しか持たない機体は仕切り直さないため
 * グフ vs ガンダム（射撃機）は、ASSAULT の戦闘時間 p50 が 23s → 24s になった以外は変わらない
-* ゲルググ vs ガンダムは DEFENSIVE だけが変わった。時間切れ（10%）は、32.6 の撃たない膠着の対策で 0% になった
+* ゲルググ vs ガンダムは DEFENSIVE だけが変わった。時間切れ（10%）は、[撃たない膠着（撤退先の無い RETREAT と MOVE）](#撃たない膠着撤退先の無い-retreat-と-move)の対策で 0% になった
 * 格闘機同士の 150m 未満の割合は、AGGRESSIVE・DEFENSIVE・ASSAULT で 46〜50% → 31〜42% に下がった（仕切り直しで距離を取る時間が増えたため）。SNIPER は 16% → 20%
 
 **格闘ミス最長 8 秒以内（完了条件）について**: AGGRESSIVE（7.4s）と DEFENSIVE（0.0s）は達成した。SNIPER（13.3s）と ASSAULT（25.8s）は未達。
@@ -269,7 +269,7 @@ Issue #599（Epic #594「交戦距離の制御と膠着の解消」の Sub-Issue
 ## 鍔迫り合い（正面同士の同時格闘）
 
 Issue #600（Epic #594 Sub-Issue 6）。正面同士で両機がほぼ同時に格闘したとき、通常の命中判定をせず「鍔迫り合い」として両機を押し離す。
-斬り合いの後に間合いが生まれ、射撃への切り替えや仕切り直し（32 章）につながる。
+斬り合いの後に間合いが生まれ、射撃への切り替えや[仕切り直し](#膠着検知と仕切り直しdisengage)につながる。
 
 ### 発生条件（`MeleeClashMixin._try_melee_clash()`、`backend/app/engine/melee_clash.py`）
 
@@ -292,11 +292,11 @@ Issue #600（Epic #594 Sub-Issue 6）。正面同士で両機がほぼ同時に�
 
 ### 効果（`_resolve_melee_clash()`）
 
-* 両機の格闘は攻撃したものとして再使用待ちに入る（`_consume_attack_resources()`）。ダメージ・格闘コンボ・斬った後のバックステップ（42 章）は無い
+* 両機の格闘は攻撃したものとして再使用待ちに入る（`_consume_attack_resources()`）。ダメージ・格闘コンボ・斬った後のバックステップ（[ステップ](obstacle-and-step.md#ステップ)）は無い
 * 押し離す間隔を `MELEE_CLASH_SEPARATION_MIN`〜`MELEE_CLASH_SEPARATION_MAX`（80〜120m）から一様に選び、押す力の比で両機に分ける（`push_shares()`）。押す力の弱い側が大きく飛ばされる。1 機の受け持ちは `MELEE_CLASH_PUSH_SHARE_MAX`（70%）まで
   * 押す力（`_clash_power()`）= 武器の威力 × 機体の格闘適性（`melee_aptitude`）×（1 + パイロットの MEL × `MELEE_CLASH_MEL_WEIGHT`）
 * 両機の速度（`velocity_vec`）を 0 にする。突進の速度が残ると押し離しを打ち消すため
-* 交戦記録（32.2）には、両機が互いに 1 回ずつ外した攻撃として残す（`_record_attack_exchange()` をダメージ 0 で 2 回）。攻撃回数と最後の命中からの攻撃回数が増え、膠着度（32.3）が上がる
+* 交戦記録（[交戦記録（backend/app/engine/engagement.py）](#交戦記録backendappengineengagementpy)）には、両機が互いに 1 回ずつ外した攻撃として残す（`_record_attack_exchange()` をダメージ 0 で 2 回）。攻撃回数と最後の命中からの攻撃回数が増え、膠着度（[膠着度・優勢度](#膠着度優勢度)）が上がる
 
 ### 押し離しの移動（慣性モデル）
 
@@ -305,7 +305,7 @@ Issue #600（Epic #594 Sub-Issue 6）。正面同士で両機がほぼ同時に�
 * `start_knockback()`: `MELEE_CLASH_KNOCKBACK_SEC`（0.8 秒）で速度が 0 になり、合計で受け持ちの距離だけ進む初速と減速度を決める
 * `MovementMixin._apply_inertia()` が機体自身の速度による移動に、`_advance_knockback()` の移動量を足す。1 ステップの移動量は速度の平均で求めるので、合計は受け持ちの距離に一致する
 * マップの外へ出る分は境界で止める。`_boundary_repulsion()` では押し戻せない速さのため
-* 押し離されている間は、踏み込みもバックステップもしない（42 章）。押し離しを打ち消さないため。ステップの途中で鍔迫り合いになったら、両機のステップを打ち切る
+* 押し離されている間は、踏み込みもバックステップもしない（[ステップ](obstacle-and-step.md#ステップ)）。押し離しを打ち消さないため。ステップの途中で鍔迫り合いになったら、両機のステップを打ち切る
 
 ### ログ・セリフ・BattleViewer
 
