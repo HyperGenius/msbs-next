@@ -19,14 +19,7 @@
 | 色 | `0x4488ff`（青系） |
 | 対象 | 自機のみ（敵MSには表示しない） |
 
-```typescript
-// MobileSuitMesh.tsx 内部
-const headingRad = (heading * Math.PI) / 180;
-const dir = new THREE.Vector3(
-    Math.sin(headingRad), 0, Math.cos(headingRad)
-).normalize();
-const arrow = new THREE.ArrowHelper(dir, origin, 0.8, 0x4488ff, 0.3, 0.2); // 長さは機体の高さに対する比率
-```
+`heading` は XZ 平面の角度で、Three.js の向きは `(cos, 0, sin)` になる。0 度が +X。矢印の寸法は、機体の高さに対する比率で決める（`HEADING_ARROW`）。
 
 ### 2. ターゲット照準線
 
@@ -49,42 +42,20 @@ const arrow = new THREE.ArrowHelper(dir, origin, 0.8, 0x4488ff, 0.3, 0.2); // �
 | リング色 | `0xff4444`（赤系） |
 | 表示条件 | `isTargeted === true`（`enemy.id === playerState.targetId`） |
 
-### データフロー
+### 4. 自機の識別リング
 
-```
-BattleLog (heading, target_id in TARGET_SELECTION)
-  → getBattleSnapshot → UnitSnapshot.heading / UnitSnapshot.targetId
-  → BattleViewer.playerState (heading, targetId を自動引き継ぎ)
-  → BattleScene
-      ├── MobileSuitMesh (player) : heading prop → 向き矢印
-      ├── MobileSuitMesh (enemy)  : isTargeted prop → ハイライトリング
-      └── TargetLine              : playerPos + targetPos → 照準線
-```
+導入: Issue #426
 
-### UnitSnapshot 拡張
+機体が密集すると、自機を見失いやすい。自機の足元に、常に点滅する青いリングを出す（`MobileSuitMesh` の `isSelf`）。
 
-```typescript
-interface UnitSnapshot {
-    pos: { x: number; y: number; z: number };
-    hp: number;
-    en: number;
-    ammo: Record<string, number>;
-    warnings: WarningType[];
-    heading?: number;    // 現在の胴体向き（度数法）
-    targetId?: string;   // 現在のターゲットMS ID
-}
-```
+| リング | 色 | 半径（機体の高さに対する比率） | 見分け方 |
+|---|---|---|---|
+| 自機 | `#4488ff`（向き矢印と同じ） | 0.38〜0.48 | 太い。点滅する |
+| ターゲット | `#ff4444` | 0.28〜0.36 | 細い。自機には付かない |
 
-### 実際に使用した武器の特定（EN/弾薬消費計算）
-
-`getBattleSnapshot`（`useBattleSnapshot.ts`）は ATTACK ログの EN/弾薬消費を計算する際
-（EN は `details.en` の無い旧ログのみ。[EN ゲージ](#en-ゲージ) を参照）、
-`BattleLog.weapon_id` から `initialMs.weapons` 内の該当武器を検索して使用する。
-
-- `log.weapon_id` が存在する場合: 一致する武器を `initialMs.weapons` から検索
-- `log.weapon_id` が存在しない場合（旧バトルログとの後方互換）、または一致する武器が見つからない場合: 先頭武器（`initialMs.weapons[0]`）にフォールバック
-
-`BattleLog` には `is_crit`（クリティカルヒット判定）も含まれる（バックエンドの `combat.py` で判定済みのbool値をそのまま保持）。
+- 新しい色は足さず、太さと点滅で区別する。配色の決まりは `frontend/CLAUDE.md` の「BattleViewerの配色パレット」を参照
+- 「YOU」などの文字は、見づらくなるので付けない
+- 機体の揺れと反動で動かないよう、揺らすグループの外に置く
 
 ---
 
@@ -109,7 +80,7 @@ EN 不足は3Dシーン上のアイコンではなく、この EN ゲージの�
 
 - 基準値にするログは `ATTACK` / `MISS`（EN 武器）、`BOOST_START`、`BOOST_END`。
 - `en_recovery` / `boost_en_cost` が未指定の機体はバックエンドの既定値（100 /s、5.0 /s）を使う（`utils/index.ts` の `DEFAULT_EN_RECOVERY` / `DEFAULT_BOOST_EN_COST`）。
-- `details.en` の無い旧ログは、従来どおり ATTACK ログごとに `en_cost` を減算する（回復は反映しない）。
+- `details.en` の無い旧ログは、ATTACK ログごとに `en_cost` を減算する（回復は反映しない）。
 - 基準値とブースト状態は `SnapshotCache` のエントリに持つため、シークで巻き戻したときも先頭からの再計算で同じ値になる。
 - 返す EN は小数を含む。表示時に `Math.round()` する。
 
@@ -135,13 +106,7 @@ EN 比率が `EN_WARNING_THRESHOLD`（20%）未満の間、ゲージと「EN:」
 - 一時停止中は再生位置が変わらないため発火しない。巻き戻した場合は点滅を解除し、過去のイベントでは発火させない。
 - 「最善の武器が EN 不足で選択候補から外れた」ケースは対象外。
 
-### 4. 3Dシーンの EN 不足アイコンの廃止
-
-`MobileSuitMesh` の ⚡「EN不足」アイコンと、`getBattleSnapshot` の `'energy'` 警告を削除した（`WarningType` からも削除）。
-従来の EN 推定は減る一方だったため、一度点灯すると消えず実態と逆の情報を出していた。
-弾切れ・クールダウンのアイコンは従来どおり。
-
-### 5. Storybook
+### 4. Storybook
 
 `BattleViewer/Scenario` の `EnShortage` で、連射による減少 → ブーストで枯渇（点滅）→ EN 不足の WAIT が 2 回（点滅し直し）→ 回復 を確認できる。
 
@@ -219,7 +184,6 @@ EN 比率が `EN_WARNING_THRESHOLD`（20%）未満の間、ゲージと「EN:」
 
 * 寿命を実時間で数えるのは、リプレイが 0.1 秒刻みで進むため。`getBattleSnapshot()` の時刻判定で 0.15 秒にすると、画面には 2 コマ（約 200ms）出てしまう。
 * `index.tsx` が現在時刻のログ（`timestampLogs`）に自機の DISENGAGE があるかを `hasDisengageLog()` で調べ、その時刻を `BattleScene` の `playerDisengagedAt` に渡す。次のコマで `null` に戻るが、アイコンは寿命が尽きるまで出し続ける。
-* 以前の「↩ 仕切り直し」の状態表示（`WarningType` の `disengage`、Issue #599）は削除した。
 
 ---
 
@@ -263,8 +227,6 @@ EN 比率が `EN_WARNING_THRESHOLD`（20%）未満の間、ゲージと「EN:」
 
 ## 敵機HPパネルの複数機対応（`BattleOverlay.tsx`）
 
-テキストログ廃止に伴い3Dビューアが唯一の状況把握手段になったため、敵HPパネルを拡張した:
-
 - 自機が現在攻撃対象にしている敵機（`currentTargetId`）を常に最上段に固定し `TGT` バッジを表示する
 - 表示件数を `MAX_VISIBLE_ENEMIES`（2機）に制限し、超過分は「…他N機」で省略する
 
@@ -276,14 +238,7 @@ EN 比率が `EN_WARNING_THRESHOLD`（20%）未満の間、ゲージと「EN:」
 
 ---
 
-## 削除・整理したもの
+## テキストのログ一覧
 
-- `frontend/src/components/history/BattleLogViewer.tsx`
-- `frontend/src/hooks/useBattleLogic.ts`（自機フォーカスフィルタ。用途が `BattleLogViewer` のみだったため）
-- `frontend/src/utils/logFormatter.ts` の `isProductionDebugLog()`/`formatBattleLogs()`（同上、未使用化のため削除）
-- `BattleDetailModal` の `mobileSuits` prop・`useMobileSuits()` 呼び出し（`ownedMobileSuitIds` が
-  `BattleLogViewer` 専用だったため、フェッチごと不要になった）
-
-`frontend/src/utils/logFormatter.ts` の `formatBattleLog()` 本体（距離/命中率/ダメージの抽象化・スタイル判定）は
-`frontend/src/components/Dashboard/DevSimulationPanel.tsx`（開発環境専用の即時シミュレーションパネル）が
-引き続き利用しているため削除していない。
+バトル結果の画面では、テキストのログ一覧を出さない。出来事は、3D シーン・HUD ログ・チャプタートラックで伝える（Issue #521）。
+`formatBattleLog()`（`utils/logFormatter.ts`）は、開発用の `DevSimulationPanel` だけが使う。この文書で「ログ一覧」と書いているのは、このパネルの表示を指す。

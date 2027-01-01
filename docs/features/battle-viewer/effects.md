@@ -15,9 +15,6 @@
 射線（発射側 → 被弾側） → 発射側の武器名 → 着弾フラッシュ → 上昇する数字 → HP バーのチップ → HUD ログ
 ```
 
-以前の `AttackLine`（止まって表示される線）・`ProjectileMesh`（800ms で飛ぶ弾）・`HitEffectMesh`（パーティクル）・
-`BattleEventDisplay`（ユニット上方に武器名とテキストをまとめて表示）は、この方式に置き換えて削除した。
-
 ---
 
 ### 1. データフロー
@@ -90,7 +87,7 @@ BattleOverlay
 | MISS | `MISS` | なし | 16px |
 
 - Critical は攻撃側に `CRITICAL HIT!!` を出さず、被弾側の数字（サイズ・補足ラベル）と大きいフラッシュで表現する。
-  被弾した機体メッシュのフラッシュ（`MobileSuitMesh` の `isFlashing`）は従来どおり。
+  被弾した機体メッシュのフラッシュ（`MobileSuitMesh` の `isFlashing`）は、これとは別に出す。
 - RESIST の判定文字列（「対ビーム装甲により」「対実弾装甲により」）は現行バックエンドの文言と一致しないため、
   本番ではまだ発火しない（Issue #529 で対応予定）。
 - CSS のキーフレーム（`bv-weapon-label` / `bv-number-rise` / `bv-number-fade` / `bv-flash-ring` / `bv-flash-core`）は
@@ -119,7 +116,6 @@ BattleOverlay
 - シークで時刻を戻して HP が増えた場合は、本体・チップともにトランジション無しで幅を合わせる。
   前回の HP は `useRef` で持ち、`useLayoutEffect` で描画前に `style.transition` を書き換える
   （ブラウザは変更後の `transition` で幅のトランジションを判定するため）。
-- 以前の `animate-pulse` による点滅は削除した（`HpBar` は `timestampLogs` 等を受け取らなくなった）。
 
 ### 7. HUD ログ行（`BattleOverlay` / `useHudAttackLog`）
 
@@ -133,11 +129,9 @@ BattleOverlay
   5 件たまるか、リプレイ時刻で 3 秒（`HUD_LOG_MAX_AGE_SECONDS`）以上前のログに着いたら止める。
   - 3 秒の間はフェードさせない。3 秒経った行は消え、攻撃が止むと HUD ログは空になる（枠も消える）。
   - リプレイ時刻で数えるので、一時停止中は行が消えない。シークしても表示が合う。
-  - 名前の分からない行は件数に数えない。以前は直近 12 件（`limit * 4`）を取ってから名前で絞っていたため、
-    未索敵の機体同士の交戦が多い戦闘（部屋の定員は初期値で 50 機）で、名前の分からないログ 12 件に表示中の行が
-    押し出されて一瞬で消えていた（17.8 秒に出た行が 18.0 秒に消えた）。
+  - 名前の分からない行は件数に数えない。数えると、未索敵の機体同士の交戦が多い戦闘で、表示中の行が押し出されて一瞬で消える。
   - 計測（engagement_bench の 6 シナリオ × 6 戦）: 1 対 1 のイベント頻度は毎秒 1.4〜1.6 件で、
-    直近 3 秒に入る件数は中央値 5〜6 件。行の表示時間の中央値は 1.7 秒から 2.8 秒に延びた。
+    直近 3 秒に入る件数は中央値 5〜6 件。行の表示時間の中央値は 2.8 秒。
 - `formatBattleLog()`（`utils/logFormatter.ts`）との共通化は見送った。`formatBattleLog()` は backend の
   message 文字列を加工する関数で、HUD ログは `actor_id` / `target_id` / `weapon_name` / `damage` から組み立てるため。
 

@@ -2,7 +2,7 @@
 
 ## 概要
 
-`BattleViewer` はバトルヒストリー詳細モーダル内で使用される 3D リプレイビューアコンポーネントです。  
+`BattleViewer` はバトルの 3D リプレイビューアです。
 バトルログを時系列に沿って再生し、モビルスーツの動きや戦闘結果をリアルタイムで可視化します。
 
 ---
@@ -19,6 +19,7 @@
 | [状態と出来事の表示](battle-viewer/feedback.md) | 向きとターゲット、EN ゲージ、チャプタートラック、仕切り直し・鍔迫り合い・制圧、敵機 HP |
 | [戦果とデブリーフィング](battle-viewer/result-summary.md) | 詳細モーダルのタブ、戦果サマリー、部位別命中、オペレーター |
 | [機体の 3D モデル](battle-viewer/mobile-suit-models.md) | 機体と武器の形、**機体や武器を足す手順**、姿勢と動き |
+| [位置と状態の計算](battle-viewer/snapshot.md) | 位置の補間と外挿、差分更新キャッシュ、メモ化 |
 | [Storybook での演出の確認](battle-viewer/storybook.md) | ストーリーの一覧と、作るときの注意 |
 
 ---
@@ -27,10 +28,25 @@
 
 ```
 BattleDetailModal
-├── BattleViewer               # 3D リプレイビューア本体
-└── TurnController             # 再生コントローラー（タイムライン操作）
-    └── シークバー + 再生/一時停止/停止ボタン
+├── ModalHeader                        # 勝敗・バトル名・閉じるボタン（1行）
+└── BattleReplayPanel
+    ├── 「リプレイ」タブ（最初に開く）
+    │   ├── BattleViewer               # 3D リプレイビューア（敵機 HP・EN ゲージ・HUD ログ）
+    │   ├── ChapterTrack               # チャプタートラック（3Dビューア直下に常駐）
+    │   └── TurnController             # タイムライン操作
+    ├── 「戦果」タブ
+    │   └── BattleSummaryPanel         # 戦果サマリー
+    │       ├── 撃墜数 / EXP / CREDITS（stat card。報酬が無い /dev/sim では撃墜数だけ）
+    │       ├── 戦利品
+    │       ├── OperatorMessage        # オペレーターの総評（Issue #799）
+    │       ├── 被攻撃回数 / 索敵成功（stat card）
+    │       ├── 命中率（useWeaponAccuracySummary）
+    │       └── PartHitSummaryTable
+    └── 「デブリーフィング」タブ        # 所見の集計があるバトルだけ（Issue #799）
+        └── DebriefingPanel            # オペレーターのひとことと、所見カード（最大3件）
 ```
+
+`BattleViewer` は、ホームの再生と `/dev/sim` でも使います。
 
 ---
 
@@ -39,6 +55,7 @@ BattleDetailModal
 | ファイル | 役割 |
 |---------|------|
 | `frontend/src/components/history/BattleDetailModal.tsx` | モーダル全体 |
+| `frontend/src/components/history/BattleReplayPanel.tsx` | リプレイ・戦果・デブリーフィングのタブ |
 | `frontend/src/components/history/TurnController.tsx` | タイムライン操作コントローラー |
 | `frontend/src/components/history/BattleSummaryPanel.tsx` | 戦果サマリー（Issue #521） |
 | `frontend/src/components/history/DebriefingPanel.tsx` | デブリーフィング（Issue #799） |

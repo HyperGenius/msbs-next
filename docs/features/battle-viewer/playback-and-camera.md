@@ -19,6 +19,8 @@
 |------|----|------|
 | `currentTimestamp` | `number` | 現在の再生位置（秒） |
 | `maxTimestamp` | `number` | 最大タイムスタンプ（秒） |
+| `isStreaming` | `boolean` (optional) | ログを読み込み中か |
+| `isHidden` | `boolean` (optional) | リプレイの画面が隠れているか |
 | `onTimestampChange` | `(timestamp: number) => void` | タイムスタンプ変更コールバック |
 
 ### ボタン構成
@@ -33,10 +35,11 @@
 
 ### 自動再生ロジック
 
-- 実時間 **100ms ごとに `currentTimestamp` を +0.1s** 進める（1倍速）
-- `useEffect` + `setInterval` で実装
-- `isPlaying` ステートで再生状態を管理
-- `currentTimestamp >= maxTimestamp` になったら `isPlaying = false` に自動セット
+- 実時間と同じ速さで、`currentTimestamp` を 0.1 秒ずつ進める。速度の切り替えは無い（#871）
+- `requestAnimationFrame` で、フレーム間の経過時間を積算し、0.1 秒分たまるごとに進める。1 フレームが遅れても、次のフレームでまとめて追いつく。
+  `setInterval` は遅れを取り戻さず、負荷が高いと実時間からずれていくため使わない（Issue #467）
+- `maxTimestamp` に着いたら止める。ログの読み込み中（`isStreaming`）は止めず、続きが届くのを待って再開する（Issue #494）
+- リプレイ以外のタブを開いたとき（`isHidden`）は一時停止し、戻っても自動では再開しない
 
 ### シークバー
 
@@ -81,7 +84,7 @@ Three.js（`@react-three/fiber`）を使用した 3D バトルリプレイビュ
 
 | フック | 役割 |
 |--------|------|
-| `useBattleSnapshot` | タイムスタンプに対応するスナップショット取得 |
+| `useBattleSnapshot` | タイムスタンプに対応するスナップショット取得（[位置と状態の計算](snapshot.md)） |
 | `useBattleEvents` | 攻撃・ダメージイベントの管理 |
 
 ### 索敵による表示制御
@@ -118,44 +121,22 @@ BattleViewer
 
 ---
 
-## BattleScene カメラ初期化
+## カメラの初期位置
 
-### 概要
+開いたときに、自機の最初の位置を中心にカメラを置く。`CameraInitializer`（`BattleScene.tsx`）が、マウントしたときに 1 回だけ行う。
 
-モーダルオープン時（`BattleScene` マウント時）に、自機MSの初期位置を中心にカメラを自動配置する。
+| 項目 | 値（Three.js の座標） |
+|---|---|
+| カメラの位置 | `[px + 50, py + 50, pz + 50]` |
+| 注視点（`OrbitControls` の `target`） | `[px, py, pz]` |
 
-### 仕様
-
-- `CameraInitializer` コンポーネント（`Canvas` の子）が `useEffect` でマウント時に1回だけ実行
-- カメラ位置: `[px + 50, py + 50, pz + 50]`（自機初期 Three.js 座標からの固定オフセット）
-- `OrbitControls` の target（注視点）: `[px, py, pz]`（自機初期 Three.js 座標）
-- 座標変換: `scale = 0.05`、`game.x/y/z → three.x/y/z` の直接対応（`MobileSuitMesh` 等 BattleViewer 全体と統一。ゲームエンジン側は `x`/`z` が地面平面、`y` が高度（通常0）。以前は `game.z → three.y` / `game.y → three.z` と軸が入れ替わっており、障害物・機体とも本来の配置が「高さ」方向に潰れて平面的に見える不具合があった（Issue #433 で修正）
-
-### 実装詳細
-
-```typescript
-// BattleScene.tsx 内部
-const POSITION_SCALE = 0.05;
-
-function CameraInitializer({ px, py, pz, controlsRef }) {
-    const { camera } = useThree();
-    useEffect(() => {
-        camera.position.set(px + 50, py + 50, pz + 50);
-        if (controlsRef.current) {
-            controlsRef.current.target.set(px, py, pz);
-            controlsRef.current.update();
-        }
-    }, []); // マウント時のみ実行（ユーザー操作後のカメラ位置には干渉しない）
-    return null;
-}
-```
-
-- `useRef` で自機MS初期位置をキャプチャするため、タイムスタンプ更新時に再計算されない
-- ユーザーがカメラを操作した後はカメラ位置・target を変更しない
+- **座標の変換:** ゲームの座標に 0.05 を掛け、x・y・z をそのまま対応させる。`x` と `z` が地面、`y` が高さ。軸を入れ替えると、障害物と機体の配置が高さの方向に潰れる（Issue #433）
+- **ログを待つ:** ログを読み込むまでは `BattleViewer` をマウントせず、同じ大きさの「ビューアを準備中...」を出す（`BattleReplayPanel`）。ログが無い状態では自機の位置が確定せず、カメラが自機のいない場所に固定されてしまうため（Issue #425）
+- ユーザーがカメラを動かした後は、位置も注視点も変えない。例外は、次のチャプタージャンプだけ
 
 ---
 
-## BattleScene カメラ操作
+## カメラの操作
 
 導入: Issue #677
 
@@ -174,11 +155,16 @@ function CameraInitializer({ px, py, pz, controlsRef }) {
 - ズーム範囲は `minDistance={30}` 〜 `maxDistance={150}`
 - ビューアのコンテナには `touch-none` を付け、ブラウザのスクロール・ピンチズームがタッチを奪わないようにしている
 
-### タッチ操作が効かなかった不具合の修正
+- `touches` は、数値ではなく `THREE.TOUCH` の定数で指定する。`OrbitControls` は、1 本指で `ROTATE` / `PAN`、2 本指で `DOLLY_PAN` / `DOLLY_ROTATE` しか受け付けず、数値を取り違えるとタッチ操作がすべて無視される
 
-`touches` を数値リテラル `{ ONE: 2, TWO: 1 }` で指定していた。three.js の定数は `TOUCH = { ROTATE: 0, PAN: 1, DOLLY_PAN: 2, DOLLY_ROTATE: 3 }` のため、実際には1本指が `DOLLY_PAN`、2本指が `PAN` になっていた。`OrbitControls` は1本指で `ROTATE` / `PAN`、2本指で `DOLLY_PAN` / `DOLLY_ROTATE` しか受け付けないので、タッチ操作がすべて無視されていた（マウス操作は `touches` を使わないため影響なし）。
+### チャプタージャンプでの再センタリング
 
-値の取り違えを防ぐため、`THREE.TOUCH.ROTATE` / `THREE.TOUCH.DOLLY_PAN` の定数で指定するよう修正した。
+導入: Issue #524
+
+チャプターを押して移動したときだけ、注視点を自機の位置へ動かす。自動再生とシークバーでは動かさない。
+
+- 時刻の変化だけでは、チャプターかシークバーかを区別できない。`BattleReplayPanel` の `handleChapterSeek` が `recenterToken` を増やし、`CameraRecenterer` がその変化を見て動かす
+- 変えるのは注視点だけ。カメラの位置を変えず、ユーザーが選んだズームと角度をできるだけ保つ
 
 ---
 
@@ -193,7 +179,7 @@ function CameraInitializer({ px, py, pz, controlsRef }) {
 - `BattleViewer` 自身も、渡された `currentTimestamp` を上限で丸める。呼び出し側が上限を渡し忘れても、撃破後は描画しない。
 - 撃破時刻に達すると、自機の機体を消して `DestroyedExplosion`（`scene/`）で爆発を1回再生し、画面を少し暗くする。
 - 爆発が終わる頃（`EXPLOSION_DURATION_MS`）に `BattleEndingWindow` がウィンドウを開き、「撃破されました」を表示する。2秒後に結果の表示へ切り替える（[終了演出](#終了演出)）。
-- 撃破のないバトルは従来どおりログ末尾まで再生できる。ログのストリーミング中でも、撃破を見つけた時点で続きのログを待たずに上限が確定する。
+- 撃破のないバトルは、ログ末尾まで再生できる。ログのストリーミング中でも、撃破を見つけた時点で続きのログを待たずに上限が確定する。
 - Storybook の `BattleViewer/Scenario` の `PlayerDestroyed` で確認できる（撃破は5.0秒、上限は8.0秒）。
 
 ---

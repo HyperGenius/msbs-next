@@ -70,12 +70,6 @@ npm run storybook   # http://localhost:6006 → BattleViewer/Effects, BattleView
 - アニメーションが `Date.now()` / `useFrame` に依存するため、Chromatic 等のビジュアルリグレッションには使っていない。
   `npx vitest run --project storybook` による描画スモークテストの対象にはなる。
 
-### ストーリー整備時に判明した既知の挙動
+### 既知の挙動
 
-- RESIST 演出（`RESIST xx%`）は、フロントの判定文字列（「対ビーム装甲により」「対実弾装甲により」）が
-  現行バックエンドのメッセージと一致しないため本番で発火しない。Issue #529 で対応予定のため、
-  Effects ストーリーには RESIST を含めていない。
-- 格闘コンボは、以前は同時刻の `ATTACK` ログが先にアクター側の演出枠を使うため 3D 上の「N HIT COMBO!!」が
-  表示されていなかった。Issue #531 で演出枠の仕組みを廃止し、被弾側の `NHIT COMBO` 付きの数字として表示するようにした
-  画面中央に「×N / NCombo XXXダメージ!!」を出していた `ComboEffect` オーバーレイは、
-  被弾側の数字と情報が重複し、`animate-bounce` で跳ねるため削除した。
+RESIST 演出（`RESIST xx%`）は、フロントの判定文字列（「対ビーム装甲により」「対実弾装甲により」）がバックエンドの文言と一致しないため、本番で出ない。Issue #529 で直すまで、Effects ストーリーには含めない。
