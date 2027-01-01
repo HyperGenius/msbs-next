@@ -1135,6 +1135,8 @@ class MovementMixin(ObstacleAvoidanceMixin, PatrolMixin):
         resources["boost_cooldown_remaining"] = getattr(
             actor, "boost_cooldown", DEFAULT_BOOST_COOLDOWN
         )
+        # 突入の行動を続けると、ブーストなしで敵へ近づき続ける。
+        self._interrupt_decision(actor)  # type: ignore[attr-defined]
         self._log_boost_end(
             actor, cancel_reason, reason_code, resources.get("current_en", 0.0)
         )

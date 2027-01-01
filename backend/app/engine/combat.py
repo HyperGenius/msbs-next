@@ -757,6 +757,7 @@ class CombatMixin:
         """攻撃 1 回を両機の交戦記録に加え、最後に攻撃した・された時刻を更新する.
 
         ダメージを与えた側は、仕切り直しの後の射撃優先を終える。
+        ダメージを受けた側は、間隔を待たずに判断し直す。
         """
         actor_resources = self.unit_resources[actor.id_str]  # type: ignore[attr-defined]
         target_resources = self.unit_resources[target.id_str]  # type: ignore[attr-defined]
@@ -775,6 +776,7 @@ class CombatMixin:
         target_resources["last_attack_exchange_at"] = self.elapsed_time  # type: ignore[attr-defined]
         if damage > 0:
             actor_resources["ranged_preference_until"] = 0.0
+            self._interrupt_decision(target)  # type: ignore[attr-defined]
 
     def _is_fire_arc_blocked(
         self,

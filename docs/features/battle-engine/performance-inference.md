@@ -36,6 +36,8 @@
 
 ### 実装: ステップ内キャッシュ + 撃破時の即時無効化
 
+> 注: Issue #806 で、[判断の間隔](decision-timing.md)の間は前回のターゲットをこのキャッシュへ引き継ぐようにした。
+
 `TargetingMixin._select_target_fuzzy()` をキャッシュ付きの薄いラッパーにし、実処理は
 `_select_target_fuzzy_uncached()` に切り出した（`app/engine/targeting.py`）。
 

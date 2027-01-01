@@ -302,29 +302,10 @@ class TargetingMixin:
     def _get_reaction_delay(self, actor: MobileSuit) -> int:
         """発見後に攻撃を開始するまでのリアクション遅延ステップ数を返す.
 
-        将来の拡張ポイント:
-        - パイロット熟練度（REF: 反射神経 / DEX: 器用さ）が高いほど遅延が短い
-        - 認識中の敵 MS 数が多いほど遅延が増加（認知負荷モデル）
-
-        Args:
-            actor: 行動するユニット
-
-        Returns:
-            遅延ステップ数（1 ステップ = dt 秒、デフォルト 0.1s）
+        REF では変えない。REF の反応の差は判断の間隔で付けており、
+        ここでも変えると、交戦中に現れた敵への対応が二重に遅れるため。
         """
-        # --- 現時点: 固定値 1 ステップ ---
-        base_delay: int = 1
-
-        # --- 将来の実装例（コメントアウト） ---
-        # # パイロット熟練度による短縮（REF ステータスを参照）
-        # ref = self.player_pilot_stats.ref  # 0〜100
-        # base_delay = max(1, 3 - ref // 40)  # REF 0-39: 3ステップ / 40-79: 2 / 80+: 1
-        #
-        # # 認識中の敵 MS 数が多いと遅延増加（認知負荷）
-        # tracked_count = len(self.team_detected_units.get(actor.team_id, set()))
-        # base_delay += max(0, (tracked_count - 3) // 2)  # 3機超えるごとに +1
-
-        return base_delay
+        return 1
 
     def _get_detected_targets(self, actor: MobileSuit) -> list[MobileSuit] | None:
         """actorの所属チームが索敵済みの敵候補を返す（リアクション遅延チェック付き）.

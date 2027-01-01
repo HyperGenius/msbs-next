@@ -36,8 +36,8 @@
 | 階層 | 決めること | 更新 | 仕組み |
 |---|---|---|---|
 | 戦略 | `StrategyMode`（攻勢・防衛・狙撃・突撃・撤退） | 10 ステップごと、チーム単位 | 条件の表（[戦略モードの自動遷移](strategy-mode.md#戦略モードの自動遷移)） |
-| 行動選択 | 攻撃・移動・突入・仕切り直し・撤退など | 毎ステップ | ファジィ推論（`behavior_selection`） |
-| 詳細行動 | 狙う敵と使う武器 | 毎ステップ | ファジィ推論（`target_selection`・`weapon_selection`） |
+| 行動選択 | 攻撃・移動・突入・仕切り直し・撤退など | [REF で決まる間隔](decision-timing.md) | ファジィ推論（`behavior_selection`） |
+| 詳細行動 | 狙う敵と使う武器 | 敵は行動と同じ間隔、武器は毎ステップ | ファジィ推論（`target_selection`・`weapon_selection`） |
 
 戦略モードを変えると、下の 2 階層が使うルールセットも切り替わる。
 入力変数とルールは [fuzzy-engine.md](../fuzzy-engine.md)、プレイヤーの戦術設定の効き方は [戦術設定と逃走](tactics.md) を参照。
@@ -63,6 +63,7 @@ JSON の形は [fuzzy-engine.md](../fuzzy-engine.md) の「JSON スキーマ」�
 |---|---|
 | `status` | `ACTIVE` / `RETREATED` / `DESTROYED` |
 | `current_action` | 選んだ行動 |
+| `decision` | 直近の判断のターゲットと、次に判断する時刻 |
 | `velocity_vec` | 速度ベクトル (m/s) |
 | `movement_heading_deg` | 移動の向き (XZ 平面、度) |
 | `body_heading_deg` | 胴体の向き (XZ 平面、度) |

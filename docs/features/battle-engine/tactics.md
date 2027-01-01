@@ -49,6 +49,7 @@ Issue #601（Epic #594 Sub-Issue 7）。ガレージの戦術設定 `tactics.ran
 | REF | 仕切り直し中の旋回速度（`max_turn_rate`）を上げる（`disengage_turn_multiplier()`） | +2% | +30% |
 
 * INT による見積もりは、行動判断の入力・`AI_DECISION` ログ・`DISENGAGE` ログの `dominance` に出る。交戦記録の値は変えない
+* REF は行動とターゲットの[判断の間隔](decision-timing.md)にも効く。REF の効果の一覧もそちらにある
 * REF による持ち替え時間の短縮は、既存の `calculate_weapon_switch_lock_sec()` のまま
 
 ### 定数（`backend/app/engine/constants.py`）
@@ -127,7 +128,7 @@ Issue #601（Epic #594 Sub-Issue 7）。ガレージの戦術設定 `tactics.ran
 
 導入: Epic #621 Sub-Issue 2
 
-機体が「逃げるべき度合い」を毎ステップ計算し、`unit_resources` とログに残す。この段階では行動を変えない。逃走度を使った行動は #624 で行う。
+機体が「逃げるべき度合い」を[判断のたび](decision-timing.md)に計算し、`unit_resources` とログに残す。この段階では行動を変えない。逃走度を使った行動は #624 で行う。
 
 ### 計算式（`backend/app/engine/flee.py`）
 

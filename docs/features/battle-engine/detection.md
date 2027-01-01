@@ -50,7 +50,7 @@ $k = 2$ のときの例（`sensor_range = 500m`）:
 
 導入: Phase 6-6
 
-発見したステップのうちに攻撃するのを防ぐ。発見したステップを `detection_step_map[team_id][unit_id]` に記録し、`_get_reaction_delay()`（今は全機 1 ステップ = 0.1 秒）がたつまで、ターゲットの候補に入れない（`_get_detected_targets()`）。
+発見したステップのうちに攻撃するのを防ぐ。発見したステップを `detection_step_map[team_id][unit_id]` に記録し、`_get_reaction_delay()`（全機 1 ステップ = 0.1 秒。REF による差は[判断の間隔](decision-timing.md)で付ける）がたつまで、ターゲットの候補に入れない（`_get_detected_targets()`）。
 
 | ステップ | 索敵 | 行動 |
 |---|---|---|
