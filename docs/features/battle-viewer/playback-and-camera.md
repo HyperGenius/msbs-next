@@ -192,7 +192,7 @@ function CameraInitializer({ px, py, pz, controlsRef }) {
 - 上限は `TurnController` の `maxTimestamp` として渡す。再生はそこで止まり、スライダーもそれより先へ動かせない。履歴リプレイでは上限より後のチャプターを `ChapterTrack` に出さない。
 - `BattleViewer` 自身も、渡された `currentTimestamp` を上限で丸める。呼び出し側が上限を渡し忘れても、撃破後は描画しない。
 - 撃破時刻に達すると、自機の機体を消して `DestroyedExplosion`（`scene/`）で爆発を1回再生し、画面を少し暗くする。
-- 爆発が終わる頃（`EXPLOSION_DURATION_MS`）に `BattleEndingWindow` がウィンドウを開き、「撃破されました」を表示する。2秒後に結果の表示へ切り替える（次の「終了演出」）。
+- 爆発が終わる頃（`EXPLOSION_DURATION_MS`）に `BattleEndingWindow` がウィンドウを開き、「撃破されました」を表示する。2秒後に結果の表示へ切り替える（[終了演出](#終了演出)）。
 - 撃破のないバトルは従来どおりログ末尾まで再生できる。ログのストリーミング中でも、撃破を見つけた時点で続きのログを待たずに上限が確定する。
 - Storybook の `BattleViewer/Scenario` の `PlayerDestroyed` で確認できる（撃破は5.0秒、上限は8.0秒）。
 

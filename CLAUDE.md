@@ -20,7 +20,7 @@ MSBS（Mobile Suit Battle Simulator）は Next.js (App Router) + FastAPI で構�
 ## 階層をまたぐ作業
 
 - **機体や武器を足すとき:** マスターデータ（DB）に加えて、バトルビューアの 3D の形（`frontend/src/components/BattleViewer/models/`）も確認すること。
-  形が無くても表示はできるが、既定の形になる。手順は `docs/features/battle-viewer-feature.md` の「機体の 3D モデル」を参照
+  形が無くても表示はできるが、既定の形になる。手順は `docs/features/battle-viewer/mobile-suit-models.md` の「機体を足すとき」「武器の形を足すとき」を参照
 
 ## コードコメントのルール
 

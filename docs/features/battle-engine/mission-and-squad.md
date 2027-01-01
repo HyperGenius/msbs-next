@@ -299,7 +299,7 @@
 * `SUPPRESSED`: 制圧値が 30 以上になった。`actor_id` は制圧された機体、`target_id` は撃った機体。`details` に `suppression`（値）と `speed_multiplier`（最高速度の倍率）
 * `SUPPRESSION_END`: 15 未満に戻った。開始と終了のしきい値を分け、境目で何度も出ないようにしている
 
-詳細は [battle-log-feature.md](.././battle-log-feature.md#射撃の制圧の記録issue-716)。バトルビューアでの表示は [battle-viewer-feature.md](.././battle-viewer-feature.md)。
+詳細は [battle-log-feature.md](../battle-log-feature.md#射撃の制圧の記録issue-716)。バトルビューアでの表示は [射撃の制圧の表示](../battle-viewer/feedback.md#射撃の制圧suppressedの表示)。
 
 ### 計測
 

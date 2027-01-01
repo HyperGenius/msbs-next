@@ -78,7 +78,7 @@ interface UnitSnapshot {
 ### 実際に使用した武器の特定（EN/弾薬消費計算）
 
 `getBattleSnapshot`（`useBattleSnapshot.ts`）は ATTACK ログの EN/弾薬消費を計算する際
-（EN は `details.en` の無い旧ログのみ。「EN ゲージ（Issue #534）」参照）、
+（EN は `details.en` の無い旧ログのみ。[EN ゲージ](#en-ゲージ) を参照）、
 `BattleLog.weapon_id` から `initialMs.weapons` 内の該当武器を検索して使用する。
 
 - `log.weapon_id` が存在する場合: 一致する武器を `initialMs.weapons` から検索

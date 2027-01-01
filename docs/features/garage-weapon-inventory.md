@@ -125,7 +125,7 @@ Garageページ（`frontend/src/app/garage/page.tsx`）にタブ切り替えを�
 - 武装: スロット名と「変更」ボタンの間に、武器のシルエットを出す。武器名と同じ `MobileSuit.weapons` から選ぶ。未装備のスロットには出さない
 - 機体の形は `master_mobile_suit_id`（`GET /api/mobile_suits`）で選ぶ。ID の無い古い機体は、機体名で選ぶ
 
-描き方は `battle-viewer-feature.md` の「ガレージとショップでの表示」を参照。
+描き方は [ガレージとショップでの表示](battle-viewer/mobile-suit-models.md#ガレージとショップでの表示)を参照。
 
 ### 空状態・少数件時のレイアウト
 
