@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { MobileSuit } from "@/types/battle";
 import { entryBattle, cancelEntry } from "@/services/api";
+import { saveLastSuitId } from "@/utils/sortieSuit";
 
 interface UseEntryActionOptions {
   mobileSuits: MobileSuit[] | undefined;
@@ -19,7 +20,7 @@ interface UseEntryActionReturn {
   selectedMissionId: number | null;
   setSelectedMissionId: (missionId: number | null) => void;
   setShowEntryModal: (show: boolean) => void;
-  handleEntry: () => Promise<void>;
+  handleEntry: () => void;
   executeEntry: (mobileSuitId: string) => Promise<void>;
   handleCancelEntry: () => Promise<void>;
 }
@@ -36,17 +37,13 @@ export function useEntryAction({
   const [showEntryModal, setShowEntryModal] = useState(false);
   const [selectedMissionId, setSelectedMissionId] = useState<number | null>(null);
 
-  const handleEntry = async () => {
+  const handleEntry = () => {
     if (!mobileSuits || mobileSuits.length === 0) {
       alert("機体がありません。ガレージで機体を作成してください。");
       return;
     }
 
-    if (mobileSuits.length === 1) {
-      await executeEntry(mobileSuits[0].id);
-    } else {
-      setShowEntryModal(true);
-    }
+    setShowEntryModal(true);
   };
 
   const executeEntry = async (mobileSuitId: string) => {
@@ -57,6 +54,7 @@ export function useEntryAction({
           ? selectedMissionId
           : null;
       await entryBattle(mobileSuitId, missionId);
+      saveLastSuitId(mobileSuitId);
       await mutateEntryStatus();
       setShowEntryModal(false);
     } catch (error) {

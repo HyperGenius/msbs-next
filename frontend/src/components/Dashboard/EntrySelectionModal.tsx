@@ -1,126 +1,115 @@
 "use client";
 
-import { MobileSuit } from "@/types/battle";
-import { SciFiPanel, SciFiButton, SciFiHeading, SciFiCard } from "@/components/ui";
-import { getMobileSuitRanks, getWeaponRank, getRankColor } from "@/utils/rankUtils";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { MobileSuit, TheaterForecast } from "@/types/battle";
+import { CloseButton } from "@/components/ui";
+import SciFiModal from "@/components/ui/SciFiModal";
+import { getInitialSuitId, getNeighborSuit, readLastSuitId, sortByTerrainGrade } from "@/utils/sortieSuit";
+import { getTerrainGradeFor } from "@/utils/theater";
+import EntrySuitDetail from "./EntrySuitDetail";
+import EntrySuitList from "./EntrySuitList";
+import TerrainGradeBadge from "./TerrainGradeBadge";
+
+const TITLE = "出撃する機体";
 
 interface EntrySelectionModalProps {
   mobileSuits: MobileSuit[];
+  /** 次の戦場。無くても機体は選べる */
+  theater?: TheaterForecast;
   onSelect: (mobileSuitId: string) => void;
   onCancel: () => void;
   isLoading: boolean;
-  /** 出撃先の表示名（作戦名など）。省略時はバトルロイヤル向けの文言 */
-  destinationLabel?: string;
 }
 
+/**
+ * 出撃する機体を選ぶ。一覧で機体を押すと詳細に進み、詳細から出撃する。
+ * 前回出撃した機体があるときと、機体が1機だけのときは、詳細から始める。
+ */
 export default function EntrySelectionModal({
   mobileSuits,
+  theater,
   onSelect,
   onCancel,
   isLoading,
-  destinationLabel,
 }: EntrySelectionModalProps) {
+  const [lastSuitId] = useState(readLastSuitId);
+  const [viewedId, setViewedId] = useState(() => getInitialSuitId(mobileSuits, lastSuitId));
+  const [isListOpen, setIsListOpen] = useState(viewedId === null);
+  const [listScrollTop, setListScrollTop] = useState(0);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  const sortedSuits = useMemo(() => sortByTerrainGrade(mobileSuits, theater), [mobileSuits, theater]);
+  const viewedSuit = isListOpen ? undefined : sortedSuits.find((suit) => suit.id === viewedId);
+  const hasChoice = sortedSuits.length > 1;
+  const isDetail = viewedSuit !== undefined;
+
+  // 一覧と詳細を切り替えると押したボタンが消えるので、フォーカスをモーダルに戻す
+  useEffect(() => {
+    dialogRef.current?.focus({ preventScroll: true });
+  }, [isDetail]);
+
+  const close = () => {
+    if (!isLoading) onCancel();
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm animate-fade-in">
-      <div className="max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-        <SciFiPanel variant="primary" className="p-6">
-          <div className="mb-6">
-            <SciFiHeading level={2} variant="primary" className="text-2xl mb-2">
-              出撃機体選択
-            </SciFiHeading>
-            {destinationLabel && (
-              <p className="text-sm text-[#ffb000] mt-1">出撃先: {destinationLabel}</p>
-            )}
-          </div>
+    <SciFiModal
+      isOpen
+      onClose={close}
+      variant="accent"
+      maxWidthClass="max-w-4xl"
+      fixedHeightClass="h-[min(640px,calc(100dvh-32px))]"
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={TITLE}
+        tabIndex={-1}
+        className="flex flex-col flex-1 min-h-0 font-mono outline-none"
+      >
+        <div className="shrink-0 flex items-center gap-2.5 h-[52px] pl-3 pr-1 border-b border-[#00f0ff]/30">
+          {viewedSuit && hasChoice && (
+            <button
+              type="button"
+              onClick={() => setIsListOpen(true)}
+              disabled={isLoading}
+              className="shrink-0 h-11 -ml-1 px-2.5 font-bold text-[#00f0ff] touch-manipulation transition-colors hover:bg-[#00f0ff]/10 disabled:text-gray-500"
+            >
+              <span aria-hidden="true">‹ </span>一覧
+            </button>
+          )}
+          <p className="min-w-0 truncate font-bold text-[#00f0ff]">{(viewedSuit && theater?.theater_name) || TITLE}</p>
+          {viewedSuit && theater && <TerrainGradeBadge grade={getTerrainGradeFor(viewedSuit, theater)} />}
+          <CloseButton onClick={close} className="ml-auto" />
+        </div>
 
-          {/* 機体リスト */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-            {mobileSuits.map((ms) => (
-              <SciFiCard
-                key={ms.id}
-                variant="primary"
-                interactive={true}
-                className="hover:sf-border-glow-green"
-              >
-                {(() => {
-                  const {
-                    hp: hpRank,
-                    armor: armorRank,
-                    mobility: mobilityRank,
-                  } = getMobileSuitRanks(ms);
-                  return (
-                    <div className="space-y-3">
-                      {/* 機体名 */}
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-xl font-bold text-[#00ff41]">
-                          {ms.name}
-                        </h3>
-                      </div>
-
-                      {/* ステータス表示 */}
-                      <div className="grid grid-cols-2 gap-2 text-sm">
-                        <div className="bg-[#0a0a0a]/70 p-2 border border-[#00ff41]/30">
-                          <p className="text-[#00ff41]/60 text-xs mb-1">耐久</p>
-                          <p className={`font-bold ${getRankColor(hpRank)}`}>{hpRank}</p>
-                        </div>
-                        <div className="bg-[#0a0a0a]/70 p-2 border border-[#00ff41]/30">
-                          <p className="text-[#00ff41]/60 text-xs mb-1">装甲</p>
-                          <p className={`font-bold ${getRankColor(armorRank)}`}>{armorRank}</p>
-                        </div>
-                        <div className="bg-[#0a0a0a]/70 p-2 border border-[#00ff41]/30">
-                          <p className="text-[#00ff41]/60 text-xs mb-1">機動性</p>
-                          <p className={`font-bold ${getRankColor(mobilityRank)}`}>{mobilityRank}</p>
-                        </div>
-                      </div>
-
-                      {/* 武器リスト */}
-                      <div className="border-t border-[#00ff41]/20 pt-2 h-26 overflow-y-auto">
-                        <p className="text-xs text-[#00ff41]/60 mb-1">装備武器:</p>
-                        <div className="space-y-1">
-                          {ms.weapons.map((weapon, idx) => {
-                            const powerRank = weapon.power_rank ?? getWeaponRank("weapon_power", weapon.power);
-                            return (
-                              <div
-                                key={`${ms.id}-weapon-${idx}`}
-                                className="text-xs text-[#00ff41]/80 flex items-center justify-between"
-                              >
-                                <span>• {weapon.name}</span>
-                                <span className="text-[#00ff41]/50">
-                                  威力: <span className={getRankColor(powerRank)}>{powerRank}</span>
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {/* 選択ボタン */}
-                      <SciFiButton
-                        onClick={() => onSelect(ms.id)}
-                        disabled={isLoading}
-                        variant="primary"
-                        className="w-full"
-                      >
-                        {isLoading ? "エントリー中..." : "この機体で出撃"}
-                      </SciFiButton>
-                    </div>
-                  );
-                })()}
-              </SciFiCard>
-            ))}
-          </div>
-
-          {/* キャンセルボタン */}
-          <SciFiButton
-            onClick={onCancel}
-            disabled={isLoading}
-            variant="secondary"
-            className="w-full"
-          >
-            キャンセル
-          </SciFiButton>
-        </SciFiPanel>
+        {viewedSuit ? (
+          <EntrySuitDetail
+            mobileSuit={viewedSuit}
+            onMove={
+              hasChoice && !isLoading
+                ? (offset) => setViewedId(getNeighborSuit(sortedSuits, viewedSuit.id, offset).id)
+                : undefined
+            }
+            onEntry={() => onSelect(viewedSuit.id)}
+            isLoading={isLoading}
+          />
+        ) : (
+          <EntrySuitList
+            mobileSuits={sortedSuits}
+            theater={theater}
+            lastSuitId={lastSuitId}
+            viewedId={viewedId}
+            initialScrollTop={listScrollTop}
+            onSelect={(mobileSuitId, scrollTop) => {
+              setViewedId(mobileSuitId);
+              setListScrollTop(scrollTop);
+              setIsListOpen(false);
+            }}
+          />
+        )}
       </div>
-    </div>
+    </SciFiModal>
   );
 }

@@ -3,12 +3,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it, expect } from "vitest";
 import {
+  getAbilityRanks,
   enrichMobileSuit,
   getMobileSuitRanks,
   getRank,
   getWeaponPowerRank,
 } from "@/utils/rankUtils";
 import { MobileSuit } from "@/types/battle";
+import { STAT_CAPS } from "@/utils/statCaps";
 
 type Threshold = { rank: string; min: number };
 
@@ -112,5 +114,28 @@ describe("getWeaponPowerRank", () => {
 
   it("API のランクがあればそれを使う", () => {
     expect(getWeaponPowerRank({ power: 10, power_rank: "S" })).toBe("S");
+  });
+});
+
+describe("getAbilityRanks", () => {
+  it("適性と補正のランクを決まった順に返す", () => {
+    const ranks = getAbilityRanks({ melee_aptitude: STAT_CAPS.melee_aptitude, sensor_range_bonus: STAT_CAPS.sensor_range_bonus });
+    expect(ranks.map(({ key }) => key)).toEqual([
+      "melee_aptitude",
+      "shooting_aptitude",
+      "accuracy_bonus",
+      "evasion_bonus",
+      "acceleration_bonus",
+      "turning_bonus",
+      "sensor_range_bonus",
+    ]);
+    expect(ranks[0].rank).toBe("S");
+    expect(ranks.at(-1)?.rank).toBe("S");
+  });
+
+  it("値が無い項目は、改造画面と同じ既定値のランクにする", () => {
+    const ranks = Object.fromEntries(getAbilityRanks({}).map(({ key, rank }) => [key, rank]));
+    expect(ranks.shooting_aptitude).toBe(getRank("shooting_aptitude", 1));
+    expect(ranks.accuracy_bonus).toBe(getRank("accuracy_bonus", 0));
   });
 });
