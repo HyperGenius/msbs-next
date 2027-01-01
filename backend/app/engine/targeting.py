@@ -79,6 +79,8 @@ class TargetingMixin:
         )
         grid = UnitSpatialGrid(alive_units, max_effective_range)
 
+        self._expire_firing_exposures(alive_units)  # type: ignore[attr-defined]
+
         # 1) 既に発見済みの敵: 索敵範囲外に出ていてもLOS喪失チェックのため処理する
         if self.obstacles:  # type: ignore[attr-defined]
             self._drop_detections_without_team_los(alive_units)
@@ -89,10 +91,14 @@ class TargetingMixin:
             pos_unit = unit.position.to_numpy()
             effective_sensor_range = unit.sensor_range * sensor_multiplier
             team_detected = self.team_detected_units[unit.team_id]  # type: ignore[attr-defined]
+            team_exposed = self.team_exposed_until[unit.team_id]  # type: ignore[attr-defined]
 
             # 2) 未発見の敵: グリッドで絞り込んだ近傍候補のみ新規索敵判定を行う
+            # 露見しているだけの敵も判定する。見つければ時間で切れなくなる。
             for target in grid.neighbors(pos_unit):
-                if target.team_id == unit.team_id or target.id in team_detected:
+                if target.team_id == unit.team_id or (
+                    target.id in team_detected and target.id not in team_exposed
+                ):
                     continue
                 self._process_single_detection(
                     unit, target, pos_unit, effective_sensor_range, falloff_exponent
@@ -126,11 +132,18 @@ class TargetingMixin:
                     for member in members
                 ):
                     continue
-                team_detected.discard(target_id)
-                for member in members:
-                    self.unit_resources[member.id_str]["last_known_enemy_position"][  # type: ignore[attr-defined]
-                        target.id_str
-                    ] = pos_target.tolist()
+                self._lose_contact(team_id, members, target)
+
+    def _lose_contact(
+        self, team_id: str, members: list[MobileSuit], target: MobileSuit
+    ) -> None:
+        """敵をチームの発見済みから外し、今の位置を `members` の最終既知座標に残す."""
+        self.team_detected_units[team_id].discard(target.id)  # type: ignore[attr-defined]
+        self.team_exposed_until[team_id].pop(target.id, None)  # type: ignore[attr-defined]
+        for member in members:
+            self.unit_resources[member.id_str]["last_known_enemy_position"][  # type: ignore[attr-defined]
+                target.id_str
+            ] = target.position.to_numpy().tolist()
 
     def _minovsky_detection_params(self) -> tuple[float, float]:
         """ミノフスキー濃度 m から (索敵範囲の倍率, 距離減衰指数) を返す.
@@ -159,7 +172,7 @@ class TargetingMixin:
         effective_sensor_range: float,
         falloff_exponent: float,
     ) -> None:
-        """未発見の単一ターゲットへの索敵判定を処理する."""
+        """未発見か、露見しているだけの単一ターゲットへの索敵判定を処理する."""
         assert unit.team_id is not None  # 呼び出し元で None チェック済み
         pos_target = target.position.to_numpy()
         distance = float(np.linalg.norm(pos_target - pos_unit))
@@ -181,6 +194,10 @@ class TargetingMixin:
         detect_prob = max(0.0, 1.0 - ratio**falloff_exponent)
         if random.random() >= detect_prob:
             # 発見失敗（確率判定で見逃し）
+            return
+
+        # 露見していた敵は、すでに発見のログを出している。
+        if self.team_exposed_until[unit.team_id].pop(target.id, None) is not None:  # type: ignore[attr-defined]
             return
 
         # 発見！

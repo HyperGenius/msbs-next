@@ -66,6 +66,15 @@ NPC エース同士の1vs1（20戦）の実測では、ログ1件あたりの平
 - 制圧値は `round()` した整数、倍率は小数 2 桁。倍率は向きを考えない値で、近づく向きに動くときに掛かる。
 - `SUPPRESSED` と `SUPPRESSION_END` は配信用ログでも `message` を残す（行の選び方の対象外）。
 
+## 発砲による露見の記録（Issue #855）
+
+| action_type | 条件 | `actor_id` / `target_id` | `details` |
+|---|---|---|---|
+| `DETECTION` | 射撃した機体の位置が抽選でばれた（射撃のログの後） | 狙われた機体 / 撃った機体 | `{"source": "FIRING"}` |
+
+- 通常の索敵の `DETECTION` は `details` を持たない。
+- 露見が延びたとき、切れたときはログを出さない。仕様は `battle-engine-feature.md` の49章。
+
 ## ステップの記録（Issue #778）
 
 回避ステップ・踏み込み・バックステップ（`battle-engine-feature.md` 42 章）を記録する。`actor_id` は動く機体、`target_id` は相手の機体。

@@ -42,6 +42,7 @@ from app.engine.constants import (
     VALID_STRATEGY_MODES,
 )
 from app.engine.environment import EnvironmentProfile
+from app.engine.firing_exposure import FiringExposureConfig, FiringExposureMixin
 from app.engine.formation import FormationMixin, SquadKey
 from app.engine.fuzzy_engine import FuzzyEngine
 from app.engine.fuzzy_rule_cache import FuzzyRuleCache
@@ -213,6 +214,7 @@ class BattleSimulator(
     MeleeClashMixin,
     StepMoveMixin,
     SuppressionMixin,
+    FiringExposureMixin,
 ):
     """戦闘シミュレータ."""
 
@@ -235,6 +237,7 @@ class BattleSimulator(
         objective: BattleObjective | None = None,
         unit_assignments: dict[str, UnitAssignment] | None = None,
         suppression: SuppressionConfig | None = None,
+        firing_exposure: FiringExposureConfig | None = None,
     ):
         """初期化.
 
@@ -263,6 +266,7 @@ class BattleSimulator(
             unit_assignments: ユニット ID（str）→ ロールと所属小隊。
                 含まれないユニットはロールも小隊も持たない。
             suppression: 射撃の制圧の係数。None の場合は制圧なしとする。
+            firing_exposure: 発砲による露見の係数。None の場合は既定の係数を使う。
 
         Note:
             team_id が未設定のユニットは in-place で team_id が自動付与されます。
@@ -382,6 +386,10 @@ class BattleSimulator(
             unit.team_id: set() for unit in self.units if unit.team_id is not None
         }
 
+        # 露見の期限: {team_id: {敵の ID: 切れる時刻 (s)}}
+        self.firing_exposure = firing_exposure or FiringExposureConfig()
+        self.team_exposed_until = {team_id: {} for team_id in self.team_detected_units}
+
         # 発見ステップ記録: {team_id: {target_unit_id_str: step_count_at_detection}}
         # _select_target_fuzzy / _select_target_legacy でリアクション遅延チェックに使用する
         self.detection_step_map: dict[str, dict[str, int]] = {
@@ -493,6 +501,9 @@ class BattleSimulator(
 
         # シグモイドダメージ計算キャッシュ: 全ユニット分を一括計算 (Phase E-1)
         self._build_combat_multiplier_cache()
+
+        # 最後に作る。先に作ると、シードを固定したときの配置と障害物が変わる。
+        self._exposure_rng = new_numpy_rng()
 
     def _resolve_spawn_layout(
         self, battlefield: BattleField | None

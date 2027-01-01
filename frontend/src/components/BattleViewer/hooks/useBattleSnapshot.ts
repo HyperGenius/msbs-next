@@ -343,6 +343,7 @@ export function findLatestEnShortageEvent(
  * 指定タイムスタンプ時点でプレイヤーが索敵済みの敵MSのIDセットを返す。
  * バトルログから action_type === "DETECTION" かつ actor_id === playerId のエントリを収集する。
  * 索敵は永続的（一度発見したMSは以降も表示し続ける）。
+ * 射線や発砲の露見が切れて見失った敵も、消さずに残す。
  */
 export function getDetectedUnits(
     playerId: string,
