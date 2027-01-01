@@ -576,6 +576,14 @@ describe("formatBattleLog – 新形式索敵ログ", () => {
     expect(result.style.textStyle).toContain("text-cyan-400");
   });
 
+  it("発砲の露見による発見メッセージも、本番環境で文言を変えずシアンで出す", () => {
+    const message = "[マ・クベ]のGelgoogが発砲の閃光から、GM Sniper Customの位置をつかんだ！";
+    const log = makeLog({ message, action_type: "DETECTION", details: { source: "FIRING" } });
+    const result = formatBattleLog(log, true, PLAYER_ID);
+    expect(result.message).toBe(message);
+    expect(result.style.borderStyle).toBe("border-cyan-500");
+  });
+
   it("本番環境で距離ラベルはそのまま保持される（数値変換なし）", () => {
     const log = makeLog({
       message: "[アムロ]のGundamが中距離にZakuを発見！",

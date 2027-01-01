@@ -118,6 +118,7 @@ function getDetectedUnits(
 
 - バトルログを走査し、`action_type === "DETECTION"` かつ `actor_id === playerId` のエントリから `target_id` を収集
 - 索敵は永続的（一度発見した敵MSは以降のタイムスタンプでも表示し続ける）
+- 発砲の露見で見つけた敵も同じ扱いにする。露見が切れても表示を続ける（射線を失った敵と同じ）
 - 戻り値: 索敵済み敵MS の ID セット（`Set<string>`）
 
 #### フィルタ適用フロー
@@ -818,6 +819,7 @@ function getDetectedUnits(
 
 - バトルログを走査し、`action_type === "DETECTION"` かつ `actor_id === playerId` のエントリから `target_id` を収集
 - 索敵は永続的（一度発見した敵MSは以降のタイムスタンプでも表示し続ける）
+- 発砲の露見で見つけた敵も同じ扱いにする。露見が切れても表示を続ける（射線を失った敵と同じ）
 - 戻り値: 索敵済み敵MS の ID セット（`Set<string>`）
 
 #### フィルタ適用フロー
@@ -1250,7 +1252,7 @@ BattleDetailModal
   `BattleLog` 生成時に `weapon_name`/`weapon_id` を渡しておらず、遠隔武器のMISSも全て「格闘」に
   誤集計されるバグがあった。`_process_hit()` 内の完全回避（LUK）分岐で発生する `action_type="MISS"`
   ログも同様に欠落していたため合わせて修正済み）
-- `useDetectionSummary`（新規）: 自機が索敵に成功した敵機数（`DETECTION` ログの `target_id` をユニーク集計）/ 総敵機数
+- `useDetectionSummary`（新規）: 自機が索敵に成功した敵機数（`DETECTION` ログの `target_id` をユニーク集計）/ 総敵機数。発砲の露見で見つけた敵も数える
 - 撃墜数・被攻撃回数は `BattleResult.kills`/`attacks_received_count`（Issue #415 の戦闘ダイジェスト、書き込み時に
   1回だけ計算済みの非正規化カラム）をそのまま表示し、ログからの再計算はしない
 

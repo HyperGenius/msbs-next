@@ -44,6 +44,11 @@ describe("computeDetectionSummary", () => {
     expect(result).toEqual({ captured: 2, total: 3 });
   });
 
+  it("発砲の露見で見つけた敵機も、capturedに含める", () => {
+    const logs = [makeLog({ target_id: "enemy-001", details: { source: "FIRING" } })];
+    expect(computeDetectionSummary(PLAYER_ID, logs, [makeEnemy("enemy-001")])).toEqual({ captured: 1, total: 1 });
+  });
+
   it("敵起点の索敵ログ（自機が発見された側）はcapturedに含めない", () => {
     const enemies = [makeEnemy("enemy-001")];
     const logs = [makeLog({ actor_id: "enemy-001", action_type: "DETECTION", target_id: PLAYER_ID })];
