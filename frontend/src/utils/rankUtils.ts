@@ -193,6 +193,26 @@ export function getMobileSuitRanks(
   };
 }
 
+/** 能力の項目と、値が無いときの既定値 */
+const ABILITY_DEFAULTS = {
+  melee_aptitude: 1,
+  shooting_aptitude: 1,
+  accuracy_bonus: 0,
+  evasion_bonus: 0,
+  acceleration_bonus: 0,
+  turning_bonus: 0,
+  sensor_range_bonus: 0,
+} as const;
+type AbilityKey = keyof typeof ABILITY_DEFAULTS;
+
+/** 機体の適性と補正のランクを、表示する順に返す. */
+export function getAbilityRanks(ms: Pick<MobileSuit, AbilityKey>): { key: AbilityKey; rank: string }[] {
+  return (Object.keys(ABILITY_DEFAULTS) as AbilityKey[]).map((key) => ({
+    key,
+    rank: getRank(key, ms[key] ?? ABILITY_DEFAULTS[key]),
+  }));
+}
+
 /**
  * 武器の威力ランクを返す.
  * API のランクがあればそれを使い、無ければ値から算出する。

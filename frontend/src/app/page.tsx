@@ -192,6 +192,7 @@ export default function Home() {
     return <SystemBootScreen />;
   }
 
+  const currentTheater = forecasts?.find((forecast) => forecast.is_current);
   const sortieState = getSortieState({
     isSignedIn: !!isSignedIn,
     isEntryLoading: entryStatusLoading,
@@ -241,7 +242,7 @@ export default function Home() {
       <EntryDashboard
         state={sortieState}
         nextBattleTime={getNextBattleTime()}
-        theater={forecasts?.find((forecast) => forecast.is_current)}
+        theater={currentTheater}
         availableMissions={availableMissions ?? []}
         onSelectMission={setEntryMissionId}
         onEntry={handleEntry}
@@ -283,9 +284,7 @@ export default function Home() {
           onSelect={executeEntry}
           onCancel={() => setShowEntryModal(false)}
           isLoading={entryLoading}
-          destinationLabel={
-            availableMissions?.find((m) => m.id === entryMissionId)?.name
-          }
+          theater={currentTheater}
         />
       )}
 
