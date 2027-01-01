@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from app.engine.battle_utils import en_log_details
+from app.engine.battle_utils import en_log_details, is_melee_weapon
 from app.engine.build_diagnosis import (
     BlockedReason,
     attack_diagnosis,
@@ -19,6 +19,7 @@ from app.engine.calculator import (
     calculate_damage_variance,
     calculate_hit_chance,
     calculate_mobility_evasion,
+    distance_penalty_reduction,
 )
 from app.engine.constants import (
     ATTACK_SIGMOID_K,
@@ -33,8 +34,10 @@ from app.engine.constants import (
     DEFENSE_SIGMOID_K,
     DEFENSE_SIGMOID_MIDPOINT,
     EN_SHORTAGE_REASON_CODE,
+    LONG_RANGE_AIM_REDUCTION_PER_LEVEL,
     MAX_ATTACK_BONUS,
     MAX_DEFENSE_REDUCTION,
+    MAX_DISTANCE_PENALTY_REDUCTION,
     MELEE_CLOSE_ACCURACY_BONUS,
     MELEE_MID_ACCURACY_BONUS,
     MELEE_RANGE,
@@ -419,6 +422,7 @@ class CombatMixin:
         if actor.side == "PLAYER":
             accuracy_skill_level = self.player_skills.get("accuracy_up", 0)  # type: ignore[attr-defined]
             hit_chance += accuracy_skill_level * 2.0  # +2% / Lv
+            hit_chance += self._long_range_aim_bonus(actor, weapon, distance)
 
         # 敵への攻撃時は回避スキル補正を適用
         if target.side == "PLAYER":
@@ -613,7 +617,9 @@ class CombatMixin:
         hit_chance *= step_multiplier
 
         # スキルボーナスを個別に計算（スキル発動判定のため）
-        skill_bonus = self._skill_hit_bonus(actor, target) * step_multiplier
+        skill_bonus = (
+            self._skill_hit_bonus(actor, target, weapon, distance) * step_multiplier
+        )
 
         # ダイスロール（ロール値を保持してスキル発動判定に使用）
         roll = random.uniform(0, 100)
@@ -711,12 +717,35 @@ class CombatMixin:
         self._start_evasive_step(target, actor, step_plan)  # type: ignore[attr-defined]
         return True
 
-    def _skill_hit_bonus(self, actor: MobileSuit, target: MobileSuit) -> float:
+    def _long_range_aim_bonus(
+        self, actor: MobileSuit, weapon: Weapon, distance: float
+    ) -> float:
+        """スキル「長距離照準」が命中率に足す値 (%) を返す.
+
+        最適距離より遠い側の命中低下だけを軽くする。近い側に効かせると、
+        狙撃の弱みである懐の弱さが消える。
+        """
+        level = self.player_skills.get("long_range_aim", 0)  # type: ignore[attr-defined]
+        overshoot = distance - weapon.optimal_range
+        if level <= 0 or overshoot <= 0 or is_melee_weapon(weapon):
+            return 0.0
+        stats = self.unit_pilot_stats.get(actor.id_str, PilotStats())  # type: ignore[attr-defined]
+        stat_reduction = distance_penalty_reduction(stats.sht)
+        skill_reduction = min(
+            level * LONG_RANGE_AIM_REDUCTION_PER_LEVEL,
+            MAX_DISTANCE_PENALTY_REDUCTION - stat_reduction,
+        )
+        return overshoot * weapon.decay_rate * skill_reduction
+
+    def _skill_hit_bonus(
+        self, actor: MobileSuit, target: MobileSuit, weapon: Weapon, distance: float
+    ) -> float:
         """命中率に入っているスキルの補正 (%) を返す. スキルが判定を変えたかの判定に使う."""
         skill_bonus = 0.0
         if actor.side == "PLAYER":
             accuracy_skill_level = self.player_skills.get("accuracy_up", 0)  # type: ignore[attr-defined]
             skill_bonus += accuracy_skill_level * 2.0
+            skill_bonus += self._long_range_aim_bonus(actor, weapon, distance)
         if target.side == "PLAYER":
             evasion_skill_level = self.player_skills.get("evasion_up", 0)  # type: ignore[attr-defined]
             skill_bonus -= evasion_skill_level * 2.0

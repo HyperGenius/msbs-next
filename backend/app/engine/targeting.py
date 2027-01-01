@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from app.engine.battle_utils import is_melee_weapon
+from app.engine.battle_utils import boosted_sensor_range, is_melee_weapon
 from app.engine.calculator import PilotStats, calculate_weapon_switch_lock_sec
 from app.engine.combat import has_los
 from app.engine.constants import (
@@ -75,7 +75,8 @@ class TargetingMixin:
         # グリッドのセルサイズは実際に索敵に使う最大有効範囲以上に設定する
         # （セル幅 >= 探索半径であれば、3x3x3近傍セルの走査だけで漏れなく候補を捕捉できる）
         max_effective_range = max(
-            (u.sensor_range * sensor_multiplier for u in alive_units), default=0.0
+            (boosted_sensor_range(u) * sensor_multiplier for u in alive_units),
+            default=0.0,
         )
         grid = UnitSpatialGrid(alive_units, max_effective_range)
 
@@ -89,7 +90,7 @@ class TargetingMixin:
             if unit.team_id is None:
                 continue
             pos_unit = unit.position.to_numpy()
-            effective_sensor_range = unit.sensor_range * sensor_multiplier
+            effective_sensor_range = boosted_sensor_range(unit) * sensor_multiplier
             team_detected = self.team_detected_units[unit.team_id]  # type: ignore[attr-defined]
             team_exposed = self.team_exposed_until[unit.team_id]  # type: ignore[attr-defined]
 

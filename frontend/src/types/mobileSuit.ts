@@ -43,6 +43,8 @@ export interface MobileSuit {
     evasion_bonus?: number;
     acceleration_bonus?: number;
     turning_bonus?: number;
+    /** 改造で索敵範囲を伸ばす割合 (%)。sensor_range には含まない */
+    sensor_range_bonus?: number;
     terrain_adaptability?: Record<string, string>;
     max_en?: number;
     en_recovery?: number;

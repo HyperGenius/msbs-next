@@ -235,6 +235,13 @@ class MobileSuit(SQLModel, table=True):
     turning_bonus: float = Field(
         default=1.0, description="旋回補正 (基準値: 1.0, 移動の旋回速度に掛ける)"
     )
+    sensor_range_bonus: float = Field(
+        default=0.0,
+        description=(
+            "機体強化で索敵範囲を伸ばす割合 (%)。sensor_range は機体マスターとの同期で"
+            "上書きされるため、別に持つ"
+        ),
+    )
     weapon_power_bonus: int = Field(
         default=0,
         description=(
@@ -460,6 +467,7 @@ class MobileSuitResponse(SQLModel):
     evasion_bonus: float = 0.0
     acceleration_bonus: float = 1.0
     turning_bonus: float = 1.0
+    sensor_range_bonus: float = 0.0
     terrain_adaptability: dict[str, str] = {}
     max_en: int = 1000
     en_recovery: int = 100
@@ -551,6 +559,7 @@ class MobileSuitResponse(SQLModel):
             evasion_bonus=ms.evasion_bonus,
             acceleration_bonus=ms.acceleration_bonus,
             turning_bonus=ms.turning_bonus,
+            sensor_range_bonus=ms.sensor_range_bonus,
             terrain_adaptability=(
                 terrain_adaptability
                 if terrain_adaptability is not None

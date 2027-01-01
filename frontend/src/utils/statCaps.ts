@@ -15,4 +15,5 @@ export const STAT_CAPS = {
   evasion_bonus: 10.0,
   acceleration_bonus: 2.0,
   turning_bonus: 2.0,
+  sensor_range_bonus: 15.0,
 } as const;

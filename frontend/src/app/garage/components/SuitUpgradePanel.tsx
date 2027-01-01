@@ -19,7 +19,8 @@ type StatType =
   | "accuracy_bonus"
   | "evasion_bonus"
   | "acceleration_bonus"
-  | "turning_bonus";
+  | "turning_bonus"
+  | "sensor_range_bonus";
 
 interface StatInfo {
   label: string;
@@ -39,7 +40,8 @@ interface StatInfo {
     | "accuracy_bonus"
     | "evasion_bonus"
     | "acceleration_bonus"
-    | "turning_bonus";
+    | "turning_bonus"
+    | "sensor_range_bonus";
 }
 
 const STAT_TYPES: StatInfo[] = [
@@ -141,6 +143,17 @@ const STAT_TYPES: StatInfo[] = [
     baseCost: 130,
     costDivisor: 2,
     rankStatName: "turning_bonus",
+  },
+  {
+    label: STATUS_LABELS.sensor_range,
+    key: "sensor_range_bonus",
+    getValue: (ms) => ms.sensor_range_bonus ?? 0.0,
+    format: (val) => `+${val.toFixed(0)}%`,
+    increment: 1,
+    cap: STAT_CAPS.sensor_range_bonus,
+    baseCost: 150,
+    costDivisor: 10,
+    rankStatName: "sensor_range_bonus",
   },
 ];
 
@@ -265,7 +278,7 @@ export default function SuitUpgradePanel({ mobileSuit, pilot, onUpgraded }: Suit
   return (
     <>
       <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 md:py-2 md:grid md:grid-cols-[16rem_minmax(0,1fr)] md:gap-6">
-        {/* スマートフォンでは9項目を1画面に収めるため、格納庫にも出ている機体の絵は出さない */}
+        {/* スマートフォンでは10項目を1画面に収めるため、格納庫にも出ている機体の絵は出さない */}
         <MobileSuitSilhouette
           name={mobileSuit.name}
           masterMobileSuitId={mobileSuit.master_mobile_suit_id}

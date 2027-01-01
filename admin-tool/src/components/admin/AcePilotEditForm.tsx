@@ -44,6 +44,7 @@ const SKILL_OPTIONS = [
   { id: "evasion_up", name: "回避率向上", maxLevel: 10 },
   { id: "damage_up", name: "攻撃力向上", maxLevel: 10 },
   { id: "crit_rate_up", name: "クリティカル率向上", maxLevel: 10 },
+  { id: "long_range_aim", name: "長距離照準", maxLevel: 5 },
 ] as const;
 
 const STAT_FIELDS = [

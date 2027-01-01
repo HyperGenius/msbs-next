@@ -105,6 +105,13 @@ const THRESHOLDS: Record<string, RankThreshold[]> = {
     { rank: "C", min: STAT_CAPS.turning_bonus * 0.25 },
     { rank: "D", min: STAT_CAPS.turning_bonus * 0.2 },
   ],
+  sensor_range_bonus: [
+    { rank: "S", min: STAT_CAPS.sensor_range_bonus * 0.9 },
+    { rank: "A", min: STAT_CAPS.sensor_range_bonus * 0.7 },
+    { rank: "B", min: STAT_CAPS.sensor_range_bonus * 0.5 },
+    { rank: "C", min: STAT_CAPS.sensor_range_bonus * 0.25 },
+    { rank: "D", min: STAT_CAPS.sensor_range_bonus * 0.2 },
+  ],
   weapon_power: [
     { rank: "S", min: 300 },
     { rank: "A", min: 200 },
@@ -157,7 +164,8 @@ export function getRank(
     | "accuracy_bonus"
     | "evasion_bonus"
     | "acceleration_bonus"
-    | "turning_bonus",
+    | "turning_bonus"
+    | "sensor_range_bonus",
   value: number
 ): string {
   return lookupRank(statName, value);

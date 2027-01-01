@@ -193,6 +193,8 @@ export default function GaragePage() {
           title={MAINTENANCE_TITLES[maintenance]}
           suitName={selectedMs.name}
           maxWidthClass={maintenance === "DETAILS" ? "max-w-md" : undefined}
+          // 390×664 の画面で、改造の10項目と確定ボタンをスクロールせずに収める
+          maxHeightClass={maintenance === "UPGRADE" ? "max-h-[90dvh]" : undefined}
           // 武器変更モーダルを重ねている間は、Esc で下の「武装」だけが閉じないようにする
           onClose={showWeaponModal ? handleCloseWeaponModal : handleCloseMaintenance}
         >

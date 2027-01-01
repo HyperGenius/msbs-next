@@ -15,6 +15,9 @@ from app.engine.constants import (
     SPAWN_LAYOUT_EDGE_MARGIN,
     SPAWN_LAYOUT_FILL_FACTOR,
     SPAWN_LAYOUT_MAX_ATTEMPTS,
+    SPAWN_LAYOUT_SPREAD_ATTEMPTS,
+    SPAWN_LAYOUT_SPREAD_ITERATIONS,
+    SPAWN_LAYOUT_SPREAD_STEP,
     SPAWN_POINT_RADIUS,
 )
 from app.models.models import Obstacle, SpawnLayout
@@ -134,6 +137,58 @@ def _try_place(
     return centers, positions, worst
 
 
+def _spread_groups(
+    groups: list[_Group],
+    centers: list[np.ndarray],
+    positions: list[np.ndarray],
+    bounds: tuple[float, float],
+) -> tuple[list[np.ndarray], list[np.ndarray], float]:
+    """索敵範囲に入る組を少しずつ押し離し、最も余裕のある配置を返す.
+
+    1 つずつ置く方法では隙間が余り、索敵の広い機体が多いと間隔が足りなくなる。
+    障害物とは重なることがある。重なる障害物は呼び出し側が取り除く。
+
+    Returns:
+        `_try_place()` と同じ。
+    """
+    owner = np.repeat(np.arange(len(groups)), [len(g.members) for g in groups])
+    offsets = np.concatenate(
+        [member - center for member, center in zip(positions, centers, strict=True)]
+    )
+    ranges = np.concatenate([g.sensor_ranges for g in groups])
+    needed = np.maximum(ranges[:, None], ranges) + SPAWN_DETECTION_SAFETY_MARGIN
+    needed[owner[:, None] == owner] = -math.inf
+    margins = np.array([[SPAWN_LAYOUT_EDGE_MARGIN + g.radius] for g in groups])
+    middle = (bounds[0] + bounds[1]) / 2.0
+    low = np.minimum(bounds[0] + margins, middle)
+    high = np.maximum(bounds[1] - margins, middle)
+
+    current = np.array(centers)
+    best, best_worst = current, -math.inf
+    for _ in range(SPAWN_LAYOUT_SPREAD_ITERATIONS):
+        points = current[owner] + offsets
+        delta = points[:, None] - points[None]
+        distances = np.linalg.norm(delta, axis=2)
+        lack = needed - distances
+        worst = -float(lack.max())
+        if worst > best_worst:
+            best, best_worst = current, worst
+        if worst >= 0.0:
+            break
+        push = np.maximum(lack, 0.0) / np.maximum(distances, 1.0)
+        moves = (delta * push[:, :, None]).sum(axis=1) * SPAWN_LAYOUT_SPREAD_STEP
+        shift = np.zeros_like(current)
+        np.add.at(shift, owner, moves)
+        current = np.clip(current + shift, low, high)
+
+    spread = best[owner] + offsets
+    return (
+        list(best),
+        [spread[owner == index] for index in range(len(groups))],
+        best_worst,
+    )
+
+
 def place_units(
     layout: SpawnLayout,
     sensor_ranges: list[float],
@@ -162,6 +217,17 @@ def place_units(
         if best[2] >= 0.0:
             break
         best = max(best, _try_place(groups, bounds, circles, rng), key=lambda r: r[2])
+    # 余裕が無いだけなら、そのまま使う。開始時に敵が索敵範囲に入りうるときだけ直す。
+    # 各機は、ここで決めた位置から SPAWN_POINT_RADIUS までずれて出現する。
+    min_slack = 2.0 * SPAWN_POINT_RADIUS - SPAWN_DETECTION_SAFETY_MARGIN
+    start = best
+    for _ in range(SPAWN_LAYOUT_SPREAD_ATTEMPTS):
+        if best[2] >= min_slack:
+            break
+        spread = _spread_groups(groups, start[0], start[1], bounds)
+        best = max(best, spread, key=lambda r: r[2])
+        # 隅で詰まったときに備え、別の配置からやり直す。
+        start = _try_place(groups, bounds, circles, rng)
     centers, positions, worst = best
     if worst < 0.0:
         logger.warning(

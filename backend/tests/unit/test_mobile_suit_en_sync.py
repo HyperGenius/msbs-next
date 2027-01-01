@@ -181,3 +181,18 @@ def test_max_speed_is_synced_from_master(
     assert suits["player"].max_speed == 95.0
     assert suits["npc"].max_speed == 80.0
     assert report.changes[(TARGET_PLAYER, MASTER_MS_ID, "max_speed", 80.0, 95.0)] == 2
+
+
+def test_sync_keeps_sensor_range_upgrade(session: Session) -> None:
+    """索敵範囲を同期しても、索敵の改造は残る."""
+    suit = _create_ms(session, "en_sync_user")
+    suit.sensor_range_bonus = 15.0
+    session.add(suit)
+    _update_master(session, sensor_range=777.0)
+
+    sync_mobile_suit_en(session)
+    session.commit()
+    session.refresh(suit)
+
+    assert suit.sensor_range == 777.0
+    assert suit.sensor_range_bonus == 15.0

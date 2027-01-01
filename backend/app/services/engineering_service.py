@@ -39,6 +39,7 @@ class EngineeringService:
     BASE_EVASION_BONUS_COST = 120
     BASE_ACCELERATION_BONUS_COST = 130
     BASE_TURNING_BONUS_COST = 130
+    BASE_SENSOR_RANGE_BONUS_COST = 150
 
     # Stat increase per upgrade
     HP_INCREASE = 10
@@ -51,6 +52,7 @@ class EngineeringService:
     EVASION_BONUS_INCREASE = 0.5
     ACCELERATION_BONUS_INCREASE = 0.05
     TURNING_BONUS_INCREASE = 0.05
+    SENSOR_RANGE_BONUS_INCREASE = 1.0
 
     # Maximum caps to prevent game balance issues
     MAX_HP_CAP = 500
@@ -63,6 +65,7 @@ class EngineeringService:
     MAX_EVASION_BONUS_CAP = 10.0
     MAX_ACCELERATION_BONUS_CAP = 2.0
     MAX_TURNING_BONUS_CAP = 2.0
+    MAX_SENSOR_RANGE_BONUS_CAP = 15.0
 
     # Base costs per stat type (populated as class attribute for static access)
     _BASE_COSTS: dict[str, int] = {
@@ -76,6 +79,7 @@ class EngineeringService:
         "evasion_bonus": 120,
         "acceleration_bonus": 130,
         "turning_bonus": 130,
+        "sensor_range_bonus": 150,
     }
 
     # Cost divisors: cost multiplier = 1 + current_value / divisor
@@ -88,6 +92,7 @@ class EngineeringService:
         "shooting_aptitude": 2.0,
         "acceleration_bonus": 2.0,
         "turning_bonus": 2.0,
+        "sensor_range_bonus": 10.0,
         "accuracy_bonus": 10.0,
         "evasion_bonus": 10.0,
     }
@@ -138,6 +143,12 @@ class EngineeringService:
                 self.TURNING_BONUS_INCREASE,
                 self.MAX_TURNING_BONUS_CAP,
                 "Turning bonus",
+            ),
+            "sensor_range_bonus": _FloatStatConfig(
+                "sensor_range_bonus",
+                self.SENSOR_RANGE_BONUS_INCREASE,
+                self.MAX_SENSOR_RANGE_BONUS_CAP,
+                "Sensor range bonus",
             ),
         }
 
@@ -221,7 +232,8 @@ class EngineeringService:
                 f"Invalid stat type: {stat_type}. "
                 "Must be one of: hp, armor, mobility, weapon_power, "
                 "melee_aptitude, shooting_aptitude, accuracy_bonus, "
-                "evasion_bonus, acceleration_bonus, turning_bonus"
+                "evasion_bonus, acceleration_bonus, turning_bonus, "
+                "sensor_range_bonus"
             )
 
         cost = self.calculate_upgrade_cost(stat_type, current_value)

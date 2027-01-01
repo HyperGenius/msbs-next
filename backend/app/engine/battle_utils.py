@@ -36,6 +36,11 @@ def serialize_obstacles(obstacles: "list[Obstacle]") -> list[dict[str, Any]] | N
     ]
 
 
+def boosted_sensor_range(unit: MobileSuit) -> float:
+    """機体の改造を含む索敵範囲 (m) を返す. 環境とミノフスキー濃度の倍率は含まない."""
+    return unit.sensor_range * (1.0 + unit.sensor_range_bonus / 100.0)
+
+
 def is_melee_weapon(weapon: Weapon) -> bool:
     """格闘武器かを返す. `weapon_type` と `is_melee` のどちらかで判定する."""
     return (

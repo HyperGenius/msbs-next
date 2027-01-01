@@ -6,6 +6,7 @@ import { useRef, useEffect, useMemo, useState } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls, Stars, Grid } from "@react-three/drei";
 import * as THREE from "three";
+import { getBoostedSensorRange } from "@/utils/sensorRange";
 import { MobileSuit } from "@/types/battle";
 import { EnvironmentEffects } from "./EnvironmentEffects";
 import { MobileSuitMesh } from "./MobileSuitMesh";
@@ -450,7 +451,7 @@ export function BattleScene({
                     masterMobileSuitId={player.master_mobile_suit_id}
                     weapons={player.weapons}
                     missingParts={player.missing_parts}
-                    sensorRange={player.sensor_range}
+                    sensorRange={getBoostedSensorRange(player)}
                     showSensorRange={true}
                     warnings={playerState.warnings}
                     heading={playerState.heading}
@@ -481,7 +482,7 @@ export function BattleScene({
                     heading={state.heading}
                     pose={poseOf(enemy, state)}
                     isReducedMotion={isReducedMotion}
-                    sensorRange={enemy.sensor_range}
+                    sensorRange={getBoostedSensorRange(enemy)}
                     showSensorRange={false}
                     warnings={state.warnings}
                     isTargeted={enemy.id === playerState.targetId}

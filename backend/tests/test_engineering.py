@@ -573,3 +573,23 @@ def test_bulk_upgrade_stats_not_found(session: Session, pilot: Pilot) -> None:
 
     with pytest.raises(ValueError, match="not found"):
         service.bulk_upgrade_stats(str(uuid.uuid4()), pilot, {"hp": 1})
+
+
+def test_upgrade_sensor_range_bonus_to_cap(
+    session: Session, pilot: Pilot, mobile_suit: MobileSuit
+) -> None:
+    """索敵は 15 段階で上限に達し、素の索敵範囲は変わらない."""
+    service = EngineeringService(session)
+    sensor_range = mobile_suit.sensor_range
+
+    updated_ms, _, cost = service.upgrade_stat(
+        str(mobile_suit.id), "sensor_range_bonus", pilot, steps=15
+    )
+
+    assert (
+        updated_ms.sensor_range_bonus == EngineeringService.MAX_SENSOR_RANGE_BONUS_CAP
+    )
+    assert updated_ms.sensor_range == sensor_range
+    assert cost == sum(150 + 15 * step for step in range(15))
+    with pytest.raises(ValueError, match="already at maximum"):
+        service.upgrade_stat(str(mobile_suit.id), "sensor_range_bonus", pilot)
