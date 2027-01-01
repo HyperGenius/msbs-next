@@ -12,9 +12,9 @@ import type { ImageAsset } from "@/types/imageAsset";
 const KB = 1024;
 const PUBLIC_DIR = path.resolve(__dirname, "../../public");
 
-const backdrops = Object.entries(BACKDROPS).flatMap(([id, backdrop]) =>
-    "pc" in backdrop ? [[`${id} pc`, backdrop.pc] as const, [`${id} phone`, backdrop.phone] as const] : [],
-);
+const images = Object.entries(BACKDROPS).flatMap(([id, backdrop]) => ("pc" in backdrop ? [{ id, ...backdrop }] : []));
+const pcBackdrops = images.map(({ id, pc }) => [`${id} pc`, pc] as const);
+const phoneBackdrops = images.map(({ id, phone }) => [`${id} phone`, phone] as const);
 const characters = [GASTON_BECK, MINA_CRAWFORD].map(({ id, portrait }) => [id, portrait] as const);
 const suits = Object.entries(SUIT_ART).map(([id, { image }]) => [id, image] as const);
 
@@ -25,10 +25,12 @@ const registered = (
     needsAlpha: boolean,
 ) => entries.flatMap(([label, asset]) => (asset ? [{ label, asset, maxBytes, needsAlpha }] : []));
 
+// スマートフォンの 1 画面で読む画像を、合計 200 KB 前後に抑える。遅めの 4G で約 1 秒にあたる
 const ASSETS = [
-    ...registered(backdrops, 250 * KB, false),
-    ...registered(characters, 150 * KB, true),
-    ...registered(suits, 150 * KB, true),
+    ...registered(pcBackdrops, 250 * KB, false),
+    ...registered(phoneBackdrops, 100 * KB, false),
+    ...registered(characters, 60 * KB, true),
+    ...registered(suits, 80 * KB, true),
 ];
 
 describe("差し替えられる画像", () => {

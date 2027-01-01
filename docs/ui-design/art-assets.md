@@ -14,19 +14,25 @@
 
 ## 2. 画像の条件
 
-| 素材 | 形式 | 大きさの目安 | 容量の上限 | 透明な背景 |
-|---|---|---|---|---|
-| 人物 | WebP、PNG、SVG | 704×800 | 150 KB | 必要 |
-| 機体 | WebP、PNG | 1024×1024 | 150 KB | 必要 |
-| 背景（PC） | WebP | 1800×1050 | 250 KB | 不要 |
-| 背景（スマートフォン） | WebP | 780×1572 | 250 KB | 不要 |
+モバイル回線で使うので、スマートフォンの1画面で読む画像を合計 200 KB 以内に抑える。遅めの 4G（約 1.6 Mbps）で約1秒にあたる。
+
+| 素材 | 形式 | 大きさの目安 | 容量の目標 | 容量の上限 | 透明な背景 |
+|---|---|---|---|---|---|
+| 人物 | WebP、SVG | 528×600 | 40 KB | 60 KB | 必要 |
+| 機体 | WebP | 768×768 | 50 KB | 80 KB | 必要 |
+| 背景（スマートフォン） | WebP | 780×1572 | 60 KB | 100 KB | 不要 |
+| 背景（PC） | WebP | 1800×1050 | 120 KB | 250 KB | 不要 |
+
+- 上限は素材1つの値。全部を上限まで使うと合計 200 KB を超えるので、目標に近づける
+- 背景は、表示の2倍の大きさで足りる。暗くして主役の後ろに置くため、3倍にしても差が見えにくい
+- 上限を超えたら、`quality` を 75 まで下げる。それでも超えるなら、細かい模様を減らす
 
 寸法・容量・透明な背景は `tests/unit/artAssets.test.ts` が確かめる。人物の定義を新しく作ったら、このテストの一覧にも足す。
 
 PNG を WebP にするには、`frontend/` で次を実行する。
 
 ```bash
-node -e 'require("sharp")("元の画像.png").resize({ width: 704 }).webp({ quality: 86 }).toFile("public/characters/mina.webp").then(console.log)'
+node -e 'require("sharp")("元の画像.png").resize({ width: 528 }).webp({ quality: 86 }).toFile("public/characters/mina.webp").then(console.log)'
 ```
 
 表示された `width` と `height` を登録に書く。
@@ -36,7 +42,7 @@ node -e 'require("sharp")("元の画像.png").resize({ width: 704 }).webp({ qual
 `portrait` に書く。無ければ、オペレーターの仮の絵になる。
 
 ```ts
-portrait: { src: "/characters/mina.webp", width: 704, height: 800 },
+portrait: { src: "/characters/mina.webp", width: 528, height: 600 },
 ```
 
 - 下端をセリフの枠に合わせ、縦横比を保って収める。余白は切り落としておく
@@ -55,11 +61,11 @@ portrait: { src: "/characters/mina.webp", width: 704, height: 800 },
 ```ts
 gm: {
   palette: { ...FEDERATION, main: "#e3e9e4", sub: "#c8402f", accent: "#c8402f" },
-  image: { src: "/suits/gm.webp", width: 1024, height: 1024 }, // 画像にする場合だけ
+  image: { src: "/suits/gm.webp", width: 768, height: 768 }, // 画像にする場合だけ
 },
 ```
 
-- **`image` は慎重に使う。** 武装を替えても絵が変わらず、失った部位も表示されない
+- **`image` は慎重に使う。** 武装を替えても絵が変わらず、失った部位も表示されない。一覧でも同じ画像を読むので、`image` の機体が10機並ぶと最大 800 KB になる。増やすときは、先に一覧用の小さい画像を分ける
 - `palette` は必須。登録の無い機体は、灰色の既定の配色になる
 - 武器と盾の細部は `GEAR_ART` に足す。握る位置と向きは `BattleViewer/models/gear.ts` に合わせる
 - ガレージ、ショップの機体の詳細、出撃する機体の選択に反映される。バトルビューアの機体は変わらない
