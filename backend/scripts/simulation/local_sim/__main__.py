@@ -201,7 +201,7 @@ def _raise_on_sigterm(_signum: int, _frame: object) -> None:
     raise SystemExit(SIGTERM_EXIT_CODE)
 
 
-# 8コアの実測で 6 並列が最速だった（docs/features/local-battle-simulator.md）。
+# 8コアの実測で 6 並列が最速だった（docs/features/local-battle-simulator/run.md）。
 # 論理コア数いっぱいまで増やすとコア間の競合で遅くなるため、2 コアを空けて 6 を上限にする。
 _MAX_DEFAULT_WORKERS = 6
 
