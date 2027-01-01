@@ -54,7 +54,7 @@ NPC エース同士の1vs1（20戦）の実測では、ログ1件あたりの平
 
 ## 射撃の制圧の記録（Issue #716）
 
-作戦の戦闘では、射撃で狙われた機体に制圧値がたまる（`battle-engine-feature.md` 40 章）。
+作戦の戦闘では、射撃で狙われた機体に制圧値がたまる（[射撃の制圧](battle-engine/mission-and-squad.md#射撃の制圧)）。
 制圧が無効な戦闘（デイリーバトルロイヤルなど）は、次のどれも記録しない。
 
 | action_type | 条件 | `actor_id` / `target_id` | `details` |
@@ -73,11 +73,11 @@ NPC エース同士の1vs1（20戦）の実測では、ログ1件あたりの平
 | `DETECTION` | 射撃した機体の位置が抽選でばれた（射撃のログの後） | 狙われた機体 / 撃った機体 | `{"source": "FIRING"}` |
 
 - 通常の索敵の `DETECTION` は `details` を持たない。
-- 露見が延びたとき、切れたときはログを出さない。仕様は `battle-engine-feature.md` の49章。
+- 露見が延びたとき、切れたときはログを出さない。仕様は [発砲による露見](battle-engine/detection.md#発砲による露見)。
 
 ## ステップの記録（Issue #778）
 
-回避ステップ・踏み込み・バックステップ（`battle-engine-feature.md` 42 章）を記録する。`actor_id` は動く機体、`target_id` は相手の機体。
+回避・踏み込み・バックステップの[ステップ](battle-engine/obstacle-and-step.md#ステップ)を記録する。`actor_id` は動く機体、`target_id` は相手の機体。
 
 | action_type | 条件 | `details` |
 |---|---|---|

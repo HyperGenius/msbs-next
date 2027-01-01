@@ -6,7 +6,7 @@
 離脱できた友軍の数で成功・失敗と報酬が決まる。Epic #682「作戦（ミッション）と敵小隊のロール」の Sub-Issue 4（Issue #686）の範囲を記述する。
 
 敵を全滅させなくても勝てる作戦なので、殲滅向けの重い機体だけでなく、足止め・護衛・索敵に向いたビルドに出番ができる。
-撤退ポイント・撤退ロール・作戦目標・作戦ルームの仕組みは既存のもの（[mission-rooms.md](mission-rooms.md)、[battle-engine-feature.md 36・37章](battle-engine-feature.md#36-作戦目標epic-682-sub-issue-1)）を使い、追加した仕組みは次の4つだけ。
+撤退ポイント・撤退ロール・作戦目標・作戦ルームの仕組みは既存のもの（[mission-rooms.md](mission-rooms.md)、[作戦目標](battle-engine/mission-and-squad.md#作戦目標)、[ユニットのロールと小隊](battle-engine/mission-and-squad.md#ユニットのロールと小隊)）を使い、追加した仕組みは次の4つだけ。
 
 * 作戦目標 `RETREAT_SUPPORT`（`RetreatSupportObjective`）
 * 作戦マスターの1機の定義に、開始時の HP・欠損部位・武器種別を書けるようにした
@@ -21,7 +21,7 @@
 |---|---|
 | 友軍 | 3 機（撤退ロール `WITHDRAW`）。機体マスター `gm`。HP の 40% / 55% / 35% で開始し、1 機は左腕、1 機は右脚が欠けている。撃ち返さない（`hold_fire`）。最高速度は 35 m/s（追撃部隊は `zaku_ii` が 80 m/s、`gouf` が 105 m/s） |
 | 護衛部隊（味方 NPC） | 自チーム 3 機。格闘機 `gouf`（`VANGUARD`）・前衛 `zaku_ii`（`VANGUARD`）・狙撃機 `zaku_ii`（`SNIPER`）で小隊 `escort` を組む。プレイヤー機と合わせて 4 機編成。撤退機と違い撃ち返して戦い、撤退ロールではない。護衛対象（離脱数・`total`・`lost` の数え方）には入らない。`allies_config` は撤退機 3 機の後ろに護衛 3 機を並べる |
-| 追撃部隊 | 敵チーム 4 機。前衛（`VANGUARD`）1 機と後衛（`SNIPER`）1 機で 1 小隊を組み、2 小隊（`pursuit-1` / `pursuit-2`）。1 小隊目の前衛は格闘機 `gouf`（ヒートロッド）、ほかの 3 機は `zaku_ii`（ザク・マシンガン、射程 600m）。狙撃機は前衛の後方に位置取る（陣形、[battle-engine-feature.md 38章](battle-engine-feature.md#38-小隊の陣形epic-682-sub-issue-6)）。狙撃機の `priority` は `SUPPORT` で、同じ小隊の機体を直近に攻撃した機体を優先して狙う（支援ターゲット選択、[39章](battle-engine-feature.md#39-支援ターゲット選択-support--protectepic-682-sub-issue-7)） |
+| 追撃部隊 | 敵チーム 4 機。前衛（`VANGUARD`）1 機と後衛（`SNIPER`）1 機で 1 小隊を組み、2 小隊（`pursuit-1` / `pursuit-2`）。1 小隊目の前衛は格闘機 `gouf`（ヒートロッド）、ほかの 3 機は `zaku_ii`（ザク・マシンガン、射程 600m）。狙撃機は前衛の後方に位置取る（[小隊の陣形](battle-engine/mission-and-squad.md#小隊の陣形)）。狙撃機の `priority` は `SUPPORT` で、同じ小隊の機体を直近に攻撃した機体を優先して狙う（[支援ターゲット選択 SUPPORT / PROTECT](battle-engine/mission-and-squad.md#支援ターゲット選択-support--protect)） |
 | 戦場 | 辺長 4300m（`layout.field_size`）。エリア収縮なし |
 | 撤退ポイント | プレイヤーのチーム専用。友軍のスポーン位置から約 2500m 離す。撤退機の速さで約 70 秒かかる |
 | 作戦目標 | `RETREAT_SUPPORT`、`params.required = 2` |
@@ -95,7 +95,7 @@ BattleViewer は作戦の機体を ID で描くため、表示名が機体マス
 |---|---|
 | 作戦の長さ | 撤退ポイントを約 2500m 先に置き、撤退機の最高速度を 35 m/s にした（約 70 秒）。追撃部隊（80 m/s）は追いつける |
 | 狙撃機の初期位置 | 狙撃機の射程と索敵範囲の外から追い始める。近づいてから撃ち始める |
-| 撤退機は撃ち返さない | `hold_fire`（[battle-engine-feature.md 37.3](battle-engine-feature.md#373-撤退ロール)）。狙撃機の狙いを引きつけられるのは、追撃部隊を攻撃したプレイヤー機だけになる |
+| 撤退機は撃ち返さない | `hold_fire`（[撤退ロール](battle-engine/mission-and-squad.md#撤退ロール)）。狙撃機の狙いを引きつけられるのは、追撃部隊を攻撃したプレイヤー機だけになる |
 | 戦場の範囲 | 作戦の配置に辺長を持たせた（`MissionLayout.field_size` → `BattleField.field_size`）。指定するとユニット数によるフィールドの拡大・縮小をしない |
 | エリア収縮 | 作戦の戦闘ではしない（`build_mission_battle()` が `BattleField.area_shrink` を false にする）。エリア収縮はバトルロイヤルで接敵させる仕組みのため。撤退支援より前の作戦（殲滅）にも同じく掛からない |
 
@@ -167,7 +167,7 @@ uv run python scripts/maintenance/upsert_retreat_support_mission.py --apply  # �
 ベンチのビルドの値は機体マスターと同じ大きさ（HP 750〜1200、威力 120〜240）にした（Issue #719）。射程と索敵範囲は Issue #808 で機体マスターと一緒に広げた。
 また `mobility` は回避にしか効かず、移動の速さは `max_speed`（既定 80 m/s）で決まる。機動・索敵寄りのビルドも、移動は他のビルドと同じ速さになる。
 
-射撃の制圧（[battle-engine-feature.md 40 章](battle-engine-feature.md#40-射撃の制圧issue-716)）は、既定で作戦と同じ係数で有効にする。
+[射撃の制圧](battle-engine/mission-and-squad.md#射撃の制圧)は、既定で作戦と同じ係数で有効にする。
 `--suppression off` で無効に、`--suppression penalty=0.3,dirs=all` のように係数を変えて比べられる。`--workers` で並列数を変える（既定は CPU コア数）。
 
 ```bash
@@ -181,7 +181,7 @@ uv run python scripts/simulation/retreat_support_bench.py --rounds 60 --master-d
 
 ### 射程と索敵範囲を広げたときの調整（Issue #808）
 
-射程・索敵範囲・最高速度（[battle-engine-feature.md 45 章](battle-engine-feature.md#45-射撃武器の射程と索敵範囲issue-808)）に合わせて、追撃部隊の開始位置を 250m 遠ざけた。
+射程・索敵範囲・最高速度（[射撃武器の射程と索敵範囲](battle-engine/detection.md#射撃武器の射程と索敵範囲)）に合わせて、追撃部隊の開始位置を 250m 遠ざけた。
 本番の機体マスター（2026-12-30 に Read Only で書き出したもの）で、変更前は `main` のコードと元の値、変更後は新しいコードと値を使った。射撃の制圧あり。括弧内は 95% 信頼区間。
 
 | ビルド | 戦数 | 変更前 | 変更後 |
@@ -370,7 +370,7 @@ uv run python scripts/simulation/retreat_support_bench.py --rounds 60 --master-d
 * **撤退支援は全ビルドで成功率が高く（87〜97%）、機動・索敵寄りが殲滅向けを上回るところまでは届いていない**。足止め・索敵に価値が出る難易度にするのは、#587（総合バランス調整）で行う。必要数を 3 に上げる、追撃部隊を増やす、友軍の HP を下げる、などで調整する
 * ベンチのビルドは合成した 3 種で、本番のマスターの機体ではない
 
-陣形（#688）を入れた後の計測は [battle-engine-feature.md 38.6](battle-engine-feature.md#386-計測) にある。
+陣形（#688）を入れた後の計測は [小隊の陣形](battle-engine/mission-and-squad.md#小隊の陣形) にある。
 
 ### 射撃の制圧ありの計測（Issue #716、配置を変える前）
 
@@ -383,7 +383,7 @@ uv run python scripts/simulation/retreat_support_bench.py --rounds 60 --master-d
 | 機動・索敵寄り | 87% | 89% | 1% | 0% |
 | 足止め/護衛 | 84% | 86% | 1% | 1% |
 
-* 制圧で機動・護衛ビルドの成功率が上がる結果は出ていない（差は誤差の範囲）。係数を変えても同じだった（[battle-engine-feature.md 40.5](battle-engine-feature.md#405-計測)）
+* 制圧で機動・護衛ビルドの成功率が上がる結果は出ていない（差は誤差の範囲）。係数を変えても同じだった（[射撃の制圧](battle-engine/mission-and-squad.md#射撃の制圧)）
 * 撤退機の被害はすべて敵の狙撃機のロングライフルによるもので、撃墜は開始から平均 2.6 秒で起きる。追ってくる機体を遅くしても損失は減らない。狙撃機の配置は #711 で変えた（[作戦の長さと配置](#作戦の長さと配置issue-711)）。武器の射程は作戦とは別に扱う
 
 ## テスト

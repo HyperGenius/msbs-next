@@ -17,12 +17,12 @@ Epic #682「作戦（ミッション）と敵小隊のロール」の Sub-Issue 
 
 | Sub-Issue | 内容 |
 |---|---|
-| 1 | 作戦目標の基盤（Issue #683、実装済み。[battle-engine-feature.md 36章](battle-engine-feature.md#36-作戦目標epic-682-sub-issue-1)） |
-| 2 | ユニット単位のロールと小隊の基盤（Issue #684、実装済み。[battle-engine-feature.md 37章](battle-engine-feature.md#37-ユニットのロールと小隊epic-682-sub-issue-2)） |
+| 1 | 作戦目標の基盤（Issue #683、実装済み。[作戦目標](battle-engine/mission-and-squad.md#作戦目標)） |
+| 2 | ユニット単位のロールと小隊の基盤（Issue #684、実装済み。[ユニットのロールと小隊](battle-engine/mission-and-squad.md#ユニットのロールと小隊)） |
 | 3 | 作戦マスターの拡張と作戦ルームのバッチ実行（Issue #685、本ドキュメント） |
 | 4 | 撤退支援ミッション。撤退支援の作戦目標と作戦マスターのデータ（Issue #686、実装済み。[retreat-support-mission.md](retreat-support-mission.md)） |
 | 5 | 作戦の選択と結果表示（フロントエンド、Issue #687、実装済み。[mission-frontend.md](mission-frontend.md)） |
-| 6 | 小隊の陣形（Issue #688、実装済み。[battle-engine-feature.md 38章](battle-engine-feature.md#38-小隊の陣形epic-682-sub-issue-6)） |
+| 6 | 小隊の陣形（Issue #688、実装済み。[小隊の陣形](battle-engine/mission-and-squad.md#小隊の陣形)） |
 | 7 | 支援ターゲット選択と戦術 SUPPORT / PROTECT（Issue #689） |
 
 ---
