@@ -448,7 +448,7 @@ class BattleField:
 障害物 E: pos=(3500, 0, 3000), radius=200, height=400
 ```
 
-> **配置生成について:** 初期実装は静的定義のみとする。ランダム生成アルゴリズムはバックログとして管理する（参照: [issue_drafts/random-obstacle-placement.md](../issue_drafts/random-obstacle-placement.md)）。
+> **配置生成について:** 初期実装は静的定義のみとする。ランダム生成アルゴリズムはバックログとして管理する。
 
 ### 6.5 障害物の回り込み
 
@@ -836,7 +836,7 @@ RANGED_MID_ACCURACY_PENALTY: float = 0.7  # d <= CLOSE_RANGE
 | 項目 | 決定内容 |
 |---|---|
 | `BOOST_DASH` の AI キャンセル条件 | 慣性考慮アルゴリズムを導入。停止予想距離（$v^2 / 2a$）から遠距離射撃可能なら即キャンセルし通常攻撃へ（Section 3.6） |
-| 障害物の配置生成 | 初期実装は静的定義のみ。ランダム生成はバックログへ（[issue_drafts/random-obstacle-placement.md](../issue_drafts/random-obstacle-placement.md)） |
+| 障害物の配置生成 | 初期実装は静的定義のみ。ランダム生成はバックログへ |
 | LOS のパフォーマンス | 射撃武器の最大射程内ユニットのみに LOS チェックを限定し O(K×M) に削減（Section 7.2 `_get_units_in_weapon_range()`） |
 | コンボの BattleViewer 表現 | `combo_message` フィールドに `"2Combo 300ダメージ!!"`形式で格納、フロントエンドでコンボエフェクトを表示（Section 5.3.1） |
 | 格闘武器の射程定義 | BOOST_DASH 終了距離を `MELEE_RANGE × 2 = 100m` とし、格闘攻撃後はバックステップで離れる（Issue #778 で再配置から変更）。定数は外部パラメータ化（Section 3.6, 8.1, 10） |
@@ -849,4 +849,3 @@ RANGED_MID_ACCURACY_PENALTY: float = 0.7  # d <= CLOSE_RANGE
 
 - [battle-engine-feature.md](./battle-engine-feature.md) — 現行バトルエンジン仕様（ポテンシャルフィールド・ファジィ推論）
 - [fuzzy-engine.md](./fuzzy-engine.md) — ファジィエンジン詳細
-- [issue_drafts/random-obstacle-placement.md](../issue_drafts/random-obstacle-placement.md) — バックログ: 障害物ランダム配置生成

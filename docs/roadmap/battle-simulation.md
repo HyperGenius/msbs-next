@@ -19,7 +19,6 @@
 ### Step 1: 基本属性と相性の実装 (Attributes & Compatibility) ✅ 完了
 **目的:** 機体・武器選択の重要性を高め、単純なスペック勝ちを防ぐ。  
 **実装日:** 2026年2月7日  
-**実装レポート:** [ADVANCED_BATTLE_LOGIC_REPORT.md](../ADVANCED_BATTLE_LOGIC_REPORT.md)
 
 * **武器属性 (Weapon Attributes)** ✅
     * 区分: `BEAM` (ビーム) / `PHYSICAL` (実弾)
@@ -33,7 +32,6 @@
 ### Step 2: バトルフィールドと索敵 (Field & Detection) ✅ 完了
 **目的:** 「場所」と「情報の非対称性」を導入し、移動や索敵特化機体の役割を作る。  
 **実装日:** 2026年2月8日  
-**実装レポート:** [TERRAIN_DETECTION_IMPLEMENTATION_REPORT.md](../TERRAIN_DETECTION_IMPLEMENTATION_REPORT.md)
 
 * **バトルフィールド属性** ✅
     * 環境: `SPACE` (宇宙), `GROUND` (地上), `COLONY` (コロニー内), `UNDERWATER` (水中)
@@ -64,7 +62,6 @@
 ### Step 4: リソース管理 (Resource Management) ✅ 完了
 **目的:** 戦闘の長期化を防ぎ、「継戦能力」というパラメータを作る。  
 **実装日:** 2026年2月8日  
-**実装レポート:** [RESOURCE_MANAGEMENT_IMPLEMENTATION.md](../RESOURCE_MANAGEMENT_IMPLEMENTATION.md)
 
 * **弾数制限 (Ammo)** ✅
     * 武器に `max_ammo` / `current_ammo` を追加。0になると使用不可。
@@ -93,11 +90,6 @@
   - 地形補正による移動速度の変化
   - 索敵範囲外での非可視状態
   - 環境別のバトルシミュレーション
-
-### 実装レポート
-- [ADVANCED_BATTLE_LOGIC_REPORT.md](../ADVANCED_BATTLE_LOGIC_REPORT.md) - 武器属性と距離適正
-- [TERRAIN_DETECTION_IMPLEMENTATION_REPORT.md](../TERRAIN_DETECTION_IMPLEMENTATION_REPORT.md) - 地形と索敵
-- [RESOURCE_MANAGEMENT_IMPLEMENTATION.md](../RESOURCE_MANAGEMENT_IMPLEMENTATION.md) - リソース管理
 
 ---
 

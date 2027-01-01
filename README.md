@@ -143,7 +143,7 @@ npm run dev
 
 ### 5. 本番環境へのデプロイ
 
-本番環境（Vercel + Cloud Run）へのデプロイ手順については、[デプロイガイド](docs/infrastructure/delployment.md)を参照してください。
+本番環境（Vercel + Cloud Run）へのデプロイ手順については、[デプロイガイド](docs/infrastructure/deployment.md)を参照してください。
 
 ## 📁 プロジェクト構造
 
@@ -196,8 +196,8 @@ msbs-next/
 
 - [Clerk認証セットアップ](docs/setup/clerk-setup.md)
 - [Neonマイグレーション](docs/infrastructure/neon-migration.md)
-- [戦術システム](docs/implementaions/tactics.md)
-- [デプロイガイド](docs/infrastructure/delployment.md)
+- [戦術システム](docs/implementations/tactics.md)
+- [デプロイガイド](docs/infrastructure/deployment.md)
 
 ## 🧪 テスト
 

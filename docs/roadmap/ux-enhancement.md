@@ -96,7 +96,6 @@ PvPvEの醍醐味である「他者との比較」を可視化し、モチベー
         * 自分の順位ハイライト
         * トップ3バッジ表示（金・銀・銅）
     * **Season制:** ✅ 一定期間（例: 1ヶ月）でランキングをリセットする機構。
-* **実装レポート:** [RANKING_IMPLEMENTATION_SUMMARY.md](../reports/RANKING_IMPLEMENTATION_SUMMARY.md)
 
 ### 3.2 他プレイヤーの視察 (Inspection) ✅ 実装完了 (2026-02-14)
 * **現状:** 相手の強さの理由がわからない。
@@ -104,7 +103,6 @@ PvPvEの醍醐味である「他者との比較」を可視化し、モチベー
     * ✅ ランキングやバトル履歴から、他プレイヤーのアイコンをクリックして詳細プロフィールを表示。
     * ✅ 「現在使用中の機体」や「装備構成」を閲覧可能。
     * ✅ セキュリティ考慮（メールアドレス、所持クレジット等の非公開情報を除外）。
-* **実装レポート:** [RANKING_IMPLEMENTATION_SUMMARY.md](../reports/RANKING_IMPLEMENTATION_SUMMARY.md)
 
 ---
 
@@ -119,7 +117,6 @@ PvPvEの醍醐味である「他者との比較」を可視化し、モチベー
     * **レア出現:** ✅ バトルルーム生成時に5%確率でエースパイロットが乱入するロジック。
     * **特別報酬:** ✅ エース撃破時の特別ボーナス（大量の経験値、レア称号、専用武器のドロップなど）。
         * ボーナス経験値・クレジットの実装
-* **実装レポート:** [ACE_PILOT_IMPLEMENTATION_SUMMARY.md](../reports/ACE_PILOT_IMPLEMENTATION_SUMMARY.md)
 
 ### 4.2 NPCの個性化 (Personality) ✅ 実装完了 (2026-02-14)
 * **実装内容:**
@@ -130,7 +127,6 @@ PvPvEの醍醐味である「他者との比較」を可視化し、モチベー
     * ✅ 戦闘ログにNPCのセリフ（カットイン的なテキスト）を表示。
         * 攻撃時、被弾時、撃墜時、ミス時のセリフ
         * 30%確率で発言（ログの可読性を保つ）
-* **実装レポート:** [ACE_PILOT_IMPLEMENTATION_SUMMARY.md](../reports/ACE_PILOT_IMPLEMENTATION_SUMMARY.md)
 
 ---
 
@@ -173,7 +169,7 @@ UIコンポーネントの開発・テスト・ドキュメント化を効率化
         * `OnboardingOverlay.stories.tsx`
     * ✅ Vitest 統合設定（`@storybook/addon-vitest`）
     * ✅ 起動スクリプト: `npm run storybook`
-* **ドキュメント:** [STORYBOOK_SETUP.md](../STORYBOOK_SETUP.md)
+* **ドキュメント:** [storybook-setup.md](../setup/storybook-setup.md)
 
 ### 6.2 今後のStory追加予定
 * **推奨される追加 Story**:

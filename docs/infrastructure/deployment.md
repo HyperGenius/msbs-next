@@ -14,7 +14,7 @@
 
 ### オプションA: Terraform を使用（推奨）
 
-Infrastructure as Code による再現可能なデプロイ。詳細は [`infra/cloud-run/README.md`](../infra/cloud-run/README.md) を参照。
+Infrastructure as Code による再現可能なデプロイ。詳細は [`infra/cloud-run/README.md`](../../infra/cloud-run/README.md) を参照。
 
 ```bash
 cd infra/cloud-run
