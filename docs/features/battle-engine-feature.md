@@ -9,11 +9,13 @@
 | [移動と間合い](battle-engine/movement.md) | 慣性、ポテンシャルフィールド、交戦距離、ストレイフ |
 | [障害物の回り込みとステップ](battle-engine/obstacle-and-step.md) | 障害物の避け方と、ステップでの回避・踏み込み |
 | [フィールドと配置](battle-engine/field-and-spawn.md) | フィールドの大きさ、障害物、スポーン、エリア収縮 |
-| [索敵と射程](battle-engine/detection.md) | 索敵の確率、射程と索敵範囲の値、発砲による露見 |
+| [索敵と射程](battle-engine/detection.md) | 索敵の確率、障害物による射線の遮断、射程と索敵範囲の値、発砲による露見 |
 | [ミノフスキー濃度と環境タイプ](battle-engine/environment.md) | ミノフスキー濃度、環境タイプ、地形適正 |
 | [旋回・膠着・鍔迫り合い](battle-engine/engagement-distance.md) | 側面への旋回、仕切り直し、鍔迫り合い |
 | [戦術設定と逃走](battle-engine/tactics.md) | `tactics.range`・`tactics.priority` の効き方、逃走度 |
 | [作戦と小隊](battle-engine/mission-and-squad.md) | 作戦目標、ロール、陣形、支援、制圧 |
+| [ブーストと格闘](battle-engine/boost-and-melee.md) | ブースト、間合いを詰める突入、格闘の利点とコンボ、武器の持ち替え |
+| [距離と角度による補正](battle-engine/accuracy-and-angle.md) | 距離と攻撃の角度による命中率・ダメージ、フランキング |
 | [武器](battle-engine/weapons.md) | クールダウン、狙撃武器、両手持ち |
 | [処理時間の対策：グリッド分割](battle-engine/performance-grid.md) | 近傍探索のグリッド（`spatial_grid.py`） |
 | [処理時間の対策：ファジィ推論とユニット表現](battle-engine/performance-inference.md) | ファジィ推論のキャッシュと前計算、`BattleUnit` |

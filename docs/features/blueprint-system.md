@@ -153,7 +153,7 @@ player_blueprints (所持設計図)
 
 ### ショップ画面
 
-画面側の仕様は `shop-ui-improvement.md` の「12. 設計図による購入制限と「未解放」表示」を参照。
+画面側の仕様は [ショップの「未解放の表示」](shop.md#未解放の表示)を参照。
 
 ### 着手前のデータ確認（2026-09-26）
 
@@ -556,7 +556,7 @@ player_technologies (プレイヤーの累計断片数)
 
 | 画面 | 表示 |
 |---|---|
-| ショップの「未解放」表示 | 設計図の入手ヒントに加えて、足りない技術Lvを1行ずつ表示する（`UnlockRequirements`、`shop-ui-improvement.md`） |
+| ショップの「未解放」表示 | 設計図の入手ヒントに加えて、足りない技術Lvを1行ずつ表示する（`UnlockRequirements`、[shop.md](shop.md)） |
 | バトル結果モーダル・バトル履歴 | 技術断片のカード（技術名・累計数・次のLvまでの残り・Lvアップ・最大Lv後の換金額）。Lvアップは設計図の新規入手と同じ入手演出（`battle-result-modal.md`） |
 | 図鑑（`/collection`） | 技術タブ（技術ごとのLv・累計数・次のLvまでの残り・入手先）と、所持済みの設計図に足りない技術Lv（`blueprint-collection.md`） |
 | admin-tool | 技術マスター画面（`/technologies`）、設計図設定の必要な技術Lv、ドロップテーブルの技術断片エントリー |

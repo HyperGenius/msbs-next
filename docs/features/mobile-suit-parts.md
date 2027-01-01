@@ -130,7 +130,7 @@ def determine_hit_part(attacker, target, weapon, attack_sector, distance) -> str
   - `RACK_ONLY`: 手持ち武器が使用不能になった時だけ強制的に持ち替える
   - `BALANCED`（おまかせ）: 候補武器のファジィ武器選択スコア（`_select_weapon_fuzzy()` が既存で算出している `weapon_score`）が手持ち武器のスコアより `WEAPON_SWITCH_BALANCED_SCORE_MARGIN`（0.15）以上高い場合のみ持ち替える閾値ベースの判断。Phase 4（#505）の部位別命中確率・ダメージ期待値そのものではなく、既存のファジィスコア（距離・EN比率・弾薬比率・耐性を統合済み）を「期待効果」の代理指標として採用した（新たに命中率/ダメージ期待値を武器選択レイヤーに露出する設計変更を避けるための現実的な簡略化）
   - `AGGRESSIVE`: 拘束コストを無視し、スコアが少しでも高ければ毎回持ち替える貪欲型
-  - 再使用待ちの扱い（Issue #597）: 手持ち武器が再使用待ちだけで使用不能で、残り時間が持ち替えの行動不能時間以下なら、`RACK_ONLY`/`BALANCED`/`AGGRESSIVE` は持ち替えずに待つ。弾切れ・EN 不足のときは従来どおり持ち替える。詳細は `dynamic-combat-system.md` 5.5 節
+  - 再使用待ちの扱い（Issue #597）: 手持ち武器が再使用待ちだけで使用不能で、残り時間が持ち替えの行動不能時間以下なら、`RACK_ONLY`/`BALANCED`/`AGGRESSIVE` は持ち替えずに待つ。弾切れ・EN 不足のときは従来どおり持ち替える。詳細は [距離に合った武器の選択](battle-engine/boost-and-melee.md#距離に合った武器の選択)
   - 長射程の武器を待つ扱い（Issue #854）: 手持ちの射撃武器なら届き、候補の射撃武器では届かない距離なら、再使用待ちや EN の回復が長くても持ち替えずに待つ。詳細は [届く武器を待つ](battle-engine/weapons.md#届く武器を待つ)
   - 仕切り直しの後の扱い（Issue #599）: 射撃武器を優先する期間は、`BALANCED` もスコア差によらず格闘武器から射撃武器へ持ち替える。詳細は [仕切り直しの実行](battle-engine/engagement-distance.md#仕切り直しの実行)
 - **行動不能タイム**: `unit_resources[unit_id]["weapon_switch_lock_remaining_sec"]`（Issue #506）に、持ち替え開始時 `calculate_weapon_switch_lock_sec()`（`app/engine/calculator.py`）の結果をセットする。既存の `boost_cooldown_remaining`/`cooldown_remaining_sec` と同じ「ランタイム専用カウントダウン」パターンを踏襲し、`_refresh_phase()`（`app/engine/ai_decision.py`）で dt ずつ減算する。基礎値は `WEAPON_SWITCH_LOCK_BASE_SEC`（1.5秒）
