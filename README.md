@@ -2,7 +2,6 @@
 
 ブラウザベースの定期更新型MSバトルシミュレーションゲーム
 
-[![Phase](https://img.shields.io/badge/Phase-3_β版_Community%26Content-blue)](docs/roadmap/overall-roadmap.md)
 [![Backend](https://img.shields.io/badge/Backend-Python%20%2F%20FastAPI-blue)](backend/)
 [![Frontend](https://img.shields.io/badge/Frontend-Next.js%2015-black)](frontend/)
 
@@ -172,10 +171,7 @@ msbs-next/
 │       └── types/         # TypeScript型定義
 │
 ├── docs/                  # プロジェクトドキュメント
-│   ├── roadmaps/         # ロードマップ類
-│   │   └── roadmap.md   # 開発ロードマップ ⭐
-│   ├── reports/          # 実装レポート
-│   ├── NEXT_STEPS.md     # 開発優先度ガイド
+│   ├── README.md         # ドキュメントの構成と運用ルール
 │   └── ...               # 各種実装ガイド
 │
 └── infra/                # Infrastructure as Code
@@ -186,9 +182,9 @@ msbs-next/
 
 ### 主要ドキュメント
 
-- **[開発ロードマップ](docs/roadmap/overall-roadmap.md)** - プロジェクト全体像と進捗状況
+- **[GitHub Issues](https://github.com/HyperGenius/msbs-next/issues)** - 開発計画と進捗状況
 - **[Agent Guidelines](Agent.md)** - AI Agent/開発者向けガイドライン
-- **[バトルシミュレーション仕様](docs/roadmap/battle-simulation.md)** - エンジンの詳細
+- **[バトルエンジン仕様](docs/features/battle-engine-feature.md)** - エンジンの詳細
 - **[バッチシステム](docs/architecture/batch-system.md)** - 定期更新処理の仕様
 - **[パイロットシステム](docs/architecture/pilot-system.md)** - 成長・スキルシステム
 
@@ -276,7 +272,7 @@ npm run build
 コントリビューション歓迎です！以下を参照してください：
 
 1. [Agent.md](Agent.md) - コーディング規約とベストプラクティス
-2. [roadmap.md](docs/roadmap/overall-roadmap.md) - 開発中の機能と優先順位
+2. [GitHub Issues](https://github.com/HyperGenius/msbs-next/issues) - 開発中の機能と計画
 3. PRは日本語で記述してください
 
 ## 📝 ライセンス
