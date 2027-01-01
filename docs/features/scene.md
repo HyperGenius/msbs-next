@@ -32,10 +32,10 @@
 | 登録 | 絵 |
 |---|---|
 | `SPACE` | 星空と小惑星 |
-| `HANGAR` | 格納庫（ガレージ） |
+| `HANGAR` | 格納庫（ガレージ）。画像 |
 | （共通） | 艦内のブリーフィングルーム |
 
-- **絵を足す:** 部品を1つ作り、`BACKDROPS` に「戦域 ID・環境 ID・場所の ID」のどれかで1件足す。使う側のコードは変えない
+- **絵を足す・差し替える:** 画像か部品を、`BACKDROPS` に「戦域 ID・環境 ID・場所の ID」のどれかで登録する。使う側のコードは変えない。手順は [art-assets.md](../ui-design/art-assets.md#5-背景)
 - **管理画面で戦域を足しただけのとき:** 環境の絵か、共通の絵になる
 - **動き:** `globals.css` の `scene-twinkle`・`scene-drift` を使う。動きを減らす設定（`prefers-reduced-motion`）では動かない
 
@@ -48,13 +48,7 @@
 | オペレーター | `data/operators.ts` | `types/operator.ts` の `LINE_PLACEHOLDERS` | トップページ、戦果 |
 | 整備長 | `data/mechanics.ts` | `types/mechanic.ts` の `MECHANIC_LINE_PLACEHOLDERS` | ガレージ |
 
-絵は定義の `portrait` に、`public/` に置いた画像のパスと元の大きさを書く。無ければオペレーターの仮の絵を出す。整備長の今の絵（`public/characters/chief-mechanic.svg`）も仮のもの。
-
-```ts
-portrait: { src: "/operators/mina.webp", width: 720, height: 820 },
-```
-
-下端をセリフの枠に合わせ、縦横比を保って収める。背景は透明にする。
+絵は定義の `portrait` に書く。無ければオペレーターの仮の絵を出す。差し替えの手順は [art-assets.md](../ui-design/art-assets.md#3-人物) を参照。
 
 ## 4. トップページの状態
 
@@ -77,6 +71,7 @@ portrait: { src: "/operators/mina.webp", width: 720, height: 820 },
 ## 5. テスト
 
 - `tests/unit/sceneBackdrops.test.ts`: 背景を探す順
+- `tests/unit/artAssets.test.ts`: 画像の有無・寸法・容量
 - `tests/unit/sortieBriefing.test.ts`: 状態とセリフ
 - Storybook `Scene/Scene`: 共通の背景、宇宙、主役のある場面、一覧の場面、絵を差し替えたオペレーター
 - 撮影: `npm run shots -- after <Issue番号> dashboard`

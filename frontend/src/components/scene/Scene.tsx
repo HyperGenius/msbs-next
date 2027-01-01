@@ -1,9 +1,9 @@
 /* frontend/src/components/scene/Scene.tsx */
 
-import { createElement, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Character } from "@/types/character";
 import CharacterPortrait from "./CharacterPortrait";
-import { resolveBackdrop } from "./backdrops";
+import SceneBackdrop from "./SceneBackdrop";
 
 interface SceneProps {
   /** 場所の ID。細かい順に並べる（例: 戦域 ID、環境 ID）。登録が無ければ共通の背景になる */
@@ -58,7 +58,7 @@ export default function Scene({
     >
       {/* 長い一覧でページが伸びても、背景は1画面ぶんの大きさに保つ */}
       <div aria-hidden="true" className={`absolute inset-0 -z-10 ${isCompact ? "max-h-screen" : ""}`}>
-        {createElement(resolveBackdrop(placeIds))}
+        <SceneBackdrop placeIds={placeIds} />
       </div>
 
       <div className="flex-1 min-h-0 flex flex-col w-full max-w-[1132px] mx-auto p-4 md:pb-9">

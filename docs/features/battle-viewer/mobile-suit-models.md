@@ -219,6 +219,8 @@ Storybook のシナリオは `heading` を移動方向から作るため、横�
 `MobileSuitSilhouette` と `WeaponSilhouette`。形と取り付け方は、ビューアと同じ `models/` を使う。
 
 - 1 つの描画領域で描いて画像にし、使い回す（`renderSilhouette.ts`）。場所ごとに `Canvas` を置くと、WebGL コンテキストの上限（Chrome で約 16）を超えるおそれがある
-- 色は機体がシアン、武器がオレンジ。ビューアと違い、HP を表さない
+- 機体は `suitArt.ts` の配色で塗り、輪郭線を付ける。武器だけの絵はオレンジにする。ビューアと違い、色は HP を表さない（Issue #889）
+- 機体ごとに、細部の形や完成した画像へ差し替えられる。手順は [art-assets.md](../../ui-design/art-assets.md#4-機体)
+- ビームの刃（`isBeam`）は描かない
 - three.js は、シルエットを出すときに読み込む。WebGL が使えないときは、絵だけを省く
-- `models/` に機体や武器の形を足すと、ここにも出る。Storybook の `Silhouette/Catalog` にも足す
+- `models/` に機体や武器の形を足すと、ここにも出る。機体は `suitArt.ts` に配色も足す。無いと `artAssets.test.ts` が失敗する。Storybook の `Silhouette/Catalog` にも足す

@@ -1,5 +1,5 @@
 import type { EntryStatusResponse, MobileSuit, PlayerWeapon, Weapon } from "@/types/battle";
-import type { Page } from "playwright/test";
+import { expect, type Page } from "playwright/test";
 import { defineShots, PILOT, waitUntilVisible } from "../../tools/ui-shots/kit";
 
 /** ガレージの一覧と、機体詳細モーダル。装備中の武器がそろった機体を使い、最後のスロットだけ空けておく。 */
@@ -129,7 +129,11 @@ const openGundam = async (page: Page, name: "改造" | "武装" | "戦術" | "�
 };
 
 /** 機体の絵は遅れて読み込むので、描けるまで待つ */
-const waitForSuit = (page: Page) => waitUntilVisible(page, page.getByAltText(/のシルエット$/).last());
+const waitForSuit = async (page: Page) => {
+  await waitUntilVisible(page, page.getByAltText(/のシルエット$/).last());
+  // 登録した画像は先に出るので、描いている途中の機体も待つ
+  await expect(page.locator("[data-silhouette]:empty")).toHaveCount(0);
+};
 
 const MODAL = {
   path: "/garage",
