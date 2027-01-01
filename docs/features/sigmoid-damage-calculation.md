@@ -10,7 +10,7 @@
 |---|---|---|
 | 1 | `武器の威力 × (1 + 攻撃補正率) × (1 − 防御軽減率)` | `武器の威力 × 1.2` |
 | 2 | [攻撃の角度](battle-engine/accuracy-and-angle.md#攻撃の角度)の補正 | 掛けない |
-| 3 | プレイヤーのスキル `damage_up`（1 レベルで +3%） | 同じ |
+| 3 | パイロットのスキル `damage_up`（1 レベルで +3%） | 同じ |
 | 4 | 機体の適性（射撃は `shooting_aptitude`、格闘は `melee_aptitude`） | 同じ |
 | 5 | 耐性（`BEAM` は `beam_resistance`、`PHYSICAL` は `physical_resistance`）。格闘武器は受けない | 同じ |
 
@@ -82,5 +82,40 @@
 | `CAUTIOUS` | 3 | 1 | 4 | 2 | 2 | 3 |
 | `SNIPER` | 6 | 1 | 3 | 1 | 1 | 2 |
 | なし | 1 | 1 | 1 | 1 | 1 | 1 |
+
+### パイロットの能力とスキルの渡し方
+
+定期バトルと作戦では、機体のスナップショット（`BattleEntry.mobile_suit_snapshot`）の `pilot` に能力とスキルを入れて渡す。列は増やしていない。
+
+```json
+{"pilot": {"stats": {"sht": 5, "mel": 7, "intel": 10, "ref": 5, "tou": 9, "luk": 5}, "skills": {"accuracy_up": 1}}}
+```
+
+| 機体 | `pilot` を入れる場所 | 戦闘で使う能力とスキル |
+|---|---|---|
+| プレイヤー | `MobileSuitService.build_entry_snapshot()` | エントリーした時点の値。あとで能力やスキルを伸ばしたら、機体を選び直すと入れ直す |
+| エース | `build_npc_entry_snapshot()`。作戦は `build_mission_battle()` が `unit_pilots` で返す | `ace_pilots` の `stats` と `skills` |
+| NPC | 入れない | `personality` ごとの能力。永続化 NPC の `Pilot` の能力はすべて 0 なので、入れると今より弱くなる |
+| `pilot` が無い過去のエントリー | — | 反映前と同じ（先頭のプレイヤーは全て 0、ほかは `personality` ごとの値） |
+
+`run_batch.py` は `collect_unit_pilots()` で機体 ID ごとの対応表（`unit_pilots`）にして `run_battle()` へ渡す。`BattleSimulator` は機体ごとに能力とスキルを引くので、同じチームでもほかのパイロットのスキルは効かない。
+即時シミュレーション（`main.py`）は、今までどおり `player_skills`・`player_pilot_stats` で自機の値を渡す。
+
+#### 勝率への影響
+
+同じ機体どうしの 1 対 1（ジムとザクII、宇宙とソロモンの条件、1 行 160 戦、95% の誤差 ±8 ポイント）。
+
+| プレイヤーのパイロット | 相手が NPC（`AGGRESSIVE`） | 相手の能力がエース相当 |
+|---|---|---|
+| すべて 0（反映前の先頭のプレイヤーと同じ） | 51% | 46% |
+| 平均的なプレイヤー（SHT 5・MEL 7・INT 10・REF 5・TOU 9・LUK 5、`accuracy_up` 1） | 63% | 55% |
+| すべて 25 | 71% | 65% |
+| 射撃寄り（SHT 60・MEL 5・INT 20・REF 40・TOU 15・LUK 10） | 74% | 70% |
+| 平均的なプレイヤー + 全スキル最大 | 68% | 60% |
+
+- エース相当は SHT 10・MEL 10・INT 9・REF 15・TOU 7・LUK 8、`flanking` 3。反映前の定期バトルでは、エースも性格ごとの能力で戦っていた
+- 差の大半は能力による。全スキルを最大にしても平均との差は 5 ポイントで、誤差の範囲に入る。このため、今の 6 スキルはそのまま反映した
+- 8 機のバトルロイヤルで 300 秒後に生き残った割合は、すべて 0 で 28%、平均で 45%、すべて 25 で 38%（各 40 戦、誤差 ±15 ポイント）。差は誤差と区別できない
+- 撤退支援の成功率は、すべて 0 で 98%、平均で 100%（各 90 戦。テスト用マスター、計測用の 3 ビルド）。もともと上限に近く、難易度の変化はこの条件では測れない
 
 エースの能力は `ace_pilots` の `stats` に持ち、Admin Tool の `/ace-pilots` で編集する（[admin-ace-pilots.md](admin-ace-pilots.md)）。

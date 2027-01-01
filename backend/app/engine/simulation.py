@@ -8,7 +8,7 @@ import numpy as np
 from app.engine.action_handler import ActionHandlerMixin
 from app.engine.ai_decision import AiDecisionMixin
 from app.engine.battle_utils import BattleUtilsMixin, boosted_sensor_range
-from app.engine.calculator import PilotStats
+from app.engine.calculator import PilotStats, UnitPilot
 from app.engine.combat import CombatMixin, has_los
 from app.engine.constants import (
     ALLY_REPULSION_RADIUS,
@@ -183,8 +183,8 @@ def _resolve_flanking_skill_level(
 
     Args:
         unit: 対象ユニット
-        is_player: プレイヤーユニットかどうか
-        player_skills: プレイヤーのスキル辞書
+        is_player: パイロットのスキルが渡されたユニットかどうか
+        player_skills: 渡されたスキル辞書
 
     Returns:
         フランキングスキルレベル (0〜3)
@@ -238,6 +238,7 @@ class BattleSimulator(
         unit_assignments: dict[str, UnitAssignment] | None = None,
         suppression: SuppressionConfig | None = None,
         firing_exposure: FiringExposureConfig | None = None,
+        unit_pilots: dict[str, UnitPilot] | None = None,
     ):
         """初期化.
 
@@ -267,6 +268,9 @@ class BattleSimulator(
                 含まれないユニットはロールも小隊も持たない。
             suppression: 射撃の制圧の係数。None の場合は制圧なしとする。
             firing_exposure: 発砲による露見の係数。None の場合は既定の係数を使う。
+            unit_pilots: ユニット ID（str）→ パイロットの能力値とスキル。player_pilot_stats・
+                npc_pilot_stats・player_skills より優先する。含まれないユニットは、
+                それらか性格ごとの既定値を使い、スキルは持たない。
 
         Note:
             team_id が未設定のユニットは in-place で team_id が自動付与されます。
@@ -315,7 +319,11 @@ class BattleSimulator(
         # 現在の手持ち武器と候補武器の期待効果を比較する際に使う
         # （TargetingMixin._select_weapon_with_switch_policy 参照）。
         self._weapon_score_cache: dict[str, dict[str, float]] = {}
-        self.player_skills = player_skills or {}
+        # ユニット ID → スキル。性格で決まるフランキングを使う機体は含めない。
+        self.unit_skills: dict[str, dict[str, int]] = {
+            player.id_str: player_skills or {},
+            **{uid: pilot.skills for uid, pilot in (unit_pilots or {}).items()},
+        }
         self.environment_profile: EnvironmentProfile | None = environment_profile
         self.environment = (
             environment_profile.environment_id if environment_profile else environment
@@ -336,6 +344,9 @@ class BattleSimulator(
         self.unit_pilot_stats: dict[str, PilotStats] = _build_unit_pilot_stats(
             self.player, self.enemies, self.player_pilot_stats, npc_pilot_stats
         )
+        for uid, pilot in (unit_pilots or {}).items():
+            if pilot.stats is not None:
+                self.unit_pilot_stats[uid] = pilot.stats
 
         # team_id が未設定のユニットにはソロ参加用のIDを自動付与
         # (map_bounds 計算でチーム数を使うため、フィールドサイズ決定より前に行う)
@@ -446,11 +457,12 @@ class BattleSimulator(
                 }
 
             # フランキングスキルレベルの解決 (Phase E-3.5)
+            skills = self.unit_skills.get(unit.id_str)
             self.unit_resources[unit_id]["flanking_skill_level"] = (
                 _resolve_flanking_skill_level(
                     unit,
-                    is_player=unit.id_str == self.player.id_str,
-                    player_skills=self.player_skills,
+                    is_player=skills is not None,
+                    player_skills=skills,
                 )
             )
 

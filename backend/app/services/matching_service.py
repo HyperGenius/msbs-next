@@ -8,7 +8,7 @@ from typing import Any, cast
 
 from sqlmodel import Session, select
 
-from app.core.gamedata import get_ace_pilots
+from app.core.gamedata import get_ace_pilot_by_id, get_ace_pilots
 from app.core.npc_data import (
     NPC_HEAT_HAWK_NAME,
     NPC_NAME_SUFFIX,
@@ -37,6 +37,7 @@ from app.services.battle_room_service import BattleRoomService
 from app.services.mobile_suit_en_sync_service import syncable_values
 from app.services.npc_master_link_service import load_npc_masters
 from app.services.pilot_service import PilotService
+from app.services.pilot_snapshot import PILOT_KEY, ace_to_snapshot
 
 
 def _coerce_suit_json_fields(suit: MobileSuit) -> None:
@@ -54,6 +55,8 @@ def build_npc_entry_snapshot(suit: MobileSuit, pilot: Pilot | None = None) -> di
     """NPC・エースのバトルエントリー用スナップショットを作る.
 
     プレイヤー機と違い、地形適正は機体マスターで上書きしない。
+    能力値とスキルはエースだけに載せる。永続化NPCの `Pilot` の能力値はすべて 0 で、
+    載せると性格ごとの既定値より弱くなる。
 
     Args:
         suit: 出撃する機体。JSON 列の型をその場で直す
@@ -66,6 +69,10 @@ def build_npc_entry_snapshot(suit: MobileSuit, pilot: Pilot | None = None) -> di
     snapshot = suit.model_dump()
     if pilot is not None:
         snapshot["npc_pilot_level"] = pilot.level
+    if suit.is_ace and suit.ace_id is not None:
+        ace_data = get_ace_pilot_by_id(suit.ace_id)
+        if ace_data is not None:
+            snapshot[PILOT_KEY] = ace_to_snapshot(ace_data)
     return snapshot
 
 

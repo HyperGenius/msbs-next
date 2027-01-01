@@ -347,7 +347,9 @@ async def team_entry(
             user_id=member.user_id,
             room_id=room.id,
             mobile_suit_id=ms.id,
-            mobile_suit_snapshot=MobileSuitService.build_entry_snapshot(session, ms),
+            mobile_suit_snapshot=MobileSuitService.build_entry_snapshot(
+                session, ms, member.user_id
+            ),
         )
         session.add(entry)
         session.flush()

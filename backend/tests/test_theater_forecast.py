@@ -233,7 +233,7 @@ def _battle_result_of(
     monkeypatch.setattr(
         run_batch,
         "run_battle",
-        lambda player_unit, enemy_units, conditions=None, max_steps=0: BattleOutcome(
+        lambda player_unit, enemy_units, conditions=None, **kwargs: BattleOutcome(
             simulator, player_win=True, kills=0, steps_used=1
         ),
     )

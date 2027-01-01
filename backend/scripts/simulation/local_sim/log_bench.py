@@ -36,6 +36,7 @@ from app.services.battle_log_storage_service import (
     _STREAM_CHUNK_SIZE as STREAM_CHUNK_SIZE,
 )
 from app.services.battle_log_storage_service import logs_to_ndjson_text
+from app.services.pilot_snapshot import collect_unit_pilots
 from scripts.simulation.local_sim.analysis import _table
 from scripts.simulation.local_sim.generations import (
     GENERATION_TIME_FORMAT,
@@ -121,10 +122,17 @@ def run_bench_battle(roster: Roster, seed: int, max_steps: int) -> BenchBattle:
     player_index = player_entry_index(roster)
     snapshots = [copy.deepcopy(entry.snapshot) for entry in roster.entries]
     player_snapshot = snapshots.pop(player_index)
+    unit_pilots = collect_unit_pilots([player_snapshot, *snapshots])
     with roster_battle_state(roster):
         seed_battle_rngs(seed)
         player_unit, enemy_units = prepare_battle_units(player_snapshot, snapshots)
-        outcome = run_battle(player_unit, enemy_units, conditions, max_steps=max_steps)
+        outcome = run_battle(
+            player_unit,
+            enemy_units,
+            conditions,
+            max_steps=max_steps,
+            unit_pilots=unit_pilots,
+        )
     simulator = outcome.simulator
     return BenchBattle(
         logs=simulator.logs,

@@ -200,7 +200,7 @@ def test_process_room_records_theater(
     simulator.evaluate_objective.return_value = ObjectiveResult(ObjectiveStatus.SUCCESS)
     captured: dict[str, BattleConditions | None] = {}
 
-    def fake_run_battle(player_unit, enemy_units, conditions=None, max_steps=0):  # type: ignore[no-untyped-def]
+    def fake_run_battle(player_unit, enemy_units, conditions=None, **kwargs):  # type: ignore[no-untyped-def]
         captured["conditions"] = conditions
         return BattleOutcome(simulator, player_win=True, kills=0, steps_used=1)
 

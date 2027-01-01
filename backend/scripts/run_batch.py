@@ -55,6 +55,7 @@ from app.services.mission_battle import (
 )
 from app.services.mission_master_loader import load_mission_masters
 from app.services.pilot_service import PilotService
+from app.services.pilot_snapshot import collect_unit_pilots
 from app.services.ranking_service import RankingService
 from app.services.theater_service import BattleConditions, TheaterService
 
@@ -403,6 +404,7 @@ def _process_room(session: Session, room: BattleRoom) -> None:
     conditions = TheaterService.battle_conditions(
         session, room.theater_id, room.minovsky_density
     )
+    unit_pilots = collect_unit_pilots(e.mobile_suit_snapshot for e in entries)
 
     if room.mission_id is None:
         player_unit, enemy_units = prepare_battle_units(
@@ -412,7 +414,11 @@ def _process_room(session: Session, room: BattleRoom) -> None:
         # 計算は数分かかる。トランザクションを開いたままにすると、DB に接続を切られる。
         session.commit()
         outcome = run_battle(
-            player_unit, enemy_units, conditions, max_steps=_MAX_SIMULATION_STEPS
+            player_unit,
+            enemy_units,
+            conditions,
+            max_steps=_MAX_SIMULATION_STEPS,
+            unit_pilots=unit_pilots,
         )
     else:
         mission = session.get(Mission, room.mission_id)
@@ -449,6 +455,7 @@ def _process_room(session: Session, room: BattleRoom) -> None:
             retreat_points=setup.retreat_points,
             unit_assignments=setup.unit_assignments,
             suppression=setup.suppression,
+            unit_pilots=unit_pilots | setup.unit_pilots,
         )
 
     print(f"  プレイヤー: {player_unit.name}")
