@@ -27,7 +27,35 @@ main.py（ソロバトル実行, POST /api/battle 相当）
 集計・タグ判定・テンプレート選択はすべて `backend/app/engine/battle_digest.py` に実装されている。
 
 HPは回復要素がない（`simulation.py`/`combat.py` に repair 処理なし）ため、バトル終了時の `player.current_hp` が
-そのままバトル中の最低到達HPと一致する前提で `min_hp_percent` を計算している。
+そのままバトル中の最低到達HPと一致する前提で `min_hp_percent` を計算している。HP を回復するスキルや機構を足すときは、この集計も見直す。
+
+### 集計は書き込み時に1回だけ行う
+
+撃破数・被弾ランク・一言ログのような集計値は、一覧を表示するたびに生ログ（`battle_logs.logs`）から計算し直さない。
+`BattleResult` を作るときに1回だけ計算し、`BattleResult` のカラムに保存する。
+
+### `BattleResult` の生成箇所は2つある
+
+| 生成箇所 | 用途 |
+|---|---|
+| `backend/main.py` の `simulate_battle`（`POST /api/battle/simulate`） | すぐに遊ぶソロミッション |
+| `backend/scripts/run_batch.py` の `_save_battle_results` | 定期バッチのルーム対戦（「デイリーバトルロイヤル」など）。1回の実行で複数件を作る |
+
+ソロの即時実行とルーム内の複数プレイヤーの処理ではデータの形が違うので、生成箇所は1つにまとめない。
+「直前の一言ログの取得 → 集計 → タグと文言の選出」は同じ処理なので、`app/services/battle_digest_service.py` の
+`compute_battle_digest_fields()` にまとめ、両方から `BattleResult(..., **digest_fields)` の形で使う。
+Issue #415 の最初の実装では `main.py` にしか集計を入れず、本番のデイリーバトルロイヤルでダイジェストが計算されなかった。
+
+集計には、バトル後の HP が要る。取り出し方は2箇所で違う。
+
+- `main.py`: `player` に、バトル後の状態がそのまま入っている
+- `run_batch.py`: `entry_unit_for_info` は、エントリー時点（満タンの HP）のスナップショットで、`player_info` / `ms_snapshot` にそのまま保存する。
+  バトル後の状態は、シミュレーターに渡した機体から ID で引く（`live_units_by_id`）
+
+### 割合の閾値判定は切り捨てる
+
+`round()` で丸めると、19.9% が 20% に繰り上がり、「20% 未満なら辛勝」の条件から漏れる。
+判定に使う割合（`min_hp_percent` など）は `int()` で切り捨てる。表示のための丸めとは分けて考える。
 
 ---
 
@@ -139,7 +167,7 @@ HPは回復要素がない（`simulation.py`/`combat.py` に repair 処理なし
 ## 出撃ビルドの診断に使う集計（Issue #797）
 
 次の一手を示すための値を、戦闘終了時に `BattleResult.build_diagnosis_stats`（nullable の JSON 列）へ保存する。
-保存するのは数値と種別だけで、文言は持たない。所見は[この値から毎回選ぶ](#出撃ビルドの所見issue-798)。画面は[デブリーフィングのタブ](battle-viewer-feature.md#デブリーフィングとオペレーターissue-799)。
+保存するのは数値と種別だけで、文言は持たない。所見は[この値から毎回選ぶ](#出撃ビルドの所見issue-798)。画面は[デブリーフィングのタブ](battle-viewer/result-summary.md#デブリーフィングとオペレーター)。
 
 集計は `backend/app/engine/build_diagnosis.py` の `compute_build_diagnosis_stats()` が行う。
 `compute_result_summary_fields()` から呼ぶため、ソロミッション・バッチ・ローカルシミュレータで同じ項目が入る。

@@ -47,7 +47,7 @@ NPC の挙動確認・バランス調整を、プレイヤーと同じ条件で�
 - 武器名を変えると、ビューアでの形も変わることがある
 - 武器の並び順は、持つ場所（右手・左手・背中）になる
 
-形の足し方は `docs/features/battle-viewer-feature.md` の「機体の 3D モデル」を参照。
+形の足し方は `docs/features/battle-viewer/mobile-suit-models.md` の「機体を足すとき」「武器の形を足すとき」を参照。
 
 ## 画面を変えるとき
 

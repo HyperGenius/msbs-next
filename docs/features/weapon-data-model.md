@@ -27,7 +27,7 @@ player_weapons (プレイヤー武器インスタンス)
 └── acquired_at: datetime
 ```
 
-`MobileSuit.weapons`（JSON列）はバトルエンジンが直接参照するためのスナップショットであり、装備操作のたびに `PlayerWeapon` の内容（`base_snapshot + custom_stats` のマージ結果）が dual-write される。装備状態やスペックの問い合わせは常に `PlayerWeapon` 側を正として使うこと。
+`MobileSuit.weapons`（JSON列）はバトルエンジンが直接参照するためのスナップショットであり、装備操作のたびに `PlayerWeapon` の内容（`base_snapshot + custom_stats` のマージ結果）が dual-write される。装備状態やスペックの問い合わせは常に `PlayerWeapon` 側を正として使うこと。1スロット1武器は `UniqueConstraint(equipped_ms_id, equipped_slot)` で担保する。
 
 ---
 
@@ -230,7 +230,7 @@ return Weapon(**merged)
 ### バトルビューアでの表示（Issue #764）
 
 3D ビューアは、この対応に合わせて武器を右手・左手・背中に付ける。対応は `frontend/src/components/BattleViewer/models/loadout.ts` にもあるため、変えるときは両方を直す。
-武器の形は武器名で選ぶ。詳しくは [battle-viewer-feature.md](battle-viewer-feature.md) の「装備中の武器と盾」を参照。
+武器の形は武器名で選ぶ。詳しくは [装備中の武器と盾](battle-viewer/mobile-suit-models.md#装備中の武器と盾)を参照。
 
 ### 表示が変わる箇所
 

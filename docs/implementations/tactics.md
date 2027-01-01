@@ -47,7 +47,7 @@
 - **RANDOM - ランダム選択**: ランダムに敵を選択して攻撃
 
 射程内に敵がいれば、その中から選ぶ。`STRONGEST` / `THREAT` / `SUPPORT` / `PROTECT` を含む仕様は
-`docs/features/battle-engine-feature.md` の「ターゲット優先度（tactics.priority）の反映」を参照。
+[ターゲット優先度（tactics.priority）の反映](../features/battle-engine/tactics.md#ターゲット優先度tacticspriorityの反映)を参照。
 
 ### 交戦距離設定 (range)
 - **MELEE - 近接突撃**: 格闘武器の間合いまで詰める。互角でも粘り、仕切り直しの後はすぐ再突入する
@@ -56,7 +56,7 @@
 - **FLEE - 射程限界から射撃**: 射撃武器の射程ぎりぎりを保ち、格闘を避ける
 
 装備と矛盾する設定（射撃武器なしの RANGED など）は、使える武器に合わせて動く。
-数値と詳細は `docs/features/battle-engine-feature.md` の「戦術設定（tactics.range）とパイロット能力の反映」を参照。
+数値と詳細は [戦術設定（tactics.range）とパイロット能力の反映](../features/battle-engine/tactics.md#戦術設定tacticsrangeとパイロット能力の反映)を参照。
 
 ## 戦術の効果
 
@@ -77,7 +77,7 @@ Turn 2: Enemy C 撃破後、次に HP が低い Enemy B を選択
 #### RANGED / FLEE / MELEE
 
 目標交戦距離・膠着への粘り・仕切り直しの後の挙動が変わる。
-詳細は `docs/features/battle-engine-feature.md` を参照。
+詳細は [battle-engine-feature.md](../features/battle-engine-feature.md) を参照。
 
 ## データフロー
 

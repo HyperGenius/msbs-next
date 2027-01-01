@@ -223,7 +223,7 @@ FuzzyEngine.from_json(
 とクリッピング合成も numpy 配列演算で行う。`_select_target_fuzzy()`/`_select_weapon_fuzzy()`
 のように候補ユニットごとに毎回デファジフィケーションを行う経路でこの数値積分がホット
 パスになっており（最適化前は `room_size=50/100` 規模の `BattleSimulator.step()` の80〜90%を占めていた。
-`battle-engine-feature.md` 26章参照）、ベクトル化により大幅に高速化した。数値的には
+[ターゲット選定のファジィ推論コスト削減](battle-engine/performance-inference.md#ターゲット選定のファジィ推論コスト削減)参照）、ベクトル化により大幅に高速化した。数値的には
 Python ループ版と同一の式を評価しているため、出力値そのものは変化しない。
 
 ### 4.4 フォールバック
@@ -305,11 +305,11 @@ Python ループ版と同一の式を評価しているため、出力値その�
 
 `RETREAT` の出力は、呼び出し側で撤退ポイントの有無チェックを行うこと。  
 撤退ポイント未設定の場合は `MOVE` にフォールバックする。
-ただし、武器の射程内に敵がいるのに攻撃のやり取りが一定時間無いときは `ATTACK` にする（撃たない膠着、Issue #599。`battle-engine-feature.md` 32.6 節）。
+ただし、武器の射程内に敵がいるのに攻撃のやり取りが一定時間無いときは `ATTACK` にする（Issue #599。[撃たない膠着](battle-engine/engagement-distance.md#撃たない膠着撤退先の無い-retreat-と-move)）。
 
 ### 6.5 膠着度・優勢度と DISENGAGE（AGGRESSIVE / DEFENSIVE / SNIPER / ASSAULT、Issue #599）
 
-行動判断に、交戦記録から求めた入力を 2 つ追加した（計算方法は `battle-engine-feature.md` 32.3 節）。
+行動判断に、交戦記録から求めた入力を 2 つ追加した（計算方法は [膠着度・優勢度](battle-engine/engagement-distance.md#膠着度優勢度)）。
 
 | 入力 | 範囲 | 意味 |
 |------|------|------|

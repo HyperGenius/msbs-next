@@ -18,7 +18,7 @@
 
 > [!NOTE]
 > 新しい機体を足したら、バトルビューアの 3D の形も確認する。形を登録するまでは、既定の人型で表示される。
-> 手順は [battle-viewer-feature.md](battle-viewer-feature.md) の「機体の 3D モデル」を参照。
+> 手順は [機体の 3D モデル](battle-viewer/mobile-suit-models.md#機体を足すとき)を参照。
 
 ---
 
@@ -164,7 +164,7 @@ Content-Type: application/json
 `backend/app/engine/combat_preview.py` に `BattleSimulator` インスタンス状態に依存しない純粋関数として実装。
 シグモイドダメージ式（[`docs/features/sigmoid-damage-calculation.md`](./sigmoid-damage-calculation.md)）や
 `calculator.py` のパイロットステータス補正関数をそのまま再利用しており、実戦の挙動と乖離しない。
-確率で起きる回避ステップの命中補正（`battle-engine-feature.md` 42.8）は含めない。
+確率で起きる回避ステップの命中補正（[命中率への補正](battle-engine/obstacle-and-step.md#命中率への補正)）は含めない。
 
 ### 乱数を含む計算への対応
 

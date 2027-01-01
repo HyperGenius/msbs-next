@@ -107,7 +107,7 @@ def _count_initial_team_alive(units: "list[MobileSuit]") -> dict[str, int]:
 def _personality_pilot_stats(personality: str | None) -> PilotStats:
     """パーソナリティから NPC デフォルト PilotStats を返す (Phase E-2).
 
-    仕様書 §3.5.3 の値を使用する。未知の personality は None 扱い（全スタット 1）。
+    値は docs/features/sigmoid-damage-calculation.md の「パイロットの能力」にも書いている。未知の personality は None 扱い（全スタット 1）。
     """
     table: dict[str | None, PilotStats] = {
         "AGGRESSIVE": PilotStats(sht=3, mel=4, intel=2, ref=4, tou=3, luk=1),

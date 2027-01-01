@@ -8,7 +8,7 @@
 
 **フロントエンドのテキストログ表示（`BattleLogViewer`）はIssue #521で廃止した。** ユーザー向けフィードバックは
 バトルビューア（3Dリプレイ）側の「チャプタートラック」「戦果サマリー」に統一されている。詳細は
-`docs/features/battle-viewer-feature.md` の「バトルビューアへのフィードバック統一（Issue #521）」を参照。
+[状態と出来事の表示](battle-viewer/feedback.md)を参照。
 
 廃止の背景: 従来の `BattleLogViewer` は「開発者向けデバッグ情報の非表示」と「ユーザー向け演出（距離・ダメージの
 抽象化）」という2つの目的が1コンポーネントに混在しており、責務が分かりづらかった。バトルビューアに既にユーザーの
@@ -54,7 +54,7 @@ NPC エース同士の1vs1（20戦）の実測では、ログ1件あたりの平
 
 ## 射撃の制圧の記録（Issue #716）
 
-作戦の戦闘では、射撃で狙われた機体に制圧値がたまる（`battle-engine-feature.md` 40 章）。
+作戦の戦闘では、射撃で狙われた機体に制圧値がたまる（[射撃の制圧](battle-engine/mission-and-squad.md#射撃の制圧)）。
 制圧が無効な戦闘（デイリーバトルロイヤルなど）は、次のどれも記録しない。
 
 | action_type | 条件 | `actor_id` / `target_id` | `details` |
@@ -73,11 +73,11 @@ NPC エース同士の1vs1（20戦）の実測では、ログ1件あたりの平
 | `DETECTION` | 射撃した機体の位置が抽選でばれた（射撃のログの後） | 狙われた機体 / 撃った機体 | `{"source": "FIRING"}` |
 
 - 通常の索敵の `DETECTION` は `details` を持たない。
-- 露見が延びたとき、切れたときはログを出さない。仕様は `battle-engine-feature.md` の49章。
+- 露見が延びたとき、切れたときはログを出さない。仕様は [発砲による露見](battle-engine/detection.md#発砲による露見)。
 
 ## ステップの記録（Issue #778）
 
-回避ステップ・踏み込み・バックステップ（`battle-engine-feature.md` 42 章）を記録する。`actor_id` は動く機体、`target_id` は相手の機体。
+回避・踏み込み・バックステップの[ステップ](battle-engine/obstacle-and-step.md#ステップ)を記録する。`actor_id` は動く機体、`target_id` は相手の機体。
 
 | action_type | 条件 | `details` |
 |---|---|---|
@@ -482,10 +482,26 @@ NULL`に該当し続け、全件失敗が続く限り終了しない不具合が
 無限に再取得されないようにしている。**定期実行の仕組み（cron/Cloud Scheduler等）
 自体はまだ存在しない**（Issue #499）。
 
-### 環境変数
+### オフロードされていない行の見分け方
+
+次の症状が出たら、まずその行の `gcs_path` を確かめる。`gcs_path IS NULL` の行は、`logs` 列をNeonから一括で読む。
+
+- リプレイの表示（`GET /api/battles/{id}/logs`）が極端に遅い（実例: 17.54秒 / 5.8MiB）
+- Neonのコンソール（Table Editorなど）で行を開くと、"response is too large" のようなエラーになる
+
+`fetch_recent_battles.py` では `gcs_path` と `len(logs)` を見られないので、`sqlmodel.Session` で直接調べる。
+
+アップロードが極端に遅く見えるときは、処理が重いと決めつけず、先にログ出力で進んでいるかを確かめる。
+Issue #500 では、`BATTLE_LOG_GCS_BUCKET` の未設定ですぐに失敗する処理を繰り返しているだけだった（58分間終わらなかった）。
+
+### 環境変数と認証
 
 `BATTLE_LOG_GCS_BUCKET`（`backend/.env.example`参照）でアップロード先バケットを
-指定する。Cloud Runランタイムサービスアカウントに対象バケットへの
+指定する。本番の値は `{project_id}-battle-logs-{environment}`（例: `msbs-next-battle-logs-prod`）。
+手元で動かすときは、Application Default Credentialsも要る。`gcloud auth login` とは別で、
+`gcloud auth application-default login` を実行する。どちらかが欠けると `upload_battle_log()` はすぐに失敗する。
+
+Cloud Runランタイムサービスアカウントに対象バケットへの
 `storage.objects.get`/`storage.objects.create`権限が必要。
 
 ### 保持期間短縮（GCSバケットのライフサイクルルールで対応）
