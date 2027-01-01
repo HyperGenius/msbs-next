@@ -7,7 +7,7 @@
 
 > [!NOTE]
 > 新しい武器を足したり、武器名を変えたりしたら、バトルビューアの 3D の形も確認する。形は武器名で決まり、分からない名前は剣かライフルになる。
-> 手順は [battle-viewer-feature.md](battle-viewer-feature.md) の「機体の 3D モデル」を参照。
+> 手順は [装備中の武器と盾](battle-viewer/mobile-suit-models.md#装備中の武器と盾)を参照。
 
 ---
 

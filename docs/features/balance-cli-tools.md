@@ -5,7 +5,7 @@
 
 ## ローカルバトルシミュレータ（`local_sim`）との関係
 
-`backend/scripts/simulation/local_sim` の `report` / `compare`（[local-battle-simulator.md](local-battle-simulator.md#report--compare-世代の集計と比較)）と、
+`backend/scripts/simulation/local_sim` の `report` / `compare`（[local-battle-simulator.md](local-battle-simulator/report.md#report--compare-世代の集計と比較)）と、
 本ドキュメントの `run_simulation.py` の `bench` / `compare` / `report` は、別のツールとして残す（Issue #613 で決定）。
 
 | | `run_simulation.py`（ミッション戦） | `local_sim`（ルーム戦） |
@@ -303,7 +303,7 @@ python scripts/simulation/terrain_balance_bench.py --skip-masters
 * 試行ごとに PLAYER 側を入れ替え、スポーン位置の偏りを消します
 * 1 戦に数秒かかります。`--rounds 60` で 30〜60 分程度です
 
-結果は [battle-engine-feature.md 30.9節](battle-engine-feature.md#309-バランス確認) に残しています。
+結果は [バランス確認](battle-engine/environment.md#バランス確認) に残しています。
 
 ---
 
@@ -371,7 +371,7 @@ python scripts/simulation/engagement_bench.py diff \
 | `--strategies` | `AGGRESSIVE,DEFENSIVE,SNIPER,ASSAULT` | 両機に設定する戦略モード |
 | `--ranges` | シナリオごとの組 | 両機に同じ `tactics.range` を設定する |
 | `--pilot` | `sht=1,mel=1,intel=1,ref=1,tou=1,luk=1` | 両機のパイロット能力（`PilotStats` のフィールド名）。書かない能力は 0。`--pilot ""` で全能力 0 |
-| `--suppression` | `off` | 射撃の制圧（`battle-engine-feature.md` 40 章）。`off` / `on` / 係数の上書き（例: `penalty=0.3,dirs=all`）。書き方は `scripts/simulation/suppression_args.py`。既定はバトルロイヤルと同じ制圧なし |
+| `--suppression` | `off` | [射撃の制圧](battle-engine/mission-and-squad.md#射撃の制圧)。`off` / `on` / 係数の上書き（例: `penalty=0.3,dirs=all`）。書き方は `scripts/simulation/suppression_args.py`。既定はバトルロイヤルと同じ制圧なし |
 | `--output` | なし | 結果 JSON の保存先 |
 
 ### シナリオ

@@ -8,7 +8,7 @@
 
 **フロントエンドのテキストログ表示（`BattleLogViewer`）はIssue #521で廃止した。** ユーザー向けフィードバックは
 バトルビューア（3Dリプレイ）側の「チャプタートラック」「戦果サマリー」に統一されている。詳細は
-`docs/features/battle-viewer-feature.md` の「バトルビューアへのフィードバック統一（Issue #521）」を参照。
+[状態と出来事の表示](battle-viewer/feedback.md)を参照。
 
 廃止の背景: 従来の `BattleLogViewer` は「開発者向けデバッグ情報の非表示」と「ユーザー向け演出（距離・ダメージの
 抽象化）」という2つの目的が1コンポーネントに混在しており、責務が分かりづらかった。バトルビューアに既にユーザーの
@@ -54,7 +54,7 @@ NPC エース同士の1vs1（20戦）の実測では、ログ1件あたりの平
 
 ## 射撃の制圧の記録（Issue #716）
 
-作戦の戦闘では、射撃で狙われた機体に制圧値がたまる（`battle-engine-feature.md` 40 章）。
+作戦の戦闘では、射撃で狙われた機体に制圧値がたまる（[射撃の制圧](battle-engine/mission-and-squad.md#射撃の制圧)）。
 制圧が無効な戦闘（デイリーバトルロイヤルなど）は、次のどれも記録しない。
 
 | action_type | 条件 | `actor_id` / `target_id` | `details` |
@@ -73,11 +73,11 @@ NPC エース同士の1vs1（20戦）の実測では、ログ1件あたりの平
 | `DETECTION` | 射撃した機体の位置が抽選でばれた（射撃のログの後） | 狙われた機体 / 撃った機体 | `{"source": "FIRING"}` |
 
 - 通常の索敵の `DETECTION` は `details` を持たない。
-- 露見が延びたとき、切れたときはログを出さない。仕様は `battle-engine-feature.md` の49章。
+- 露見が延びたとき、切れたときはログを出さない。仕様は [発砲による露見](battle-engine/detection.md#発砲による露見)。
 
 ## ステップの記録（Issue #778）
 
-回避ステップ・踏み込み・バックステップ（`battle-engine-feature.md` 42 章）を記録する。`actor_id` は動く機体、`target_id` は相手の機体。
+回避・踏み込み・バックステップの[ステップ](battle-engine/obstacle-and-step.md#ステップ)を記録する。`actor_id` は動く機体、`target_id` は相手の機体。
 
 | action_type | 条件 | `details` |
 |---|---|---|
@@ -161,13 +161,13 @@ Issue #636 で書き込み経路を切り替えた。バッチ（`scripts/run_ba
 50機・177秒の個人戦（`local_sim log-bench` の既定の条件）で、旧形式の 12.3万行・展開後 91MB・gzip 6.5MB が、
 4.9万行・展開後 11.6MB・gzip 0.96MB になる。パース 71ms・ヒープ 16MB（M1 Mac の Node）。Epic #631 の目標値
 （gzip 1.2MB・展開後 20MB・パース 100ms・ヒープ 25MB）をすべて満たす。計測の詳細は
-`docs/features/local-battle-simulator.md` の「計測結果（Issue #634 時点）」。
+[計測結果](local-battle-simulator/logs.md#計測結果)。
 
 ### 旧形式と表示が一致することの確かめ方
 
 `frontend/tests/unit/replayLogParity.test.ts` で、同じ戦闘の旧形式と配信用ログから、ビューアの表示状態が一致することを確かめる。
 戦闘のログはローカルシミュレータの `replay-fixture` で作り、`backend/tests/fixtures/replay_log_parity.json.gz` に置く
-（`docs/features/local-battle-simulator.md` の「replay-fixture」）。
+（[replay-fixture](local-battle-simulator/logs.md#replay-fixture-旧形式と配信用ログの一致テストのログ)）。
 
 | 比べるもの | 比べ方 |
 |---|---|
@@ -234,7 +234,7 @@ gunzip -c <battle_log_id>.ndjson.gz | head
 ```
 
 `/dev/sim` で再生するときは、ローカルシミュレータの `fetch-log` でバトル結果IDから取得する
-（[local-battle-simulator.md](local-battle-simulator.md) の「fetch-log: 本番の解析用ログの取得」、Issue #637）。
+（[fetch-log](local-battle-simulator/logs.md#fetch-log-本番の解析用ログの取得)、Issue #637）。
 
 Cloud Run のサービスアカウントには `objectViewer` と `objectCreator` だけを付けている。削除はライフサイクルルールが行う。
 
@@ -262,7 +262,7 @@ AI の判断のデバッグに使う項目を残すため、配信用ログに�
 ビューアは両方の形式を同じ経路で読むため、`battle_NNN.json` の `logs` を配信用ログに書き換えれば、`/dev/sim` で配信用ログの再生を確かめられる（下の計測はこの方法で行った）。
 
 **端末の負荷:** 50機の戦闘を Chrome（Slow 4G・CPU 4倍スロットリング）の `/dev/sim` で再生し、旧形式と比べた。配信用ログでは約3秒で再生が始まり、約8秒で全件を読み終える。
-時間帯ごとに分けて読み込む方式は採らなかった。計測の詳細は `docs/features/local-battle-simulator.md` の「ブラウザでの計測（Issue #635）」。
+時間帯ごとに分けて読み込む方式は採らなかった。計測の詳細は [ブラウザでの計測](local-battle-simulator/logs.md#ブラウザでの計測)。
 
 ---
 

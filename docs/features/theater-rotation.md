@@ -16,13 +16,13 @@ Epic #573「戦域ローテーションと環境効果」の土台で、本ド�
 
 | Sub-Issue | 内容 |
 |---|---|
-| 2 | ミノフスキー濃度を連続値にし、索敵と射撃の命中率に反映する（Issue #575、実装済み。[battle-engine-feature.md 29章](battle-engine-feature.md#29-ミノフスキー濃度の連続値化)） |
-| 3 | 環境タイプの効果パラメータ（索敵・射撃ペナルティ）を戦闘に使う。`FOREST` の初期値を確定する（Issue #576、実装済み。[battle-engine-feature.md 30章](battle-engine-feature.md#30-環境タイプの効果と地形適正)） |
+| 2 | ミノフスキー濃度を連続値にし、索敵と射撃の命中率に反映する（Issue #575、実装済み。[ミノフスキー濃度](battle-engine/environment.md#ミノフスキー濃度)） |
+| 3 | 環境タイプの効果パラメータ（索敵・射撃ペナルティ）を戦闘に使う。`FOREST` の初期値を確定する（Issue #576、実装済み。[環境タイプの効果と地形適正](battle-engine/environment.md#環境タイプの効果と地形適正)） |
 | 4 | ルームの戦域・濃度を戦闘に適用し、`BattleResult` に記録する。森林を有効化し、濃度を実際の値にする（Issue #577、実装済み。本ドキュメントの「[定期バトルへの適用](#定期バトルへの適用)」） |
 | 5 | 予報 API とダッシュボードの予報カード（Issue #578、実装済み。本ドキュメントの「[戦域予報](#戦域予報)」） |
 | 6 | admin-tool の戦域・環境タイプ編集画面（Issue #579、実装済み。[admin-theaters.md](admin-theaters.md)） |
 | 7 | ドロップテーブルの適用範囲に `THEATER` を追加する |
-| 8 | BattleViewer: 森林の描画とミノフスキー濃度の演出（Issue #581、実装済み。[battle-viewer-feature.md](battle-viewer-feature.md#森林の描画とミノフスキー濃度の演出issue-581)） |
+| 8 | BattleViewer: 森林の描画とミノフスキー濃度の演出（Issue #581、実装済み。[戦場の描画](battle-viewer/field-rendering.md#森林の描画とミノフスキー濃度の演出)） |
 | 11 | 戦域・機体・パイロットの総合バランス調整（#587）。地形適正の命中・回避補正の暫定値を確定する |
 
 ---
@@ -60,7 +60,7 @@ Epic #573「戦域ローテーションと環境効果」の土台で、本ド�
 | `base_minovsky` | float | ミノフスキー濃度の基準値。0〜1 |
 | `minovsky_variance` | float | 揺らぎ幅。0〜0.5 |
 | `obstacle_density` | str \| null | 障害物密度。null なら環境タイプの既定値 |
-| `spawn_layout` | str | バトルロイヤルの配置形式（`SCATTERED`＝全域に散らす／`CLUSTERED`＝複数の小集団）。既定 `SCATTERED`。[battle-engine-feature.md 43章](battle-engine-feature.md#43-バトルロイヤルの配置形式issue-796) |
+| `spawn_layout` | str | バトルロイヤルの配置形式（`SCATTERED`＝全域に散らす／`CLUSTERED`＝複数の小集団）。既定 `SCATTERED`。[バトルロイヤルの配置形式](battle-engine/field-and-spawn.md#バトルロイヤルの配置形式) |
 | `hint` | str | 予報に出す有利・不利のヒント |
 | `description` | str | フレーバーテキスト |
 | `rotation_order` | int | ローテーション順（昇順） |
@@ -202,7 +202,7 @@ Epic #573「戦域ローテーションと環境効果」の土台で、本ド�
 * 表示する場所: バトル結果モーダル（`BattleResultModal` の「戦域」欄）、バトル履歴の一覧（`BattleList`）。リプレイではビューア右上のラベルに出す
 * リプレイの BattleViewer には `getViewerEnvironment()` で `viewer_preset`（無ければ `environment`）を渡す
 * BattleViewer は描画を用意していない環境を `SPACE` として描画する（`toSupportedEnvironment()`）
-* `FOREST` は森林として描画し、障害物を木立として描く。BattleViewer には戦域名とミノフスキー濃度も渡し、右上のラベルと画面全体のもやで示す（Issue #581、[battle-viewer-feature.md](battle-viewer-feature.md#森林の描画とミノフスキー濃度の演出issue-581)）
+* `FOREST` は森林として描画し、障害物を木立として描く。BattleViewer には戦域名とミノフスキー濃度も渡し、右上のラベルと画面全体のもやで示す（Issue #581、[戦場の描画](battle-viewer/field-rendering.md#森林の描画とミノフスキー濃度の演出)）
 
 ---
 
@@ -277,7 +277,7 @@ Epic #573「戦域ローテーションと環境効果」の土台で、本ド�
 | `SPACE` | 宇宙 | 1.0 | 0.0 | 400m | `SPARSE` | `A` | `SPACE` |
 | `FOREST` | 森林 | 0.8 | 0.2 | 400m | `DENSE` | `A` | `FOREST` |
 
-効果パラメータの使い方は [battle-engine-feature.md 30章](battle-engine-feature.md#30-環境タイプの効果と地形適正) を参照。
+効果パラメータの使い方は [環境タイプの効果と地形適正](battle-engine/environment.md#環境タイプの効果と地形適正) を参照。
 Issue #576 で `SPACE` の障害物密度の既定値を `MEDIUM` から `SPARSE` に変えた。
 本番DBのレコードは管理画面か差分を更新するスクリプトで直す（`seed_master_data.py --force` は管理画面で直した値も上書きするので、本番には使わない）。
 

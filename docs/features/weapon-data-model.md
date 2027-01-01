@@ -230,7 +230,7 @@ return Weapon(**merged)
 ### バトルビューアでの表示（Issue #764）
 
 3D ビューアは、この対応に合わせて武器を右手・左手・背中に付ける。対応は `frontend/src/components/BattleViewer/models/loadout.ts` にもあるため、変えるときは両方を直す。
-武器の形は武器名で選ぶ。詳しくは [battle-viewer-feature.md](battle-viewer-feature.md) の「装備中の武器と盾」を参照。
+武器の形は武器名で選ぶ。詳しくは [装備中の武器と盾](battle-viewer/mobile-suit-models.md#装備中の武器と盾)を参照。
 
 ### 表示が変わる箇所
 

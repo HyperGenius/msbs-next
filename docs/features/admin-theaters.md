@@ -6,7 +6,7 @@
 コードを変えずに、戦域（一年戦争の地名・作戦名）と環境タイプを運用で追加し、効果パラメータやミノフスキー濃度をプレイの様子を見ながら調整できる。
 
 * データモデル・ローテーションの決め方・戦闘への適用は [theater-rotation.md](theater-rotation.md) を参照
-* 環境タイプの効果（索敵・射撃ペナルティ・地形適正）の計算は [battle-engine-feature.md 30章](battle-engine-feature.md#30-環境タイプの効果と地形適正) を参照
+* 環境タイプの効果（索敵・射撃ペナルティ・地形適正）の計算は [環境タイプの効果と地形適正](battle-engine/environment.md#環境タイプの効果と地形適正) を参照
 * 機体の地形適正は、機体マスターの編集フォームの「地形適正」欄で設定する（[admin-mobile-suits.md](admin-mobile-suits.md)）
 
 ---

@@ -352,7 +352,7 @@ python scripts/maintenance/add_npc_mobile_suit_masters.py --apply
 # add_sniper_masters.py
 
 武器「スナイパーライフル」と機体「ジムスナイパーカスタム」を、マスターに追加するスクリプトです（Issue #854）。
-設計図マスターも一緒に作ります。値を決めた理由は `docs/features/battle-engine-feature.md` の48章を参照してください。
+設計図マスターも一緒に作ります。値を決めた理由は `docs/features/battle-engine/weapons.md` の「狙撃武器と両手持ち」を参照してください。
 
 > ⚠️ `--apply` を付けると実DB（Neon）へ書き込みます。本番に対しては、読み取りのみの実行結果を確認・承認してから実行してください。
 > ⚠️ 本番には、発砲で位置がばれる仕組み（Issue #855）とフロントエンドをデプロイしてから追加してください。先に入れると、索敵範囲の狭い機体を一方的に撃てます。
@@ -487,7 +487,7 @@ DATABASE_URL=sqlite:///./dev.db python scripts/seed/seed_master_data.py
 
 射撃武器の射程・最適距離と、機体の索敵範囲・最高速度を、決めた値に変えるスクリプトです（Issue #808）。
 武器マスター・機体マスター・エース機・自動生成の NPC を変え、所有済みの武器と機体（NPC 機を含む）への同期まで1回で行います。
-値の表は `app/services/engagement_range_update_service.py`、決めた理由は `docs/features/battle-engine-feature.md` の45章にあります。
+値の表は `app/services/engagement_range_update_service.py`、決めた理由は `docs/features/battle-engine/detection.md` の「射撃武器の射程と索敵範囲」にあります。
 
 > ⚠️ `--apply` を付けると実DB（Neon）へ書き込みます。本番に対しては、読み取りのみの実行結果を確認・承認してから実行してください。
 
