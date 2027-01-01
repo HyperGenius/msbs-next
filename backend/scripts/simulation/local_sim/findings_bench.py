@@ -136,6 +136,7 @@ def run_battle_samples(roster: Roster, seed: int, max_steps: int) -> list[Sample
         run_battle,
         seed_battle_rngs,
     )
+    from app.services.pilot_snapshot import collect_unit_pilots
     from scripts.simulation.local_sim.run import (
         roster_battle_state,
         roster_to_conditions,
@@ -146,7 +147,11 @@ def run_battle_samples(roster: Roster, seed: int, max_steps: int) -> list[Sample
         seed_battle_rngs(seed)
         player, enemies = prepare_battle_units(snapshots[0], snapshots[1:])
         simulator = run_battle(
-            player, enemies, roster_to_conditions(roster.conditions), max_steps
+            player,
+            enemies,
+            roster_to_conditions(roster.conditions),
+            max_steps,
+            unit_pilots=collect_unit_pilots(snapshots),
         ).simulator
     return [
         {

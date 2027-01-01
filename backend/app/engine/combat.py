@@ -418,16 +418,13 @@ class CombatMixin:
         evasion_bonus = calculate_mobility_evasion(target.mobility)
         hit_chance = float(weapon.accuracy - dist_penalty - evasion_bonus)
 
-        # プレイヤーの攻撃時はスキル補正を適用
-        if actor.side == "PLAYER":
-            accuracy_skill_level = self.player_skills.get("accuracy_up", 0)  # type: ignore[attr-defined]
-            hit_chance += accuracy_skill_level * 2.0  # +2% / Lv
-            hit_chance += self._long_range_aim_bonus(actor, weapon, distance)
+        # スキルの補正
+        accuracy_skill_level = self._skill_level(actor, "accuracy_up")
+        hit_chance += accuracy_skill_level * 2.0  # +2% / Lv
+        hit_chance += self._long_range_aim_bonus(actor, weapon, distance)
 
-        # 敵への攻撃時は回避スキル補正を適用
-        if target.side == "PLAYER":
-            evasion_skill_level = self.player_skills.get("evasion_up", 0)  # type: ignore[attr-defined]
-            hit_chance -= evasion_skill_level * 2.0  # 敵の命中率を -2% / Lv
+        evasion_skill_level = self._skill_level(target, "evasion_up")
+        hit_chance -= evasion_skill_level * 2.0  # -2% / Lv
 
         # 障害物効果: 命中率をペナルティ
         if "OBSTACLE" in self.special_effects:  # type: ignore[attr-defined]
@@ -717,6 +714,11 @@ class CombatMixin:
         self._start_evasive_step(target, actor, step_plan)  # type: ignore[attr-defined]
         return True
 
+    def _skill_level(self, unit: MobileSuit, skill_id: str) -> int:
+        """機体のパイロットが持つスキルのレベルを返す. 持っていなければ 0."""
+        skills = self.unit_skills.get(unit.id_str)  # type: ignore[attr-defined]
+        return skills.get(skill_id, 0) if skills else 0
+
     def _long_range_aim_bonus(
         self, actor: MobileSuit, weapon: Weapon, distance: float
     ) -> float:
@@ -725,7 +727,7 @@ class CombatMixin:
         最適距離より遠い側の命中低下だけを軽くする。近い側に効かせると、
         狙撃の弱みである懐の弱さが消える。
         """
-        level = self.player_skills.get("long_range_aim", 0)  # type: ignore[attr-defined]
+        level = self._skill_level(actor, "long_range_aim")
         overshoot = distance - weapon.optimal_range
         if level <= 0 or overshoot <= 0 or is_melee_weapon(weapon):
             return 0.0
@@ -742,13 +744,11 @@ class CombatMixin:
     ) -> float:
         """命中率に入っているスキルの補正 (%) を返す. スキルが判定を変えたかの判定に使う."""
         skill_bonus = 0.0
-        if actor.side == "PLAYER":
-            accuracy_skill_level = self.player_skills.get("accuracy_up", 0)  # type: ignore[attr-defined]
-            skill_bonus += accuracy_skill_level * 2.0
-            skill_bonus += self._long_range_aim_bonus(actor, weapon, distance)
-        if target.side == "PLAYER":
-            evasion_skill_level = self.player_skills.get("evasion_up", 0)  # type: ignore[attr-defined]
-            skill_bonus -= evasion_skill_level * 2.0
+        accuracy_skill_level = self._skill_level(actor, "accuracy_up")
+        skill_bonus += accuracy_skill_level * 2.0
+        skill_bonus += self._long_range_aim_bonus(actor, weapon, distance)
+        evasion_skill_level = self._skill_level(target, "evasion_up")
+        skill_bonus -= evasion_skill_level * 2.0
         return skill_bonus
 
     def _record_attack_exchange(
@@ -1139,9 +1139,8 @@ class CombatMixin:
         """命中時の基礎ダメージとログメッセージ、クリティカル判定を算出する."""
         base_crit_rate = 0.05
 
-        if actor.side == "PLAYER":
-            crit_skill_level = self.player_skills.get("crit_rate_up", 0)  # type: ignore[attr-defined]
-            base_crit_rate += (crit_skill_level * 1.0) / 100.0  # +1% / Lv
+        crit_skill_level = self._skill_level(actor, "crit_rate_up")
+        base_crit_rate += (crit_skill_level * 1.0) / 100.0  # +1% / Lv
 
         # パイロットステータス補正 (Phase E-2: 全ユニット対応)
         _attacker_stats = self.unit_pilot_stats.get(actor.id_str, PilotStats())  # type: ignore[attr-defined]
@@ -1192,10 +1191,9 @@ class CombatMixin:
 
         MELEE 武器は耐性計算をバイパスする（属性なし物理として扱う）(Phase C)。
         """
-        if actor.side == "PLAYER":
-            damage_skill_level = self.player_skills.get("damage_up", 0)  # type: ignore[attr-defined]
-            damage_multiplier = 1.0 + (damage_skill_level * 3.0) / 100.0  # +3% / Lv
-            base_damage = int(base_damage * damage_multiplier)
+        damage_skill_level = self._skill_level(actor, "damage_up")
+        damage_multiplier = 1.0 + (damage_skill_level * 3.0) / 100.0  # +3% / Lv
+        base_damage = int(base_damage * damage_multiplier)
 
         is_melee = getattr(weapon, "weapon_type", "RANGED") == "MELEE" or getattr(
             weapon, "is_melee", False

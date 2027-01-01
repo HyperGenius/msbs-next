@@ -102,7 +102,7 @@ def test_snapshot_uses_master_terrain(session: Session, pilot: Pilot) -> None:
     ms = _owned_suit(session, pilot.user_id, "Gouf", "gouf")
     assert ms.terrain_adaptability.get("FOREST") is None
 
-    snapshot = MobileSuitService.build_entry_snapshot(session, ms)
+    snapshot = MobileSuitService.build_entry_snapshot(session, ms, None)
 
     assert snapshot["terrain_adaptability"] == GOUF_TERRAIN
 
@@ -111,7 +111,7 @@ def test_snapshot_falls_back_to_master_name(session: Session, pilot: Pilot) -> N
     """master_mobile_suit_id が無い機体は、機体名でマスターを引く."""
     ms = _owned_suit(session, pilot.user_id, "Gouf", None)
 
-    snapshot = MobileSuitService.build_entry_snapshot(session, ms)
+    snapshot = MobileSuitService.build_entry_snapshot(session, ms, None)
 
     assert snapshot["terrain_adaptability"] == GOUF_TERRAIN
 
@@ -120,7 +120,7 @@ def test_snapshot_without_master_is_empty(session: Session, pilot: Pilot) -> Non
     """マスターを引けない機体は、全環境で既定ランクになる."""
     ms = _owned_suit(session, pilot.user_id, "Zaku II (Starter)", None)
 
-    snapshot = MobileSuitService.build_entry_snapshot(session, ms)
+    snapshot = MobileSuitService.build_entry_snapshot(session, ms, None)
 
     assert snapshot["terrain_adaptability"] == {}
 

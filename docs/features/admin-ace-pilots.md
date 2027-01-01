@@ -97,8 +97,9 @@ TTL キャッシュ方式で `gamedata.py` から提供する。
 | 箇所 | 用途 |
 |---|---|
 | `MatchingService._create_ace_pilot()` | `get_ace_pilots()` からランダムに1体選び `MobileSuit` を生成。マスターが空なら `None` を返し、エースは出現しない |
-| `main.py::_resolve_npc_pilot_stats()` | `is_ace` 機体の `ace_id` から `stats` を解決 |
-| `simulation.py::_resolve_flanking_skill_level()` | `is_ace` 機体の `ace_id` から `skills.flanking` を解決 |
+| `build_npc_entry_snapshot()` / `build_mission_battle()` | 定期バトルと作戦で、`stats` と `skills` を戦闘へ渡す（[渡し方](sigmoid-damage-calculation.md#パイロットの能力とスキルの渡し方)） |
+| `main.py::_resolve_npc_pilot_stats()` | 即時シミュレーションで、`is_ace` 機体の `ace_id` から `stats` を解決 |
+| `simulation.py::_resolve_flanking_skill_level()` | スキルが渡されない `is_ace` 機体の `ace_id` から `skills.flanking` を解決 |
 | `PilotService.get_ace_pilot_names()` / `is_ace_pilot()` | NPC 管理画面のエース判定（`pilot_name` の名前一致）。import 時ではなく呼び出し毎にキャッシュから取得する |
 
 生成済みのエース機体は `ace_id` 文字列で参照するのみ（FK なし）。マスターから削除・ID変更された場合、

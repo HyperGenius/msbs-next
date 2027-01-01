@@ -125,7 +125,7 @@ async def create_entry(
             # 同じ出撃先なら機体だけ上書きする
             existing_entry.mobile_suit_id = mobile_suit_uuid
             existing_entry.mobile_suit_snapshot = (
-                MobileSuitService.build_entry_snapshot(session, mobile_suit)
+                MobileSuitService.build_entry_snapshot(session, mobile_suit, user_id)
             )
             session.add(existing_entry)
             session.commit()
@@ -141,7 +141,7 @@ async def create_entry(
     )
 
     # 機体データをスナップショットとして保存
-    snapshot = MobileSuitService.build_entry_snapshot(session, mobile_suit)
+    snapshot = MobileSuitService.build_entry_snapshot(session, mobile_suit, user_id)
 
     new_entry = BattleEntry(
         user_id=user_id,

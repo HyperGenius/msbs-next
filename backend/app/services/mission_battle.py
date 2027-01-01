@@ -9,6 +9,7 @@ import uuid
 from dataclasses import dataclass, field, replace
 from typing import Any
 
+from app.engine.calculator import UnitPilot
 from app.engine.constants import (
     TACTICS_PRIORITY_SUPPORT,
     UNIT_ROLE_SNIPER,
@@ -39,6 +40,7 @@ from app.models.models import (
 )
 from app.services.matching_service import MatchingService
 from app.services.mobile_suit_service import master_mobile_suit_fields
+from app.services.pilot_snapshot import ace_to_snapshot, unit_pilot_from_snapshot
 from app.services.theater_service import BattleConditions
 
 
@@ -54,6 +56,8 @@ class MissionBattleSetup:
     objective: BattleObjective
     suppression: SuppressionConfig
     """射撃の制圧。作戦の戦闘でだけ有効にする。"""
+    unit_pilots: dict[str, UnitPilot] = field(default_factory=dict)
+    """エースのユニット ID → 能力値とスキル。プレイヤー機は含まない。"""
 
 
 @dataclass(frozen=True)
@@ -231,6 +235,7 @@ def build_mission_battle(
 
     mission_units: list[MobileSuit] = []
     unit_assignments: dict[str, UnitAssignment] = {}
+    unit_pilots: dict[str, UnitPilot] = {}
     for configs, side, team_key in (
         (mission.ally_unit_configs(), "PLAYER", MISSION_TEAM_PLAYER),
         (mission.enemy_unit_configs(), "ENEMY", MISSION_TEAM_ENEMY),
@@ -244,6 +249,10 @@ def build_mission_battle(
             unit = build_mission_unit(config, side, unit_id, masters)
             unit.team_id = team_ids[team_key]
             mission_units.append(unit)
+            if config.ace_id is not None and masters is not None:
+                unit_pilots[str(unit.id)] = unit_pilot_from_snapshot(
+                    ace_to_snapshot(masters.aces[config.ace_id])
+                )
             if (
                 config.role is not None
                 or config.squad_id is not None
@@ -309,6 +318,7 @@ def build_mission_battle(
             objective_config.type, objective_config.params, ally_ids
         ),
         suppression=SuppressionConfig(),
+        unit_pilots=unit_pilots,
     )
 
 
