@@ -46,6 +46,7 @@ from app.engine.constants import (  # noqa: E402
     MELEE_RANGE,
     STEP_MIN_OPEN_RATIO,
 )
+from app.engine.rng import seed_numpy_rngs  # noqa: E402
 from app.engine.simulation import BattleSimulator  # noqa: E402
 from app.engine.step_move import (  # noqa: E402
     STEP_BACKSTEP,
@@ -303,11 +304,12 @@ def _build_unit(
 def _seed_all(seed: int) -> None:
     """エンジンが使う乱数をすべて固定する.
 
-    部位選択は `random` とは別の RNG を使うため、個別に固定する。
+    部位選択と numpy の生成器は `random` とは別の RNG を使うため、個別に固定する。
     """
     random.seed(seed)
     np.random.seed(seed)
     combat._part_hit_rng.seed(seed)
+    seed_numpy_rngs(seed)
 
 
 def _record_attacks(sim: BattleSimulator, records: list[AttackRecord]) -> None:
@@ -397,13 +399,15 @@ def run_battle(
     max_steps: int,
     pilot: PilotStats | None = None,
     suppression: SuppressionConfig | None = None,
+    pilot_b: PilotStats | None = None,
 ) -> BattleMetrics:
     """1 戦して計測値を返す.
 
     seed が奇数のときは B を PLAYER 側にする。行動順の偏りを打ち消すため。
-    `pilot` は両機に同じ値を使う。`suppression` を渡すと射撃の制圧を有効にする。
+    `pilot` は両機に同じ値を使う。`pilot_b` を渡すと B だけその値にする。`suppression` を渡すと射撃の制圧を有効にする。
     """
     pilot = pilot or parse_pilot(_DEFAULT_PILOT)
+    pilot_b = pilot_b or pilot
     scenario = SCENARIOS[scenario_key]
     _seed_all(seed)
     half = scenario.start_distance / 2.0
@@ -427,8 +431,8 @@ def run_battle(
     player, enemy = (unit_a, unit_b) if a_is_player else (unit_b, unit_a)
     sim = BattleSimulator(
         *to_battle_units(player, [enemy]),
-        player_pilot_stats=pilot,
-        npc_pilot_stats={str(enemy.id): pilot},
+        player_pilot_stats=pilot if a_is_player else pilot_b,
+        npc_pilot_stats={str(enemy.id): pilot_b if a_is_player else pilot},
         suppression=suppression,
     )
     records: list[AttackRecord] = []
@@ -790,6 +794,7 @@ def cmd_run(args: argparse.Namespace) -> None:
     ranges = _split(args.ranges)
     try:
         pilot = parse_pilot(args.pilot)
+        pilot_b = parse_pilot(args.pilot_b) if args.pilot_b else pilot
     except (TypeError, ValueError) as e:
         sys.exit(str(e))
     try:
@@ -815,7 +820,9 @@ def cmd_run(args: argparse.Namespace) -> None:
     ) as pool:
         futures = {
             job: [
-                pool.submit(run_battle, *job, seed, args.max_steps, pilot, suppression)
+                pool.submit(
+                    run_battle, *job, seed, args.max_steps, pilot, suppression, pilot_b
+                )
                 for seed in seeds
             ]
             for job, seeds in jobs.items()
@@ -836,6 +843,7 @@ def cmd_run(args: argparse.Namespace) -> None:
                 "rounds": args.rounds,
                 "max_steps": args.max_steps,
                 "pilot": asdict(pilot),
+                "pilot_b": asdict(pilot_b),
                 "suppression": asdict(suppression) if suppression else None,
                 "master_source": str(args.master_dir or "readonly_db"),
                 "scenarios": {
@@ -897,6 +905,10 @@ def main() -> None:
         "--pilot",
         default=_DEFAULT_PILOT,
         help=f"両機のパイロット能力（例: mel=20,ref=5）。既定は {_DEFAULT_PILOT}",
+    )
+    run.add_argument(
+        "--pilot-b",
+        help="B のパイロット能力。能力差の影響を見るときに使う。既定は --pilot と同じ",
     )
     run.add_argument(
         "--master-dir",

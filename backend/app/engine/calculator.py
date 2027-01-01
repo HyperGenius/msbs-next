@@ -11,6 +11,9 @@ import random
 from dataclasses import dataclass, field
 
 from app.engine.constants import (
+    DECISION_INTERVAL_BASE_SEC,
+    DECISION_INTERVAL_MIN_SEC,
+    DECISION_INTERVAL_REDUCTION_PER_REF,
     MOBILITY_EVASION_PER_POINT,
     STEP_BASE_CHANCE,
     STEP_CHANCE_MAX,
@@ -238,3 +241,11 @@ def calculate_mobility_evasion(mobility: float) -> float:
 def calculate_step_chance(ref_stat: int = 0) -> float:
     """狙われた機体が回避ステップを踏む確率を 0〜1 で返す. REF が高いほど上がる."""
     return min(STEP_CHANCE_MAX, STEP_BASE_CHANCE + ref_stat * STEP_CHANCE_PER_REF)
+
+
+def calculate_decision_interval_sec(ref_stat: int = 0) -> float:
+    """行動とターゲットを判断し直す間隔 (s) を返す. REF が高いほど短い."""
+    return max(
+        DECISION_INTERVAL_MIN_SEC,
+        DECISION_INTERVAL_BASE_SEC - ref_stat * DECISION_INTERVAL_REDUCTION_PER_REF,
+    )

@@ -686,6 +686,7 @@ class AiDecisionMixin:
         入力変数（hp_ratio, enemy_count_near, ally_count_near, distance_to_nearest_enemy）
         を FuzzyEngine に渡し、行動（ATTACK / MOVE / RETREAT）を決定する。
         決定した行動は unit_resources[unit_id]["current_action"] に保存される。
+        判断の間隔（`_hold_decision()`）の間は、前回の行動とターゲットを続ける。
 
         Args:
             unit: 行動を決定するユニット
@@ -697,6 +698,9 @@ class AiDecisionMixin:
 
         # 撤退完了済みのユニットは意思決定しない
         if self.unit_resources[unit_id].get("status") == "RETREATED":  # type: ignore[attr-defined]
+            return
+
+        if self._hold_decision(unit):  # type: ignore[attr-defined]
             return
 
         # 踏み込みから離脱までは一続きの動きなので、途中で行動を選び直さない。
@@ -731,6 +735,7 @@ class AiDecisionMixin:
             if self.unit_resources[unit_id].get("disengage") is not None:  # type: ignore[attr-defined]
                 self._end_disengage(unit)
             self.unit_resources[unit_id]["current_action"] = "MOVE"  # type: ignore[attr-defined]
+            self._schedule_decision(unit, None)  # type: ignore[attr-defined]
             return
 
         # --- ファジィ入力変数の計算 ---
@@ -818,6 +823,7 @@ class AiDecisionMixin:
 
         # 決定した行動を保存
         self.unit_resources[unit_id]["current_action"] = action  # type: ignore[attr-defined]
+        self._schedule_decision(unit, target_for_angle)  # type: ignore[attr-defined]
 
         # 逃走度は計測のためだけに計算し、行動の決定には使わない。
         flee = self._compute_flee_score(unit, detected_enemies)

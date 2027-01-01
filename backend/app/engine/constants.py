@@ -691,6 +691,11 @@ STEP_UNIT_GAP: float = 30.0
 STEP_BASE_CHANCE: float = 0.4
 STEP_CHANCE_PER_REF: float = 0.02
 STEP_CHANCE_MAX: float = 0.9
+# 行動とターゲットを判断し直す間隔 (s) と、REF 1 あたりの短縮、その下限。
+# 下限は 1 ステップの長さ。これより短くしても、判断の回数は増えない。
+DECISION_INTERVAL_BASE_SEC: float = 0.3
+DECISION_INTERVAL_REDUCTION_PER_REF: float = 0.01
+DECISION_INTERVAL_MIN_SEC: float = 0.1
 # 空き率 100% の回避ステップが命中率を下げる割合。空き率に比例して小さくなる。
 STEP_HIT_REDUCTION: float = 0.5
 # 引き撃ち中の回避ステップで、下げる割合に掛ける倍率。
