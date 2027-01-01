@@ -43,6 +43,7 @@ const validFormValues: AcePilotFormValues = {
         optimal_range: 350,
         decay_rate: 0.05,
         is_melee: false,
+        is_two_handed: false,
         en_cost: 0,
         master_weapon_id: null,
         aim_distribution: { HEAD: 10, TORSO: 50, RIGHT_ARM: 10, LEFT_ARM: 10, RIGHT_LEG: 10, LEFT_LEG: 10 },

@@ -67,11 +67,14 @@ WEAPON_SLOT_ROLE_LEFT_ARM = "LEFT_ARM"
 WEAPON_SLOT_ROLE_RACK = "RACK"
 
 
-def get_weapon_slot_role(slot_index: int) -> str:
-    """スロットindexから部位ロールを返す（0=右腕, 1=左腕, 2以降=ラック）."""
+def get_weapon_slot_role(slot_index: int, *, both_hands_used: bool = False) -> str:
+    """スロットindexから部位ロールを返す（0=右腕, 1=左腕, 2以降=ラック）.
+
+    `both_hands_used` は、右腕に両手持ちの武器があるか。左手がふさがるため、1 もラックになる。
+    """
     if slot_index == 0:
         return WEAPON_SLOT_ROLE_RIGHT_ARM
-    if slot_index == 1:
+    if slot_index == 1 and not both_hands_used:
         return WEAPON_SLOT_ROLE_LEFT_ARM
     return WEAPON_SLOT_ROLE_RACK
 
@@ -132,7 +135,7 @@ def get_weapon_slot_role_for_weapon(weapons: list, weapon_id: str) -> str | None
     """
     for index, w in enumerate(weapons):
         if w.id == weapon_id:
-            return get_weapon_slot_role(index)
+            return get_weapon_slot_role(index, both_hands_used=weapons[0].is_two_handed)
     return None
 
 

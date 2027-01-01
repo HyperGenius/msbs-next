@@ -77,6 +77,12 @@ export default function WeaponDetailPanel({
             {w.type ?? "PHYSICAL"}
           </span>
         </div>
+        {w.is_two_handed && (
+          <div>
+            <span className="text-[#00ff41]/50">持ち方: </span>
+            <span className="font-bold text-[#00f0ff]">両手</span>
+          </div>
+        )}
         {requiredBeamGeneratorLv >= 1 && (
           <div>
             <span className="text-[#00ff41]/50">{WEAPON_LABELS.required_beam_generator_lv}: </span>

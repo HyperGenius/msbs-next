@@ -101,6 +101,24 @@ def _validate_missing_parts(missing_parts: list[str]) -> None:
         )
 
 
+def validate_two_handed_weapons(weapons: list) -> None:
+    """両手持ちの武器が右腕（先頭のスロット）にだけあることを検証する.
+
+    Args:
+        weapons: スロット順の武器リスト (Weapon または dict)
+
+    Raises:
+        ValueError: 2番目以降のスロットに両手持ちの武器がある場合
+    """
+    for slot_index, w in enumerate(weapons):
+        spec = w if isinstance(w, dict) else w.model_dump()
+        if slot_index > 0 and spec.get("is_two_handed", False):
+            raise ValueError(
+                f"Two-handed weapon '{spec.get('name', '?')}' must be in the "
+                f"first slot, but it is in slot {slot_index}."
+            )
+
+
 def validate_npc_weapons(weapons: list[Weapon], weapon_slot_count: int) -> None:
     """NPC 機・エース機の武装が武器スロット数に収まり、武器 ID が重複しないことを検証する.
 
@@ -108,7 +126,8 @@ def validate_npc_weapons(weapons: list[Weapon], weapon_slot_count: int) -> None:
     ビームジェネレータLv の条件は NPC 機・エース機には適用しない。
 
     Raises:
-        ValueError: 武装の本数がスロット数を超える、または武器 ID が重複する場合
+        ValueError: 武装の本数がスロット数を超える、武器 ID が重複する、
+            または両手持ちの武器が2番目以降のスロットにある場合
     """
     if len(weapons) > weapon_slot_count:
         raise ValueError(
@@ -123,6 +142,7 @@ def validate_npc_weapons(weapons: list[Weapon], weapon_slot_count: int) -> None:
         seen.add(w.id)
     if duplicated:
         raise ValueError(f"Duplicate weapon ids: {duplicated}.")
+    validate_two_handed_weapons(weapons)
 
 
 def validate_tactics(tactics: dict) -> None:
@@ -520,14 +540,16 @@ class MobileSuitService:
             beam_generator_lv: 機体のビームジェネレータLv
 
         Raises:
-            ValueError: 武器数がスロット数を超える、または要求ビームLvが
-                機体のビームジェネレータLvを超えるビーム属性武器が含まれる場合
+            ValueError: 武器数がスロット数を超える、要求ビームLvが
+                機体のビームジェネレータLvを超えるビーム属性武器が含まれる、
+                または両手持ちの武器が2番目以降のスロットにある場合
         """
         if len(weapons) > weapon_slot_count:
             raise ValueError(
                 f"Number of weapons ({len(weapons)}) exceeds weapon_slot_count "
                 f"({weapon_slot_count})."
             )
+        validate_two_handed_weapons(weapons)
         for w in weapons:
             w_type = w.type if hasattr(w, "type") else w.get("type", "PHYSICAL")
             required_lv = (

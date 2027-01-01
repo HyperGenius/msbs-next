@@ -2,6 +2,7 @@
 
 import * as THREE from "three";
 import type { MobileSuit, PartName, Weapon } from "@/types/battle";
+import { usesBothHands } from "@/utils/weaponSlots";
 import { GEAR, resolveWeaponGear, type GearId } from "./gear";
 import { getJoints } from "./joints";
 import { applyArmPose, type Pose } from "./pose";
@@ -54,13 +55,13 @@ function centerOf(gear: GearModel): Vec3 {
     return box.getCenter(new THREE.Vector3()).toArray();
 }
 
-/** スロットの役割（1 番目が右腕、2 番目が左腕、3 番目以降が背中）に合わせて武器を取り付ける。 */
-function mountWeapon(model: MobileSuitModel, weapon: Weapon, slot: number): MountedGear | null {
+/** スロットの役割（右腕・左腕・背中の順。両手持ちなら 2 番目から背中）に合わせて武器を取り付ける。 */
+function mountWeapon(model: MobileSuitModel, weapon: Weapon, slot: number, bothHandsUsed: boolean): MountedGear | null {
     const gearId = resolveWeaponGear(weapon);
     const gear: GearModel = GEAR[gearId];
     const { rightHand, leftHand, back } = getMounts(model);
 
-    if (slot === RIGHT_HAND_SLOT || slot === LEFT_HAND_SLOT) {
+    if (slot === RIGHT_HAND_SLOT || (slot === LEFT_HAND_SLOT && !bothHandsUsed)) {
         const isRight = slot === RIGHT_HAND_SLOT;
         const [x, y, z] = isRight ? rightHand : leftHand;
         // 担ぐ武器は、下ろした左手に合わせると砲身が肩より低くなる
@@ -74,7 +75,8 @@ function mountWeapon(model: MobileSuitModel, weapon: Weapon, slot: number): Moun
         };
     }
 
-    const tilt = BACK_TILTS_DEG[slot - LEFT_HAND_SLOT - 1];
+    const firstBackSlot = bothHandsUsed ? LEFT_HAND_SLOT : LEFT_HAND_SLOT + 1;
+    const tilt = BACK_TILTS_DEG[slot - firstBackSlot];
     if (tilt === undefined) return null;
     const [cx, cy, cz] = centerOf(gear);
     return {
@@ -92,7 +94,8 @@ function mountWeapon(model: MobileSuitModel, weapon: Weapon, slot: number): Moun
  * 失っている部位に付くものは含めない。盾はまだ装備データが無いため、機体の標準の盾を付ける。
  */
 export function buildLoadout(model: MobileSuitModel, unit: LoadoutSource): MountedGear[] {
-    const mounted = (unit.weapons ?? []).map((weapon, slot) => mountWeapon(model, weapon, slot));
+    const bothHandsUsed = usesBothHands(unit.weapons);
+    const mounted = (unit.weapons ?? []).map((weapon, slot) => mountWeapon(model, weapon, slot, bothHandsUsed));
     if (model.standardShield) {
         const { gearId, part, pos } = model.standardShield;
         mounted.push({ gearId, part, matrix: matrixOf(pos, [0, 0, 0]), key: `${gearId}@shield` });

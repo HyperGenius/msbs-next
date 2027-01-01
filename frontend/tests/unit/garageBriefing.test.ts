@@ -42,6 +42,7 @@ describe("createHangarMessage", () => {
   it("武器の空きは、最初のスロットを伝える", () => {
     expect(say(suit("gm", []))).toContain("GM の右腕が空いてるぞ");
     expect(say(suit("gm", [{}]))).toContain("GM の左腕が空いてるぞ");
+    expect(say(suit("gm", [{ is_two_handed: true }]))).toContain("GM のラック1が空いてるぞ");
     expect(say(suit("gm", [null, {}]))).toContain("GM の右腕が空いてるぞ");
   });
 

@@ -5,6 +5,8 @@ import { MobileSuit, Weapon, WeaponListing, Pilot, PlayerWeapon } from "@/types/
 import { CloseButton, SciFiButton, SciFiCard, SciFiHeading, SciFiPanel } from "@/components/ui";
 import { getRankColor, getWeaponRank } from "@/utils/rankUtils";
 import { getWeaponSlotLabel } from "../constants";
+import { usesBothHands } from "@/utils/weaponSlots";
+import TwoHandedBadge from "./TwoHandedBadge";
 import { WEAPON_LABELS } from "@/utils/displayUtils";
 import { INLINE_ICON, IconPlayerPlayFilled } from "@/components/icons/TablerIcons";
 
@@ -109,7 +111,7 @@ export default function WeaponChangeModal({
         <div className="p-5 sm:p-8 max-h-[85dvh] flex flex-col">
           <div className="mb-4 flex items-center justify-between gap-3">
             <SciFiHeading level={3} variant="accent">
-              武器変更（{getWeaponSlotLabel(selectedWeaponSlot)}）
+              武器変更（{getWeaponSlotLabel(selectedWeaponSlot, usesBothHands(selectedMs.weapons))}）
             </SciFiHeading>
             <CloseButton onClick={onClose} className="-my-2 -mr-3" />
           </div>
@@ -171,7 +173,8 @@ export default function WeaponChangeModal({
                 weapon.type === "BEAM" &&
                 (weapon.required_beam_generator_lv ?? 0) >
                   (selectedMs.beam_generator_lv ?? 0);
-              const isDisabled = availableCount <= 0 || isBeamLvInsufficient;
+              const isWrongSlot = weapon.is_two_handed === true && selectedWeaponSlot !== 0;
+              const isDisabled = availableCount <= 0 || isBeamLvInsufficient || isWrongSlot;
               const isSelected =
                 previewWeaponId != null &&
                 (playerWeapons?.some(
@@ -215,16 +218,22 @@ export default function WeaponChangeModal({
                               （自機Lv{selectedMs.beam_generator_lv ?? 0}）
                             </p>
                           )}
+                          {isWrongSlot && (
+                            <p className="text-xs text-red-400">両手持ちの武器は右腕にだけ装備できます</p>
+                          )}
                         </div>
-                        <span
-                          className={`px-2 py-1 text-xs font-bold rounded ${
-                            weapon.type === "BEAM"
-                              ? "bg-blue-500/20 text-blue-400"
-                              : "bg-yellow-500/20 text-yellow-400"
-                          }`}
-                        >
-                          {weapon.type || "PHYSICAL"}
-                        </span>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {weapon.is_two_handed && <TwoHandedBadge />}
+                          <span
+                            className={`px-2 py-1 text-xs font-bold rounded ${
+                              weapon.type === "BEAM"
+                                ? "bg-blue-500/20 text-blue-400"
+                                : "bg-yellow-500/20 text-yellow-400"
+                            }`}
+                          >
+                            {weapon.type || "PHYSICAL"}
+                          </span>
+                        </div>
                       </div>
 
                       <div className="grid grid-cols-3 gap-2 text-xs">

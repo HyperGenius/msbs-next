@@ -217,6 +217,16 @@ return Weapon(**merged)
 - `weapon_slot_count` が2以下のMS（右腕・左腕のみ）にもそのまま適用できる。腕を持たないMS（部位欠損）の正式対応は本フェーズのスコープ外（Phase 2以降または別Issueで検討）
 - `active_weapon_index` は現状 `targeting.py`/`combat.py`/`simulation.py` のどこからも参照されておらず、戦闘中の武器選択は `_select_weapon_fuzzy()` がスロット概念を無視して自由に選択している（＝「持ち替え」制約自体がエンジン内に存在しない）。本フェーズはこの状態を変更しない
 
+### 両手持ち（Issue #854）
+
+武器スペックの `is_two_handed`（既定 `false`）が真の武器は、右腕（index 0）にだけ装備できる。
+装備している間は左手がふさがるため、index 1 もラックになり、ラックの番号が1つずれる（1 → ラック1、2 → ラック2）。
+
+- スロットの役割: `get_weapon_slot_role(slot_index, both_hands_used=...)`。フロントエンドは `usesBothHands()`（`src/utils/weaponSlots.ts`）の結果を `getWeaponSlots()`・`getWeaponSlotLabel()` に渡す。Admin Tool の `weaponSlotLabel()` も同じ
+- 検証: プレイヤーの装備は `_validate_equip_constraints()` が `400`、機体マスター・NPC 機・エース機は `validate_two_handed_weapons()` が `422` で断る
+- 命中や威力の補正は無い。両手持ちの強さは、武器の値そのものに含める
+- 武器の JSON 列に入るため、マイグレーションは無い。項目の無い既存の武器は片手になる
+
 ### バトルビューアでの表示（Issue #764）
 
 3D ビューアは、この対応に合わせて武器を右手・左手・背中に付ける。対応は `frontend/src/components/BattleViewer/models/loadout.ts` にもあるため、変えるときは両方を直す。

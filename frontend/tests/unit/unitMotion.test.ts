@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import { createModelSkeleton, getModelGeometry, getRootBones } from "@/components/BattleViewer/models/buildGeometry";
 import { DOM_MODEL } from "@/components/BattleViewer/models/dom";
 import { GM_MODEL } from "@/components/BattleViewer/models/gm";
+import { GM_SNIPER_CUSTOM_MODEL } from "@/components/BattleViewer/models/gm_sniper_custom";
 import { buildLoadout, getMuzzleOffset } from "@/components/BattleViewer/models/loadout";
 import { getJoints } from "@/components/BattleViewer/models/joints";
-import { computePose, type MotionState, type PoseAction } from "@/components/BattleViewer/models/pose";
+import { applyArmPose, computePose, type MotionState, type Pose, type PoseAction } from "@/components/BattleViewer/models/pose";
 import { getBattleSnapshot, type SnapshotCache } from "@/components/BattleViewer/hooks/useBattleSnapshot";
 import { collectUnitActions, getUnitMotion, type UnitAction } from "@/components/BattleViewer/utils/unitMotion";
 import { MODEL_BASE_HEIGHT } from "@/components/BattleViewer/utils/modelScale";
@@ -158,6 +159,40 @@ describe("computePose", () => {
         const shoot = (elapsed: number) => computePose({ ...IDLE, actions: [action("shoot", elapsed)] }, true);
         expect(shoot(0.05)).toEqual(shoot(0));
         expect(computePose({ ...IDLE, actions: [action("hit", 0.05)] }, true)).toEqual(computePose(IDLE));
+    });
+});
+
+describe("両手持ち", () => {
+    const TWO_HANDED = { ...IDLE, holdsWithBothHands: true };
+    const weapons = [WEAPONS.SNIPER_RIFLE, WEAPONS.SPRAY_GUN];
+    const model = GM_SNIPER_CUSTOM_MODEL;
+
+    /** 左手から、右手の銃の軸までの距離を返す。 */
+    function gapToRifle(pose: Pose): number {
+        const mount = buildLoadout(model, { weapons })[0].matrix;
+        const [grip, muzzle] = [0, 0.8].map((x) =>
+            applyArmPose(model, pose, "RIGHT_ARM", new THREE.Vector3(x, 0, 0).applyMatrix4(mount)),
+        );
+        const hand = applyArmPose(model, pose, "LEFT_ARM", new THREE.Vector3(...model.mounts!.leftHand!));
+        return new THREE.Line3(grip, muzzle).closestPointToPoint(hand, true, new THREE.Vector3()).distanceTo(hand);
+    }
+
+    it.each([
+        ["抱えるとき", []],
+        ["撃つとき", [action("shoot", 0)]],
+    ])("%s、左手が銃に届く", (_, actions) => {
+        expect(gapToRifle(computePose({ ...TWO_HANDED, actions }))).toBeLessThan(0.06);
+    });
+
+    it("撃つ瞬間の銃口は、正面を向く", () => {
+        const pose = computePose({ ...TWO_HANDED, actions: [action("shoot", 0)] });
+        expect(pose.rotations.TORSO[1] + pose.rotations.RIGHT_ARM[1]).toBeCloseTo(0);
+    });
+
+    it("右腕が両手持ちで、両腕があるときだけ両手で持つ", () => {
+        expect(motionOf({ weapons }).holdsWithBothHands).toBe(true);
+        expect(motionOf({ weapons, missingParts: ["LEFT_ARM"] }).holdsWithBothHands).toBe(false);
+        expect(motionOf({ weapons: [WEAPONS.BEAM_RIFLE] }).holdsWithBothHands).toBe(false);
     });
 });
 

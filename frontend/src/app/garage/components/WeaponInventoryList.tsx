@@ -8,6 +8,7 @@ import { EnrichedMobileSuit } from "@/utils/rankUtils";
 import { SciFiButton, SciFiCard, SciFiPanel, SciFiSelect } from "@/components/ui";
 import { getWeaponRank } from "@/utils/rankUtils";
 import { getWeaponSlotLabel } from "../constants";
+import { usesBothHands } from "@/utils/weaponSlots";
 import { countUpgradeSteps, resolveWeaponSpec } from "../weaponUpgrade";
 import { usePlayerWeapons } from "@/hooks/usePlayerWeapons";
 import WeaponResourceBadges from "./WeaponResourceBadges";
@@ -481,7 +482,7 @@ function WeaponInventoryRow({
                   className={`w-full ${CARD_ACTION_BUTTON_CLASS}`}
                 >
                   → {equippedMs.name}へ移動（
-                  {getWeaponSlotLabel(playerWeapon.equipped_slot ?? 0)}）
+                  {getWeaponSlotLabel(playerWeapon.equipped_slot ?? 0, usesBothHands(equippedMs.weapons))}）
                 </button>
               ) : (
                 <span className="text-xs sm:text-sm font-bold text-[#ffb000]">

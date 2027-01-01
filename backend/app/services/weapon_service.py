@@ -222,8 +222,8 @@ class WeaponService:
         スロット数は resolve_weapon_slot_count() で解決する。
 
         Raises:
-            HTTPException: スロット範囲外、装備順序不正、
-                またはビームジェネレータLv不足の場合
+            HTTPException: スロット範囲外、装備順序不正、両手持ちの武器を右腕以外に
+                装備しようとした場合、またはビームジェネレータLv不足の場合
         """
         from app.services.mobile_suit_service import MobileSuitService
 
@@ -251,6 +251,11 @@ class WeaponService:
                     f"スロット{slot_index}を装備するには先にスロット"
                     f"0〜{slot_index - 1}を装備してください"
                 ),
+            )
+
+        if slot_index > 0 and player_weapon.base_snapshot.get("is_two_handed", False):
+            raise HTTPException(
+                status_code=400, detail="両手持ちの武器は右腕にだけ装備できます"
             )
 
         weapon_type = player_weapon.base_snapshot.get("type", "PHYSICAL")

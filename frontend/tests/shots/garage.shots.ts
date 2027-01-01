@@ -57,6 +57,41 @@ const ZAKU: MobileSuit = {
 /** 名前が長い機体 */
 const LONG_NAME: MobileSuit = { ...ZAKU, id: "ms-4", name: "MS-06T Zaku II Trainer", master_mobile_suit_id: "zaku_ii_trainer" };
 
+const SNIPER_RIFLE: Weapon = {
+  id: "sniper_rifle",
+  name: "スナイパーライフル",
+  power: 480,
+  range: 1100,
+  accuracy: 90,
+  type: "BEAM",
+  en_cost: 300,
+  is_two_handed: true,
+  required_beam_generator_lv: 3,
+};
+const SPRAY_GUN: Weapon = { id: "beam_spray_gun", name: "ビームスプレーガン", power: 200, range: 550, accuracy: 80, type: "BEAM", en_cost: 120 };
+
+/** 両手持ちの武器を装備した機体。最後のスロットだけ空けておく */
+const GM_SNIPER: MobileSuit = {
+  ...GUNDAM,
+  id: "ms-5",
+  name: "GM Sniper Custom",
+  master_mobile_suit_id: "gm_sniper_custom",
+  weapons: [SNIPER_RIFLE, SPRAY_GUN],
+  weapon_slot_count: 3,
+  beam_generator_lv: 3,
+};
+
+/** 未装備のスナイパーライフル */
+const OWNED_SNIPER_RIFLE: PlayerWeapon = {
+  id: "pw-sniper",
+  master_weapon_id: SNIPER_RIFLE.id,
+  base_snapshot: { ...SNIPER_RIFLE },
+  custom_stats: {},
+  equipped_ms_id: null,
+  equipped_slot: null,
+  acquired_at: "2026-12-20T12:00:00Z",
+};
+
 /** GM で出撃を登録している */
 const ENTERED: EntryStatusResponse = {
   is_entered: true,
@@ -258,6 +293,52 @@ defineShots({
         await page.getByText("Hyper Bazooka").first().click();
         await page.getByRole("tab", { name: "狙う部位" }).click();
         await waitUntilVisible(page, page.getByText("頭部"));
+      },
+    },
+    {
+      id: "loadout-two-handed",
+      title: "武装（両手持ちの武器を装備中）",
+      path: "/garage",
+      api: { "/api/mobile_suits": [GM_SNIPER] },
+      ready: (page) => page.getByText("GM Sniper Custom", { exact: true }).first(),
+      prepare: async (page) => {
+        await openGundam(page, "武装");
+        await waitUntilVisible(page, page.getByAltText("ビームスプレーガンのシルエット"));
+      },
+    },
+    {
+      id: "weapon-change-two-handed",
+      title: "武器の変更（2番目のスロットに両手持ちは装備できない）",
+      path: "/garage",
+      ready: (page) => page.getByText("GM Sniper Custom", { exact: true }).first(),
+      api: {
+        "/api/mobile_suits": [{ ...GM_SNIPER, weapons: [WEAPONS[0], SPRAY_GUN] }],
+        "/api/player-weapons": [OWNED_SNIPER_RIFLE],
+        "/api/shop/weapons": [SNIPER_RIFLE, WEAPONS[2]].map((weapon) => ({ id: weapon.id, name: weapon.name, price: 800, description: "", weapon })),
+        "/api/pilots/me": { ...PILOT, inventory: { sniper_rifle: 1, hyper_bazooka: 1 } },
+      },
+      prepare: async (page) => {
+        await openGundam(page, "武装");
+        await page.getByRole("button", { name: "変更" }).nth(1).click();
+        await waitUntilVisible(page, page.getByText("スナイパーライフル").last());
+      },
+    },
+    {
+      id: "weapon-equip-two-handed",
+      title: "所持武器から両手持ちの武器を装備する",
+      path: "/garage",
+      ready: (page) => page.getByText("GM Sniper Custom", { exact: true }).first(),
+      api: {
+        "/api/mobile_suits": [{ ...GM_SNIPER, weapons: [WEAPONS[0], SPRAY_GUN] }],
+        "/api/player-weapons": [OWNED_SNIPER_RIFLE],
+      },
+      prepare: async (page) => {
+        await page.getByRole("button", { name: "武器", exact: true }).click();
+        await page.getByRole("button", { name: "装備する", exact: true }).click();
+        await waitUntilVisible(page, page.getByText("装備先の機体"));
+        await page.getByText("機体を選択").first().click();
+        await page.getByRole("option", { name: "GM Sniper Custom" }).click();
+        await waitUntilVisible(page, page.getByText("スロット", { exact: true }));
       },
     },
     {

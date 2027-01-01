@@ -15,6 +15,7 @@ const validWeaponSpec = {
   optimal_range: 400,
   decay_rate: 0.05,
   is_melee: false,
+  is_two_handed: false,
   max_ammo: null,
   en_cost: 0,
   cooldown_sec: 1.5,

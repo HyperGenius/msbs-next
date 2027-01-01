@@ -5,7 +5,7 @@ import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-
 import { z } from "zod";
 import { MasterMobileSuit, MasterWeapon, NpcMobileSuit } from "@/types/admin";
 import { Tactics, Weapon } from "@/types/weapon";
-import { DEFAULT_MAX_SPEED, weaponSchema } from "@/components/admin/MobileSuitEditForm";
+import { DEFAULT_MAX_SPEED, refineTwoHandedWeapons, weaponSchema } from "@/components/admin/MobileSuitEditForm";
 import EnRecoveryHint from "@/components/admin/EnRecoveryHint";
 import MasterWeaponSelect from "@/components/admin/MasterWeaponSelect";
 import { useAdminMobileSuits } from "@/hooks/useAdminMobileSuits";
@@ -114,12 +114,12 @@ export const mobileSuitSpecSchema = z.object({
 });
 
 /**
- * 武装の本数がスロット数以下で、武器IDが重複しないことを検証する。
+ * 武装の本数がスロット数以下で、武器IDが重複せず、両手持ちが右腕にだけあることを検証する。
  * バトル中の弾数・クールダウンは武器IDをキーに持つため、同じIDの武器は状態を共有してしまう。
  * mobileSuitSpecSchema を extend した後に superRefine で使う（refine 済みの schema は extend できないため）。
  */
 export function refineWeaponSlots(
-  data: { weapon_slot_count: number; weapons: { id: string }[] },
+  data: { weapon_slot_count: number; weapons: { id: string; is_two_handed: boolean }[] },
   ctx: z.RefinementCtx
 ) {
   if (data.weapons.length > data.weapon_slot_count) {
@@ -129,6 +129,7 @@ export function refineWeaponSlots(
       path: ["weapon_slot_count"],
     });
   }
+  refineTwoHandedWeapons(data.weapons, ["weapons"], ctx);
   const seen = new Set<string>();
   data.weapons.forEach((w, index) => {
     if (seen.has(w.id)) {
@@ -159,6 +160,7 @@ export const defaultWeapon: WeaponFormValues = {
   optimal_range: 300,
   decay_rate: 0.05,
   is_melee: false,
+  is_two_handed: false,
   en_cost: 0,
   cool_down_turn: 0,
   required_beam_generator_lv: 0,
@@ -194,6 +196,7 @@ export function weaponToFormValues(w: Weapon): WeaponFormValues {
     optimal_range: w.optimal_range ?? 300,
     decay_rate: w.decay_rate ?? 0.05,
     is_melee: w.is_melee ?? false,
+    is_two_handed: w.is_two_handed ?? false,
     max_ammo: w.max_ammo ?? null,
     en_cost: w.en_cost ?? 0,
     cool_down_turn: w.cool_down_turn ?? 0,
@@ -204,8 +207,9 @@ export function weaponToFormValues(w: Weapon): WeaponFormValues {
 }
 
 /** スロット番号の表示名。Garage（frontend/src/app/garage/constants.ts の getWeaponSlotLabel）と同じ対応 */
-export function weaponSlotLabel(index: number): string {
+export function weaponSlotLabel(index: number, bothHandsUsed = false): string {
   if (index === 0) return "右腕";
+  if (bothHandsUsed) return `ラック${index}`;
   if (index === 1) return "左腕";
   return `ラック${index - 1}`;
 }
@@ -605,7 +609,7 @@ export function WeaponListSection({ idPrefix, onImportWeapon }: WeaponListSectio
             <div key={field.id} className="border border-[#00ff41]/20 p-3 bg-[#080808]">
               <div className="flex justify-between items-center mb-2">
                 <span className="text-xs text-[#ffb000]/60">
-                  {weaponSlotLabel(index)}
+                  {weaponSlotLabel(index, currentWeapons[0]?.is_two_handed)}
                   <MasterSourceBadge label="武器マスター" name={master?.name} />
                 </span>
                 {weaponArray.fields.length > 1 && (
@@ -696,6 +700,25 @@ export function WeaponListSection({ idPrefix, onImportWeapon }: WeaponListSectio
                   <label htmlFor={`${idPrefix}_is_melee_${index}`} className="text-xs text-[#00ff41]/80">
                     近接武器
                   </label>
+                </div>
+                <div className="flex items-center gap-2 mt-3">
+                  <Controller
+                    control={control}
+                    name={`mobile_suit.weapons.${index}.is_two_handed`}
+                    render={({ field: f }) => (
+                      <input
+                        type="checkbox"
+                        id={`${idPrefix}_is_two_handed_${index}`}
+                        checked={f.value}
+                        onChange={f.onChange}
+                        className="accent-[#00ff41]"
+                      />
+                    )}
+                  />
+                  <label htmlFor={`${idPrefix}_is_two_handed_${index}`} className="whitespace-nowrap text-xs text-[#00ff41]/80">
+                    両手持ち
+                  </label>
+                  <FieldError msg={wErrors?.is_two_handed?.message} />
                 </div>
               </div>
               <AimDistributionFields index={index} />

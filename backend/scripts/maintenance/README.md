@@ -349,6 +349,32 @@ python scripts/maintenance/add_npc_mobile_suit_masters.py --apply
 
 ---
 
+# add_sniper_masters.py
+
+武器「スナイパーライフル」と機体「ジムスナイパーカスタム」を、マスターに追加するスクリプトです（Issue #854）。
+設計図マスターも一緒に作ります。値を決めた理由は `docs/features/battle-engine-feature.md` の48章を参照してください。
+
+> ⚠️ `--apply` を付けると実DB（Neon）へ書き込みます。本番に対しては、読み取りのみの実行結果を確認・承認してから実行してください。
+> ⚠️ 本番には、発砲で位置がばれる仕組み（Issue #855）とフロントエンドをデプロイしてから追加してください。先に入れると、索敵範囲の狭い機体を一方的に撃てます。
+
+## 使い方
+
+```bash
+cd backend
+
+# 追加する内容を表示するだけ（書き込まない）
+python scripts/maintenance/add_sniper_masters.py
+
+# 書き込む
+python scripts/maintenance/add_sniper_masters.py --apply
+```
+
+- 登録済みの武器・機体は変えません。値の調整は管理画面で行います。
+- 副武装の性能は、武器マスター（`beam_spray_gun`）の今の値を使います。無ければ何も書き込まずに止まります。
+- 設計図を出す戦域は設定しません。追加した後に、管理画面の戦域で設定します。
+
+---
+
 # backfill_npc_heat_hawk.py
 
 保存済みの自動生成 NPC の `Heat Hawk` を、格闘武器に直すスクリプトです（Issue #790）。

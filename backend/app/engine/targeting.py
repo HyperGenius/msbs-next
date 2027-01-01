@@ -785,6 +785,22 @@ class TargetingMixin:
         )
         return can_use
 
+    def _waits_for_reaching_weapon(
+        self, actor: MobileSuit, target: MobileSuit, held: Weapon, candidate: Weapon
+    ) -> bool:
+        """手持ちの射撃武器を待つ方が、候補の射撃武器に替えるより早く届くかを返す.
+
+        再使用待ちの長い武器で遠くを撃つ機体が、撃つたびに射程の短い武器へ替えて
+        自分から近づくのを防ぐ。
+        """
+        if is_melee_weapon(held) or is_melee_weapon(candidate):
+            return False
+        distance = self._distance_between(actor, target)
+        return (
+            candidate.range < distance <= held.range
+            and self._becomes_usable_by_waiting(actor, held)
+        )
+
     def _select_weapon_fuzzy(
         self, actor: MobileSuit, target: MobileSuit
     ) -> Weapon | None:
@@ -1002,8 +1018,15 @@ class TargetingMixin:
                 if active_weapon is not None
                 else None
             )
-            should_switch = policy != WEAPON_SWITCH_POLICY_NEVER and (
-                cooldown_remaining is None or cooldown_remaining > lock_sec
+            should_switch = (
+                policy != WEAPON_SWITCH_POLICY_NEVER
+                and (cooldown_remaining is None or cooldown_remaining > lock_sec)
+                and not (
+                    active_weapon is not None
+                    and self._waits_for_reaching_weapon(
+                        actor, target, active_weapon, fuzzy_best
+                    )
+                )
             )
         elif policy == WEAPON_SWITCH_POLICY_NEVER:
             should_switch = False

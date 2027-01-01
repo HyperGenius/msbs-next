@@ -1,6 +1,7 @@
 /* frontend/src/utils/garageBriefing.ts */
 
 import { getWeaponSlots } from "@/app/garage/constants";
+import { usesBothHands } from "@/utils/weaponSlots";
 import type { MobileSuit, PlayerWeapon } from "@/types/battle";
 import type { Mechanic, MechanicLineKey, MechanicLineValues } from "@/types/mechanic";
 import { fillLine } from "@/utils/operatorReport";
@@ -57,7 +58,9 @@ export function createHangarMessage(mechanic: Mechanic, state: GarageState): str
       const { mobileSuit, isEntered } = state;
       const suit = mobileSuit.name;
       if (isEntered) return tell(mechanic, "HANGAR_ENTERED", { suit });
-      const emptySlot = getWeaponSlots(mobileSuit.weapon_slot_count).find(({ index }) => !mobileSuit.weapons?.[index]);
+      const emptySlot = getWeaponSlots(mobileSuit.weapon_slot_count, usesBothHands(mobileSuit.weapons)).find(
+        ({ index }) => !mobileSuit.weapons?.[index],
+      );
       if (emptySlot) return tell(mechanic, "HANGAR_EMPTY_SLOT", { suit, slot: emptySlot.labelJa });
       return tell(mechanic, "HANGAR_READY", { suit });
     }

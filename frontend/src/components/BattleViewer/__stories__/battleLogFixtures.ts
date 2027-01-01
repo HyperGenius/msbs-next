@@ -62,6 +62,16 @@ export const WEAPONS = {
         type: "BEAM",
         weapon_type: "RANGED",
     },
+    SNIPER_RIFLE: {
+        id: "sniper_rifle",
+        name: "スナイパーライフル",
+        power: 480,
+        range: 1100,
+        accuracy: 90,
+        type: "BEAM",
+        weapon_type: "RANGED",
+        is_two_handed: true,
+    },
     GIANT_BAZOOKA: {
         id: "giant_bazooka",
         name: "Giant Bazooka",

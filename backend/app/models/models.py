@@ -65,6 +65,10 @@ class WeaponSpecBase(SQLModel):
     optimal_range: float = Field(default=300.0, description="最適射程距離")
     decay_rate: float = Field(default=0.05, description="距離による命中率減衰係数")
     is_melee: bool = Field(default=False, description="近接武器かどうか")
+    is_two_handed: bool = Field(
+        default=False,
+        description="両手持ちか。右腕にだけ装備でき、ほかの武器は武装ラックに入る",
+    )
     required_beam_generator_lv: int = Field(
         default=0,
         description="装備に必要なビームジェネレータLv (BEAM属性武器のみ有効。機体のビームジェネレータLv以下でのみ装備可能)",

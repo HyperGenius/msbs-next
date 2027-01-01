@@ -7,6 +7,7 @@ import { EnrichedMobileSuit } from "@/utils/rankUtils";
 import { SciFiButton, SciFiSelect } from "@/components/ui";
 import { usePlayerWeapons } from "@/hooks/usePlayerWeapons";
 import { getWeaponSlots, getWeaponSlotLabel } from "../constants";
+import { usesBothHands } from "@/utils/weaponSlots";
 import { resolveWeaponSpec } from "../weaponUpgrade";
 
 interface WeaponEquipPanelProps {
@@ -40,7 +41,7 @@ export default function WeaponEquipPanel({
           {equippedMs ? (
             <p className="text-[#00ff41]/80">
               {equippedMs.name}の
-              {getWeaponSlotLabel(playerWeapon.equipped_slot ?? 0)}に装備中です。
+              {getWeaponSlotLabel(playerWeapon.equipped_slot ?? 0, usesBothHands(equippedMs.weapons))}に装備中です。
               付け替えは機体の「武装」から行えます。
             </p>
           ) : (
@@ -113,8 +114,10 @@ function UnequippedWeaponForm({
   // バックエンドは手前のスロットを飛ばした装備を拒否する。
   // 判定には MobileSuit.weapons の長さを使う（バックエンドの検証と同じ基準）。
   const equippableSlots = selectedMs
-    ? getWeaponSlots(selectedMs.weapon_slot_count).filter(
-        (slot) => slot.index <= (selectedMs.weapons?.length ?? 0)
+    ? getWeaponSlots(selectedMs.weapon_slot_count, usesBothHands(selectedMs.weapons)).filter(
+        (slot) =>
+          slot.index <= (selectedMs.weapons?.length ?? 0) &&
+          (!spec.is_two_handed || slot.index === 0)
       )
     : [];
 
@@ -129,6 +132,11 @@ function UnequippedWeaponForm({
     setSelectedMsId(msId);
     const ms = mobileSuits?.find((m) => m.id === msId);
     if (!ms) return;
+    // 両手持ちは右腕にしか装備できない
+    if (spec.is_two_handed) {
+      setSelectedSlot(0);
+      return;
+    }
     // 空きスロットがあれば初期選択にする。意図しない入れ替えを避けるため。
     const firstEmptySlot = ms.weapons?.length ?? 0;
     const slotCount = getWeaponSlots(ms.weapon_slot_count).length;

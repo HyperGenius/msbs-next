@@ -328,6 +328,7 @@ export function BattleScene({
                 state,
                 model: resolveMobileSuitModel(unit),
                 missingParts: unit.missing_parts,
+                weapons: unit.weapons,
                 environment,
                 actions: unitActions.get(String(unit.id)),
                 currentTimestamp,

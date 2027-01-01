@@ -62,5 +62,6 @@ NPC の挙動確認・バランス調整を、プレイヤーと同じ条件で�
 - `react-hook-form` を使うフォームコンポーネントには `"use no memo"` を付ける。React Compiler の自動メモ化が `reset()` を阻害するため（Issue #388）。
 - 機体スペック・武装の入力欄は `src/components/admin/MobileSuitSpecFields.tsx` の共通部品を使う。NPC 機とエース機で入力項目をそろえるため。
 - フォームで扱わない武器項目（`weapon_type` / `cooldown_sec` / `fire_arc_deg` 等）は、送信時に同じ武器 ID の取り込み元から引き継ぐ（`mergeWeaponSources()`）。引き継がないと既定値に戻ってしまう。
+  機体マスターのフォームでは、同じ目的の `mergeMobileSuitSpecs()` を使う。
   取り込み元は、既存の武装・機体マスターから取り込んだ武装・武器マスターから追加した武装（`WeaponListSection` の `onImportWeapon`）。
 - `tactics` はフォームで扱わないキーも既存値とマージして送る（`mergeTactics()`）。丸ごと送ると、そのキーが保存時に消えるため。

@@ -189,6 +189,7 @@ describe("地形適正", () => {
             optimal_range: 300,
             decay_rate: 0.08,
             is_melee: false,
+            is_two_handed: false,
           },
         ],
         terrain_adaptability: { FOREST: "B" },

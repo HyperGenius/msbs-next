@@ -8,6 +8,7 @@ export const MODELED_MOBILE_SUIT_IDS: ReadonlySet<string> = new Set([
   "gundam",
   "gm",
   "gm_trainer",
+  "gm_sniper_custom",
   "zaku_ii",
   "zaku_ii_trainer",
   "gouf",
@@ -27,6 +28,7 @@ export const MODELED_WEAPON_NAME_PATTERNS: readonly RegExp[] = [
   /bazooka|cannon|launcher|バズーカ|バズ|キャノン|ランチャー|砲/i,
   /spray|pistol|スプレー|ピストル/i,
   /machine ?gun|gatling|マシンガン|ガトリング/i,
+  /snip(?:er|ing)|スナイパー|狙撃/i,
   /rifle|ライフル/i,
 ];
 

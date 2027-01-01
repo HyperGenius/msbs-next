@@ -34,11 +34,28 @@ export const weaponSchema = z.object({
   optimal_range: z.number({ message: "Must be a number" }).nonnegative(),
   decay_rate: z.number({ message: "Must be a number" }).nonnegative(),
   is_melee: z.boolean(),
+  is_two_handed: z.boolean(),
   max_ammo: z.number().int().nonnegative().nullable().optional(),
   en_cost: z.number().int().nonnegative().optional(),
   cool_down_turn: z.number().int().nonnegative().optional(),
   required_beam_generator_lv: z.number({ message: "Must be a number" }).int().nonnegative().optional(),
 });
+
+/** 両手持ちの武器が、右腕（先頭のスロット）にだけあることを検証する。 */
+export function refineTwoHandedWeapons(
+  weapons: { is_two_handed: boolean }[],
+  weaponsPath: string[],
+  ctx: z.RefinementCtx
+) {
+  weapons.forEach((w, index) => {
+    if (index === 0 || !w.is_two_handed) return;
+    ctx.addIssue({
+      code: "custom",
+      message: "両手持ちの武器は右腕（1番目）にだけ装備できます",
+      path: [...weaponsPath, index, "is_two_handed"],
+    });
+  });
+}
 
 export const masterMobileSuitSchema = z
   .object({
@@ -94,6 +111,7 @@ export const masterMobileSuitSchema = z
         path: ["weapon_slot_count"],
       });
     }
+    refineTwoHandedWeapons(data.specs.weapons, ["specs", "weapons"], ctx);
     data.specs.weapons.forEach((w, index) => {
       const requiredLv = w.required_beam_generator_lv ?? 0;
       if (w.type === "BEAM" && requiredLv > data.beam_generator_lv) {
@@ -113,6 +131,22 @@ export type MobileSuitSubmitValues = Omit<MobileSuitFormValues, "starter_faction
   starter_faction: StarterFaction | null;
   blueprint?: MobileSuitFormValues["blueprint"];
 };
+
+/**
+ * フォームで扱わない項目（再使用待ち・射撃可能弧など）を、編集前の値から引き継ぐ。
+ * 保存ではスペックを丸ごと置き換えるため、引き継がないと既定値に戻る。
+ */
+export function mergeMobileSuitSpecs(
+  specs: MobileSuitFormValues["specs"],
+  source: MasterMobileSuit["specs"] | undefined
+): MobileSuitFormValues["specs"] {
+  const weaponsById = new Map(source?.weapons.map((w) => [w.id, w]));
+  return {
+    ...source,
+    ...specs,
+    weapons: specs.weapons.map((w) => ({ ...weaponsById.get(w.id), ...w })),
+  };
+}
 
 // ============================================================
 // コンポーネント
@@ -141,6 +175,7 @@ const defaultWeapon: MobileSuitFormValues["specs"]["weapons"][0] = {
   optimal_range: 300,
   decay_rate: 0.08,
   is_melee: false,
+  is_two_handed: false,
   en_cost: 0,
   cool_down_turn: 0,
   required_beam_generator_lv: 0,
@@ -221,6 +256,7 @@ function toFormValues(ms: MasterMobileSuit): MobileSuitFormValues {
         optimal_range: w.optimal_range ?? 300,
         decay_rate: w.decay_rate ?? 0.08,
         is_melee: w.is_melee ?? false,
+        is_two_handed: w.is_two_handed ?? false,
         max_ammo: w.max_ammo ?? null,
         en_cost: w.en_cost ?? 0,
         cool_down_turn: w.cool_down_turn ?? 0,
@@ -292,6 +328,7 @@ export default function MobileSuitEditForm({
     const trimmedFlavorText = values.flavor_text?.trim();
     return onSubmit({
       ...values,
+      specs: mergeMobileSuitSpecs(values.specs, initialData?.specs),
       flavor_text: trimmedFlavorText ? trimmedFlavorText : null,
       starter_faction: values.starter_faction || null,
       blueprint: values.is_trainer ? undefined : values.blueprint,
@@ -559,6 +596,25 @@ export default function MobileSuitEditForm({
                   <label htmlFor={`is_melee_${index}`} className="text-xs text-[#00ff41]/80">
                     近接武器
                   </label>
+                </div>
+                <div className="flex items-center gap-2 mt-3">
+                  <Controller
+                    control={control}
+                    name={`specs.weapons.${index}.is_two_handed`}
+                    render={({ field }) => (
+                      <input
+                        type="checkbox"
+                        id={`is_two_handed_${index}`}
+                        checked={field.value}
+                        onChange={field.onChange}
+                        className="accent-[#00ff41]"
+                      />
+                    )}
+                  />
+                  <label htmlFor={`is_two_handed_${index}`} className="whitespace-nowrap text-xs text-[#00ff41]/80">
+                    両手持ち
+                  </label>
+                  <FieldError msg={errors.specs?.weapons?.[index]?.is_two_handed?.message} />
                 </div>
               </div>
             </div>

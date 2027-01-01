@@ -13,6 +13,8 @@ export interface WeaponSpec {
     cooldown_sec?: number;
     fire_arc_deg?: number;
     is_melee?: boolean;
+    /** 両手持ちか。右腕にだけ装備でき、ほかの武器はラックに入る */
+    is_two_handed?: boolean;
     /** 装備に必要なビームジェネレータLv (BEAM属性武器のみ有効) */
     required_beam_generator_lv?: number;
     /** 狙う部位配分（部位名→割合、合計1.0）。未設定なら backend の DEFAULT_AIM_DISTRIBUTION */

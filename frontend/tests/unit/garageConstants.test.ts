@@ -32,6 +32,15 @@ describe("getWeaponSlots", () => {
   });
 });
 
+describe("右腕の武器が両手持ちのとき", () => {
+  it("左腕が無くなり、2番目からラックになる", () => {
+    const slots = getWeaponSlots(3, true);
+    expect(slots.map((s) => s.labelJa)).toEqual(["右腕", "ラック1", "ラック2"]);
+    expect(slots.map((s) => s.label)).toEqual(["Right Arm", "Rack 1", "Rack 2"]);
+    expect(getWeaponSlotLabel(1, true)).toBe("ラック1");
+  });
+});
+
 describe("getWeaponSlotLabel", () => {
   it("indexのみから部位ラベルを解決する", () => {
     expect(getWeaponSlotLabel(0)).toBe("右腕");
