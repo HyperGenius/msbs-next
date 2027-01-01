@@ -38,7 +38,7 @@
 
 | 項目 | 内容 |
 |------|------|
-| 実装 | `emissiveIntensity` 増加（0.3 → 1.2）+ 赤いリング（`THREE.RingGeometry`） |
+| 実装 | `emissiveIntensity` 増加（0.3 → 0.7）+ 赤いリング（`THREE.RingGeometry`） |
 | リング色 | `0xff4444`（赤系） |
 | 表示条件 | `isTargeted === true`（`enemy.id === playerState.targetId`） |
 
