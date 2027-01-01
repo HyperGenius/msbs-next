@@ -66,8 +66,7 @@
 │   └── e2e/                   # Playwrightテスト (準備中)
 │
 ├── docs/                      # プロジェクトドキュメント
-│   ├── roadmap/
-│   │   └── overall-roadmap.md # 開発ロードマップ (メインドキュメント)
+│   ├── README.md              # ドキュメントの構成と運用ルール
 │   └── ...                    # 各種実装ガイド & レポート
 │
 └── infra/                     # Terraform HCL
@@ -273,8 +272,8 @@ AI AgentがIssueに取り組む際は、以下の手順を遵守してくださ�
 
 開発時に参照すべき主要ドキュメント：
 
-* **`docs/roadmap/overall-roadmap.md`** - プロジェクトの全体像、実装済み機能、今後の計画
-* **`docs/roadmap/battle-simulation.md`** - シミュレーションエンジンの詳細仕様
+* **`docs/README.md`** - ドキュメントの構成と運用ルール
+* **`docs/features/battle-engine-feature.md`** - バトルエンジンの仕様の目次
 * **`docs/architecture/batch-system.md`** - バッチ処理システムの仕様
 * **`docs/architecture/pilot-system.md`** - パイロット成長・スキルシステム
 * **実装レポート** (`docs/implementations/`) - 各機能の実装詳細
