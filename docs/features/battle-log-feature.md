@@ -482,10 +482,26 @@ NULL`に該当し続け、全件失敗が続く限り終了しない不具合が
 無限に再取得されないようにしている。**定期実行の仕組み（cron/Cloud Scheduler等）
 自体はまだ存在しない**（Issue #499）。
 
-### 環境変数
+### オフロードされていない行の見分け方
+
+次の症状が出たら、まずその行の `gcs_path` を確かめる。`gcs_path IS NULL` の行は、`logs` 列をNeonから一括で読む。
+
+- リプレイの表示（`GET /api/battles/{id}/logs`）が極端に遅い（実例: 17.54秒 / 5.8MiB）
+- Neonのコンソール（Table Editorなど）で行を開くと、"response is too large" のようなエラーになる
+
+`fetch_recent_battles.py` では `gcs_path` と `len(logs)` を見られないので、`sqlmodel.Session` で直接調べる。
+
+アップロードが極端に遅く見えるときは、処理が重いと決めつけず、先にログ出力で進んでいるかを確かめる。
+Issue #500 では、`BATTLE_LOG_GCS_BUCKET` の未設定ですぐに失敗する処理を繰り返しているだけだった（58分間終わらなかった）。
+
+### 環境変数と認証
 
 `BATTLE_LOG_GCS_BUCKET`（`backend/.env.example`参照）でアップロード先バケットを
-指定する。Cloud Runランタイムサービスアカウントに対象バケットへの
+指定する。本番の値は `{project_id}-battle-logs-{environment}`（例: `msbs-next-battle-logs-prod`）。
+手元で動かすときは、Application Default Credentialsも要る。`gcloud auth login` とは別で、
+`gcloud auth application-default login` を実行する。どちらかが欠けると `upload_battle_log()` はすぐに失敗する。
+
+Cloud Runランタイムサービスアカウントに対象バケットへの
 `storage.objects.get`/`storage.objects.create`権限が必要。
 
 ### 保持期間短縮（GCSバケットのライフサイクルルールで対応）
