@@ -636,9 +636,9 @@ python scripts/run_simulation.py \
 
 ## 7. 関連ドキュメント
 
-- [battle_simulation_roadmap.md](../roadmaps/battle_simulation_roadmap.md) — これまでの実装履歴
-- [BATCH_ARCHITECTURE.md](../BATCH_ARCHITECTURE.md) — バッチ実行基盤
-- [TACTICS_IMPLEMENTATION.md](../TACTICS_IMPLEMENTATION.md) — 現在の戦術実装詳細
+- [battle-simulation.md](../roadmap/battle-simulation.md) — これまでの実装履歴
+- [batch-architecture.md](../architecture/batch-architecture.md) — バッチ実行基盤
+- [tactics.md](../implementations/tactics.md) — 戦術設定の UI 実装ガイド
 
 ---
 

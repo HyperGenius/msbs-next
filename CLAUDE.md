@@ -40,5 +40,6 @@ MSBS（Mobile Suit Battle Simulator）は Next.js (App Router) + FastAPI で構�
 ### Pull Requestのルール
 - 作業が完了したらプルリクエストを作成すること
 - プルリクエストを作成したら必ず `docs/features` ディレクトリ内の該当ドキュメントを更新すること
+- ドキュメントの大きさと書き足し方は `docs/README.md` の「ファイルの大きさと書き足し方」に従うこと（Issue ごとの章を末尾に足さず、該当する話題の節を直す）
 - PR作成後は CI の結果を `gh pr checks <PR番号>` で確認する
 - レビューの指摘に対応するときは、対応内容を要約したコミットメッセージで新規コミットし、`git push` で同じブランチに追加する（force-pushや履歴書き換えは行わない）

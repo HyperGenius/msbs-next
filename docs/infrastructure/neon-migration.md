@@ -13,7 +13,7 @@ Neon のプロジェクト、ロール、データベースは Terraform で管�
     * `neon_role`: DBオーナー定義
     * `neon_database`: データベース定義 (`msbs_db`)
 * **Setup**:
-    詳細な実行手順は [docs/infra.md](./infra.md) を参照してください。
+    詳細な実行手順は [gcp-infra.md](./gcp-infra.md) を参照してください。
 
 ## 2. Backend Architecture Changes
 
