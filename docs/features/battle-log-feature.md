@@ -331,6 +331,18 @@ SWR 2 の挙動に合わせて、次の2点を守る（Issue #635 で、どち�
   500行ごとの通知だけでは、最後の500行に満たない末尾の行がキャッシュに入らない。50機の配信用ログでは、自機の撃破を含む末尾の約13秒分が反映されなかった。
   一度も通知していない（500行未満の）ときは、取得結果がそのまま使われるため通知しない
 
+リプレイを開き直したときに取り直すかどうかは、最後まで読み終えたかで決める（Issue #882）。
+
+| キャッシュの状態 | 開き直したとき |
+|---|---|
+| 最後まで読み終えた | 取り直さない（`revalidateIfStale: false`） |
+| 通信が切れて途中まで | 取り直す |
+| 取得中 | 進行中の取得を引き継ぐ（SWR が同じ URL の取得をまとめる） |
+
+読み終えた URL は `battle.ts` の `fullyLoadedLogUrls` に持つ。途中までのログもキャッシュに入るので、キャッシュの有無では判定できない。
+どちらもメモリ上にだけあり、ページをリロードすると取得し直す。
+開閉の動きは Storybook の `History/BattleLogRefetch` で確かめられる（`npx vitest run --project storybook src/components/history`）。
+
 呼び出し元（`BattleDetailModal.tsx`）は `isLoading` が `false` になった時点で `BattleViewer` と
 ログ一覧をマウントし、`isStreaming` が `true` の間は「続きのログを読み込み中」の控えめな表示のみ行う
 （全件ダウンロード完了までブロックしない）。`TurnController.tsx` は `isStreaming` を受け取り、
