@@ -41,6 +41,9 @@ export const Compact: Story = {
   args: { placeIds: ["HANGAR"], speaker: GASTON_BECK, isCompact: true },
 };
 
+/** 一覧を広く使う場面の、オペレーターの縮小表示 */
+export const OperatorCompact: Story = { args: { isCompact: true } };
+
 const PORTRAIT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><path d="M0 400V220h300v180z" fill="#0e7490"/><circle cx="150" cy="120" r="100" fill="#67e8f9"/></svg>`;
 
 /** 定義に絵を足したオペレーター。仮の絵と置き換わる */

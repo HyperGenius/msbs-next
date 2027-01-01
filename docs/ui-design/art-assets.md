@@ -98,6 +98,22 @@ npm run art:hangar
 
 ## 6. 確かめ方
 
+### 替えた直後: Storybook
+
+ログインもバックエンドも要らない。`frontend/` で `npm run storybook` を実行し、http://localhost:6006 を開く。
+
+| 替えたもの | 開くストーリー |
+|---|---|
+| オペレーター | `Scene/Scene` の `Default`、縮小表示は `OperatorCompact` |
+| 整備長 | `Scene/Garage` の `Pc`・`Phone`、縮小表示は `Scene/Scene` の `Compact` |
+| 機体 | `Scene/Garage`（下の Controls の `masterId` で選ぶ）、全機体は `Silhouette/Catalog` |
+| 格納庫の背景 | `Scene/Garage` の `Pc`・`Phone` |
+| ほかの背景 | `Scene/Scene` の `Default`（共通）・`Space`（宇宙）。足した背景は、Controls の `placeIds` に ID を入れる |
+
+`Scene/Garage` は位置と絵柄を見るためのもので、ボタンや機体の一覧は無い。
+
+### PR を作る前: テストと撮影
+
 `frontend/` で実行する。
 
 ```bash
@@ -106,4 +122,4 @@ npm run shots -- before <Issue番号> garage   # 差し替える前に実行す�
 npm run shots -- after <Issue番号> garage    # 差し替えた後に実行する
 ```
 
-同じファイル名で上書きすると、ブラウザに前の画像が残ることがある。残ったら、ファイル名を変えて登録も直す。
+同じファイル名で上書きすると、ブラウザに前の画像が残ることがある。手元では、キャッシュを無視して再読み込みする（Mac の Chrome は Cmd+Shift+R）。本番に出すときは、ファイル名を変えて登録も直す。

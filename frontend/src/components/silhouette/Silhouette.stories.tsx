@@ -2,10 +2,11 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
 import type { Weapon } from "@/types/battle";
 import { MobileSuitSilhouette, WeaponSilhouette } from "./Silhouette";
+import { SUIT_ART } from "./suitArt";
 
 const weapon = (name: string): Weapon => ({ id: name, name, power: 100, range: 400, accuracy: 70 });
 
-const UNIT_IDS = ["gundam", "gm", "zaku_ii", "gouf", "dom", "gelgoog", "unknown"];
+const UNIT_IDS = [...Object.keys(SUIT_ART), "unknown"];
 const WEAPON_NAMES = [
   "Beam Rifle",
   "Beam Spray Gun",
