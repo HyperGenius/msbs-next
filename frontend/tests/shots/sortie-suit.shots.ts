@@ -137,6 +137,9 @@ defineShots({
       api: { "/api/mobile_suits": [...TEN_SUITS, ...TEN_SUITS.map((ms) => ({ ...ms, id: `${ms.id}-2`, name: `${ms.name} 2` }))] },
       prepare: async (page) => {
         await openDetail(page, "Acguy 2");
+        await page.getByRole("button", { name: "この機体で出撃" }).click();
+        await page.getByRole("dialog").waitFor({ state: "detached" });
+        await sortieButton(page).click();
         await page.getByRole("button", { name: "前の機体" }).click();
         await page.getByRole("button", { name: "一覧" }).click();
         await waitForSuit(page);
