@@ -340,6 +340,10 @@ CLUSTER_TARGET_SIZE: int = 3  # 小集団 1 つの機体数の目安
 CLUSTER_DETECTION_MARGIN: float = 150.0
 SPAWN_LAYOUT_CANDIDATES: int = 400  # 集団 1 つの置き場所を選ぶ候補数
 SPAWN_LAYOUT_MAX_ATTEMPTS: int = 30  # 間隔を満たすまで全体を置き直す最大回数
+# 開始時に敵が索敵範囲に入る配置を、押し離して直す。試す配置の数、1 つの配置で動かす回数、1 回に動かす割合
+SPAWN_LAYOUT_SPREAD_ATTEMPTS: int = 10
+SPAWN_LAYOUT_SPREAD_ITERATIONS: int = 300
+SPAWN_LAYOUT_SPREAD_STEP: float = 0.25
 # 無作為に置くと格子より詰まらないため、必要な辺長に掛ける余裕。
 SPAWN_LAYOUT_FILL_FACTOR: float = 1.2
 SPAWN_LAYOUT_AREA_PER_UNIT: float = 1_280_000.0  # 1 機あたりの面積 (m²)
@@ -450,6 +454,12 @@ MINOVSKY_RANGED_ACCURACY_PENALTY: float = 0.4
 MINOVSKY_RANGED_PENALTY_REF_DISTANCE: float = 600.0  # m
 # この濃度以上のとき、索敵ログを「濃密なミノフスキー粒子の中、」の文言にする
 MINOVSKY_DENSE_LOG_THRESHOLD: float = 0.5
+
+# スキル「長距離照準」(Issue #856)
+# 最適距離より遠い側の命中低下を軽くする割合 / Lv
+LONG_RANGE_AIM_REDUCTION_PER_LEVEL: float = 0.1
+# 射撃精度 (SHT) とスキルを合わせて、命中低下を軽くできる割合の上限
+MAX_DISTANCE_PENALTY_REDUCTION: float = 0.7
 
 # 発砲による露見
 FIRING_EXPOSURE_BASE_CHANCE: float = 0.3  # 射撃 1 発で位置がばれる確率

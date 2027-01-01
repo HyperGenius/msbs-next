@@ -7,7 +7,7 @@ import numpy as np
 
 from app.engine.action_handler import ActionHandlerMixin
 from app.engine.ai_decision import AiDecisionMixin
-from app.engine.battle_utils import BattleUtilsMixin
+from app.engine.battle_utils import BattleUtilsMixin, boosted_sensor_range
 from app.engine.calculator import PilotStats
 from app.engine.combat import CombatMixin, has_los
 from app.engine.constants import (
@@ -548,7 +548,9 @@ class BattleSimulator(
             side_len = max(side_len, min(MAX_FIELD_SIZE, required))
         elif uses_default_spawn_zones:
             n_teams = len({u.team_id for u in self.units if u.team_id is not None})
-            max_sensor_range = max((u.sensor_range for u in self.units), default=500.0)
+            max_sensor_range = max(
+                (boosted_sensor_range(u) for u in self.units), default=500.0
+            )
             # 障害物が生成される場合、スポーン中心は _find_clear_spawn_center() により
             # 最大 SPAWN_CENTER_JITTER_RADIUS だけ障害物回避のためジッターしうる。
             # 最悪ケース（異チームの2ゾーンが互いに近づく向きへジッター）でも
@@ -578,9 +580,9 @@ class BattleSimulator(
         return side_len
 
     def _effective_sensor_ranges(self) -> list[float]:
-        """ミノフスキー濃度と環境の補正を掛けた、機体ごとの索敵範囲 (m) を返す."""
+        """改造・ミノフスキー濃度・環境を反映した、機体ごとの索敵範囲 (m) を返す."""
         multiplier = self._sensor_range_multiplier()
-        return [unit.sensor_range * multiplier for unit in self.units]
+        return [boosted_sensor_range(unit) * multiplier for unit in self.units]
 
     def _normalize_unit_parts(self) -> None:
         """全ユニットの parts (Issue #503) を PartState 辞書として正規化する.

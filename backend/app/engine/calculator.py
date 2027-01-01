@@ -39,6 +39,11 @@ class PilotStats:
     luk: int = field(default=0)
 
 
+def distance_penalty_reduction(attacker_dex: int) -> float:
+    """能力値が、距離による命中低下を軽くする割合（0〜0.5）を返す."""
+    return min(max(attacker_dex, 0) * 0.01, 0.5)
+
+
 def calculate_hit_chance(
     base_hit_chance: float,
     distance_from_optimal: float = 0.0,
@@ -68,7 +73,7 @@ def calculate_hit_chance(
         hit += attacker_dex * 0.5
         # DEX: 距離減衰ペナルティの緩和（最大50%まで回復）
         distance_penalty = distance_from_optimal * decay_rate
-        reduction = min(attacker_dex * 0.01, 0.5)
+        reduction = distance_penalty_reduction(attacker_dex)
         hit += distance_penalty * reduction
 
     if defender_int > 0:

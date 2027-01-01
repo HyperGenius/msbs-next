@@ -67,7 +67,7 @@ export interface PurchaseResponse {
 /** 機体の単一ステータス強化リクエスト */
 export interface UpgradeRequest {
     mobile_suit_id: string;
-    target_stat: "hp" | "armor" | "mobility" | "weapon_power" | "melee_aptitude" | "shooting_aptitude" | "accuracy_bonus" | "evasion_bonus" | "acceleration_bonus" | "turning_bonus";
+    target_stat: "hp" | "armor" | "mobility" | "weapon_power" | "melee_aptitude" | "shooting_aptitude" | "accuracy_bonus" | "evasion_bonus" | "acceleration_bonus" | "turning_bonus" | "sensor_range_bonus";
     steps?: number;
 }
 

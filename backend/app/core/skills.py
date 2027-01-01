@@ -47,6 +47,15 @@ SKILL_MASTER_DATA: dict[str, SkillDefinition] = {
         "effect_per_level": 1.0,  # +1% / Lv
         "max_level": 10,
     },
+    "long_range_aim": {
+        "id": "long_range_aim",
+        "name": "長距離照準",
+        "description": "適正距離より遠い敵に、射撃が当たりやすくなる",
+        # 適正距離より遠い側の命中低下を軽くする割合。計算は combat.py の
+        # `_long_range_aim_bonus()`
+        "effect_per_level": 10.0,  # +10% / Lv
+        "max_level": 5,
+    },
     "flanking": {
         "id": "flanking",
         "name": "フランキング",
