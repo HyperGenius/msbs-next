@@ -36,7 +36,7 @@
 | 3 | [データモデル](battle-engine/overview.md#データモデル) |
 | 4 | [実行環境](battle-engine/overview.md#実行環境) |
 | 5 | 削除。計画がすべて終わったため |
-| 6 | 削除。実装で決まったため。6.5（エースの個別調整）だけは # に移した |
+| 6 | 削除。実装で決まったため。6.5（エースの個別調整）だけは #870 に移した |
 | 7 | [関連ドキュメント](battle-engine/overview.md#関連ドキュメント) |
 | 8 | [戦略モードの種類](battle-engine/strategy-mode.md#戦略モードの種類) |
 | 9 | [戦略モードの種類](battle-engine/strategy-mode.md#戦略モードの種類) |
