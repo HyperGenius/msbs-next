@@ -17,6 +17,7 @@ DB に繋がない。作戦の機体が参照する機体マスターは `--mast
 殲滅戦は同じ友軍・敵小隊で、撤退ポイントなし・友軍も戦う・殲滅目標で戦う。
 成功率の括弧内は 95% 信頼区間（Wilson）。
 射撃の制圧は、どちらの目標でも `--suppression` の係数で有効にする（既定は作戦と同じ）。
+発砲による露見は、`--exposure-chance` と `--exposure-sec` で変える（確率 0 で露見なし）。
 
 Usage:
     cd backend
@@ -46,6 +47,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 from app.engine.constants import TACTICS_PRIORITY_PROTECT  # noqa: E402
+from app.engine.firing_exposure import FiringExposureConfig  # noqa: E402
 from app.engine.objectives import AnnihilationObjective  # noqa: E402
 from app.engine.suppression import SuppressionConfig  # noqa: E402
 from app.models.models import MobileSuit, Vector3, Weapon  # noqa: E402
@@ -148,7 +150,11 @@ def make_player(build: Build, team_id: str) -> MobileSuit:
 
 
 def run_retreat_support(
-    build: Build, seed: int, suppression: SuppressionConfig | None, master_dir: Path
+    build: Build,
+    seed: int,
+    suppression: SuppressionConfig | None,
+    firing_exposure: FiringExposureConfig,
+    master_dir: Path,
 ) -> dict:
     """撤退支援を 1 戦する."""
     seed_battle_rngs(seed)
@@ -168,6 +174,7 @@ def run_retreat_support(
         retreat_points=setup.retreat_points,
         unit_assignments=setup.unit_assignments,
         suppression=suppression,
+        firing_exposure=firing_exposure,
     )
     result = outcome.objective_result
     assert result is not None
@@ -182,7 +189,11 @@ def run_retreat_support(
 
 
 def run_annihilation(
-    build: Build, seed: int, suppression: SuppressionConfig | None, master_dir: Path
+    build: Build,
+    seed: int,
+    suppression: SuppressionConfig | None,
+    firing_exposure: FiringExposureConfig,
+    master_dir: Path,
 ) -> dict:
     """同じ友軍・敵小隊との殲滅戦を 1 戦する（撤退ポイントなし、友軍は戦う）."""
     seed_battle_rngs(seed)
@@ -206,6 +217,7 @@ def run_annihilation(
         max_steps=MAX_STEPS,
         objective=AnnihilationObjective(),
         suppression=suppression,
+        firing_exposure=firing_exposure,
     )
     return {
         "success": outcome.player_win,
@@ -239,6 +251,12 @@ def main() -> None:
         help="射撃の制圧。off / on / 係数の上書き（例: penalty=0.3,dirs=all）",
     )
     parser.add_argument(
+        "--exposure-chance", type=float, default=FiringExposureConfig.base_chance
+    )
+    parser.add_argument(
+        "--exposure-sec", type=float, default=FiringExposureConfig.duration_sec
+    )
+    parser.add_argument(
         "--master-dir",
         type=Path,
         default=FIXTURE_DIR,
@@ -249,9 +267,11 @@ def main() -> None:
         suppression = parse_suppression(args.suppression)
     except ValueError as e:
         sys.exit(str(e))
+    firing_exposure = FiringExposureConfig(args.exposure_chance, args.exposure_sec)
 
     print(
-        f"rounds={args.rounds} suppression={suppression} master_dir={args.master_dir}"
+        f"rounds={args.rounds} suppression={suppression} "
+        f"firing_exposure={firing_exposure} master_dir={args.master_dir}"
     )
     print(
         f"{'mode':<16}{'build':<21}{'success (95% CI)':>20}{'timeout':>9}"
@@ -264,7 +284,9 @@ def main() -> None:
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         futures = {
             (mode, build.label): [
-                pool.submit(runner, build, seed, suppression, args.master_dir)
+                pool.submit(
+                    runner, build, seed, suppression, firing_exposure, args.master_dir
+                )
                 for seed in range(1, args.rounds + 1)
             ]
             for mode, runner in runners

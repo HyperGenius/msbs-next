@@ -703,6 +703,7 @@ class CombatMixin:
                 diagnosis=diagnosis,
             )
         self._log_suppression_start(actor, target)  # type: ignore[attr-defined]
+        self._roll_firing_exposure(actor, target, weapon)  # type: ignore[attr-defined]
         # 格闘コンボと LUK による完全回避を含めるため、HP の差をダメージとする。
         self._record_attack_exchange(
             actor, target, hp_before - max(0, target.current_hp)

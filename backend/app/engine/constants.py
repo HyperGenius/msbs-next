@@ -451,6 +451,12 @@ MINOVSKY_RANGED_PENALTY_REF_DISTANCE: float = 600.0  # m
 # この濃度以上のとき、索敵ログを「濃密なミノフスキー粒子の中、」の文言にする
 MINOVSKY_DENSE_LOG_THRESHOLD: float = 0.5
 
+# 発砲による露見
+FIRING_EXPOSURE_BASE_CHANCE: float = 0.3  # 射撃 1 発で位置がばれる確率
+FIRING_EXPOSURE_DURATION_SEC: float = 8.0  # 露見が続く時間 (s)
+# DETECTION ログの details.source。通常の索敵には付けない
+DETECTION_SOURCE_FIRING: str = "FIRING"
+
 # 戦略遷移しきい値定数 (Phase 4-3) — ゲームバランス調整用
 # AGGRESSIVE → RETREAT (T01)
 AGGRESSIVE_RETREAT_HP_THRESHOLD: float = 0.30

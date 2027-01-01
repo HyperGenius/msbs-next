@@ -13,6 +13,7 @@ from app.engine import combat
 from app.engine.battle_digest import compute_unit_kills
 from app.engine.battle_unit import to_battle_units
 from app.engine.battle_utils import serialize_obstacles
+from app.engine.firing_exposure import FiringExposureConfig
 from app.engine.objectives import BattleObjective, ObjectiveResult
 from app.engine.rng import seed_numpy_rngs
 from app.engine.simulation import BattleSimulator
@@ -115,6 +116,7 @@ def run_battle(
     retreat_points: list[RetreatPoint] | None = None,
     unit_assignments: dict[str, UnitAssignment] | None = None,
     suppression: SuppressionConfig | None = None,
+    firing_exposure: FiringExposureConfig | None = None,
 ) -> BattleOutcome:
     """戦闘を決着まで実行する.
 
@@ -129,6 +131,7 @@ def run_battle(
         retreat_points: 撤退ポイント。省略時は無し。
         unit_assignments: ユニット ID（str）→ ロールと所属小隊。省略時は全機ロールなし。
         suppression: 射撃の制圧の係数。省略時は制圧なし。
+        firing_exposure: 発砲による露見の係数。省略時は既定の係数を使う。
 
     Returns:
         プレイヤー機のチームから見て作戦が成功すれば `player_win` が真になる。
@@ -140,6 +143,7 @@ def run_battle(
         retreat_points=retreat_points,
         unit_assignments=unit_assignments,
         suppression=suppression,
+        firing_exposure=firing_exposure,
         **conditions.simulator_kwargs(),
     )
 
