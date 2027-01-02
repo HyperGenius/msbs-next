@@ -12,12 +12,13 @@ resource "google_artifact_registry_repository" "main" {
     project     = "msbs-next"
   }
 
-  # 1. 古いイメージを自動削除（最新の5つだけ保持）
+  # 1. 新しいイメージを、古くても残す。
+  # 1回のビルドで3件（index と、タグの無い manifest 2件）が登録される。
   cleanup_policies {
     id     = "keep-latest-versions"
     action = "KEEP"
     most_recent_versions {
-      keep_count = 5
+      keep_count = 15
     }
   }
 
@@ -30,12 +31,12 @@ resource "google_artifact_registry_repository" "main" {
     }
   }
 
-  # 3. 30日以上経過したイメージを削除（任意。さらに厳しく制限する場合）
+  # 3. 7日以上経過したイメージを削除
   cleanup_policies {
     id     = "delete-old-images"
     action = "DELETE"
     condition {
-      older_than = "2592000s" # 30日を秒で指定
+      older_than = "604800s" # 7日を秒で指定
     }
   }
 }
