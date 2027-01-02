@@ -103,14 +103,11 @@ Webhook URL を知っている人は誰でも投稿できる。Git やログに�
 
 ## 費用の目安
 
-2026-12-28 に、直近30日の Cloud Run の課金対象時間を調べた。
+クラウドのバッチ（`msbs-next-batch-prod`、2 vCPU・2 GiB）の課金対象時間は、2026年12月の30日間で約240秒だった。手元に移しても、Cloud Run の費用はほとんど変わらない。
 
-| 対象 | 課金対象時間 | 割り当て |
-|---|---|---|
-| API（`msbs-next-api-prod`） | 約28,800秒 | 1 vCPU・1 GiB |
-| バッチ（`msbs-next-batch-prod`） | 約240秒 | 2 vCPU・2 GiB |
+Cloud Run の費用の大半は API の分で、課金方式で変わる。[デプロイガイドの「課金方式」](deployment.md#課金方式)を参照。
 
-[無料枠](https://cloud.google.com/run/pricing)は月 240,000 vCPU 秒・450,000 GiB 秒で、同じ請求先アカウントのプロジェクトで共有する。バッチを手元に移しても、Cloud Run の費用はほとんど変わらない見込み。実際の請求額は、GCP コンソールの「お支払い」で確かめる。
+[無料枠](https://cloud.google.com/run/pricing)は、同じ請求先アカウントのプロジェクトで共有する。実際の請求額は、GCP コンソールの「お支払い」で確かめる。
 
 ## クラウドの自動実行に戻す
 
