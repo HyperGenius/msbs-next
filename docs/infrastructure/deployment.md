@@ -86,6 +86,28 @@ gcloud run services update ${SERVICE_NAME} \
   --set-env-vars "ALLOWED_ORIGINS=https://your-app.vercel.app,https://your-app-preview.vercel.app"
 ```
 
+### 課金方式
+
+API は、リクエストを処理している間だけ課金する方式（リクエスト課金）で動かす。待機中も課金する方式では、アクセスが少なくても待機時間の分だけ費用が増える。
+
+- Terraform では `cpu_idle = true` を指定する。省略すると、待機中も課金する方式になる
+- 今の方式は、次のコマンドで確かめる。`true` ならリクエスト課金
+
+```bash
+gcloud run services describe msbs-next-api-prod --region asia-northeast1 \
+  --format='yaml(spec.template.metadata.annotations)' | grep cpu-throttling
+```
+
+レスポンスを返した後は CPU が絞られる。`BackgroundTasks` の処理は、遅れたり終わらなかったりすることがある。必ず終わらせたい処理は、レスポンスを返す前に行うか、Cloud Run Jobs で行う。
+
+### Docker イメージの自動削除
+
+Artifact Registry の `msbs-next` は、古いイメージを自動で削除する。設定は `infra/cloud-run/modules/base/artifact_registry.tf` にある。
+
+- 作成から7日を過ぎたイメージと、タグの無いイメージを削除する
+- API とバッチのそれぞれで、新しい15件は残す。1回のビルドで3件が登録されるので、約5ビルド分にあたる
+- 削除された版に戻すときは、そのコミットからビルドし直す
+
 ## 2. データベース（Neon）のセットアップ
 
 ### 2.1. Neon プロジェクトの作成

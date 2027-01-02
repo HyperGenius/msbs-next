@@ -44,6 +44,8 @@ resource "google_cloud_run_v2_service" "main" {
           cpu    = var.cpu_limit
           memory = var.memory_limit
         }
+        # 省略すると false になり、リクエストを待つ間も課金される。
+        cpu_idle = true
       }
 
       ports {
